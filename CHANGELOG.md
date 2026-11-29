@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-29 — Kaizen icons without a background (KZ-E13-T01)
+
+- The browser tab and the manifest icons with `purpose: "any"` show only the sun, on a transparent background.
+- The home screen icons (`apple-icon.png` and `maskable-512.png`) keep the black background and show a larger sun, inside the maskable safe zone.
+
 ## 2026-11-24 — Unused repository artifacts removed (KZ-E00-T13)
 
 - Removed `.azul-engai/` (external tool configuration), the duplicate `.node-version` (`.nvmrc` stays), four `@fradelli/ui` tarballs in `vendor/` that `package.json` no longer uses, `scripts/test-i18n-http.mjs` (outside `package.json` and CI), and the 16, 32, and 48 px favicons left over from the removed roadmap view.
