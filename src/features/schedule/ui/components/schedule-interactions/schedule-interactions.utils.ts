@@ -110,17 +110,20 @@ export function isDurationChanged(intent: ScheduleIntent) {
       instantMinute(intent.activity.endsAt) - instantMinute(intent.activity.startsAt)
   );
 }
-/** Interval after an arrow: alone it moves, with Shift the vertical arrows extend that side. */
+/**
+ * Interval after an arrow: alone it moves, with Shift it takes the end, and with Alt and Shift the
+ * start, in the direction of the arrow. An edge never crosses the other one.
+ */
 export function stepInterval(
-  interval: { start: number; end: number },
-  key: string,
-  shift: boolean,
+  { start, end }: { start: number; end: number },
+  { key, shiftKey, altKey }: { key: string; shiftKey: boolean; altKey: boolean },
 ) {
-  const { start, end } = interval;
-  if (shift && key === "ArrowUp") return { start: start - 15, end };
-  if (shift && key === "ArrowDown") return { start, end: end + 15 };
   const step = { ArrowUp: -15, ArrowDown: 15, ArrowLeft: -1440, ArrowRight: 1440 }[key] ?? 0;
-  return { start: start + step, end: end + step };
+  if (!shiftKey) return { start: start + step, end: end + step };
+  if (Math.abs(step) !== 15) return { start, end };
+  return altKey
+    ? { start: Math.min(start + step, end - 15), end }
+    : { start, end: Math.max(end + step, start + 15) };
 }
 /** Only moving an activity with linked items needs a decision; every other gesture is saved on drop. */
 export function needsLinkedDecision(intent: ScheduleIntent) {

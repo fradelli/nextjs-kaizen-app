@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DragEndEvent, DragMoveEvent, DragStartEvent } from "@dnd-kit/react";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import {
   act,
   cleanup,
@@ -316,10 +316,10 @@ describe("drag of activities and tasks", () => {
           start({ activity: held }, new KeyboardEvent("keydown", { key: " " })),
         ),
       );
-      const key = (name: string, shiftKey = false) =>
+      const key = (name: string, shiftKey = false, altKey = false) =>
         act(() =>
           view.result.current.onDragMove(
-            move(new KeyboardEvent("keydown", { key: name, shiftKey })),
+            move(new KeyboardEvent("keydown", { key: name, shiftKey, altKey })),
           ),
         );
       return { ...view, key };
@@ -344,16 +344,58 @@ describe("drag of activities and tasks", () => {
       expect(store.get()).toMatchObject({ kind: "move", start: first + 540, end: first + 720 });
     });
 
-    it("extends up or down with Shift and saves position and duration together", () => {
+    it("moves one edge with Shift, in both directions, and saves together with a move", () => {
       const { result, store, key, propose } = hold(daily, [daily]);
+      key("ArrowDown", true);
+      expect(store.get()).toMatchObject({ start: first + 600, end: first + 645 });
       key("ArrowUp", true);
-      expect(store.get()).toMatchObject({ start: first + 585, end: first + 630 });
+      key("ArrowUp", true);
+      key("ArrowUp", true);
+      expect(store.get()).toMatchObject({ start: first + 600, end: first + 615 });
+      key("ArrowUp", true, true);
+      expect(store.get()).toMatchObject({ start: first + 585, end: first + 615 });
+      key("ArrowDown", true, true);
+      key("ArrowDown", true, true);
+      expect(store.get()).toMatchObject({ start: first + 600, end: first + 615 });
       key("ArrowDown", true);
       key("ArrowDown");
       act(() => result.current.onDragEnd(end(false)));
       expect(propose).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ kind: "move", start: first + 615, end: first + 645 }),
+      );
+    });
+
+    it("needs no pick up with Shift, saves when it is released, and Escape cancels", () => {
+      const { result, store, propose } = setup({ activities: [daily], reservations: [] });
+      const press = (name: string, shiftKey = true) =>
+        act(() =>
+          result.current.pressKey(
+            {
+              key: name,
+              shiftKey,
+              altKey: false,
+              preventDefault: vi.fn(),
+            } as unknown as ReactKeyboardEvent,
+            daily,
+          ),
+        );
+      press("ArrowDown", false);
+      press("a");
+      expect(store.get()).toBeNull();
+      press("ArrowDown");
+      expect(store.get()).toMatchObject({ end: first + 645 });
+      act(() => void fireEvent.keyDown(window, { key: "Escape" }));
+      act(() => void fireEvent.keyUp(window, { key: "Shift" }));
+      expect(propose).not.toHaveBeenCalled();
+      press("ArrowDown");
+      press("ArrowDown");
+      act(() => void fireEvent.keyUp(window, { key: "Alt" }));
+      expect(propose).not.toHaveBeenCalled();
+      act(() => void fireEvent.keyUp(window, { key: "Shift" }));
+      expect(propose).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ kind: "move", start: first + 600, end: first + 660 }),
       );
+      expect(store.get()).toBeNull();
     });
 
     it("keeps the items of a block when its duration changes", () => {

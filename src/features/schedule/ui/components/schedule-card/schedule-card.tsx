@@ -117,6 +117,9 @@ export function ScheduleCard({
           variant="ghost"
           className={styles.open}
           onClick={open}
+          onKeyDown={(event) => {
+            if (activity) interaction?.pressKey(event, activity);
+          }}
         >
           {!nested && row.startsAt && (
             <span className={styles.time}>
@@ -138,6 +141,8 @@ export function ScheduleCard({
               <Button
                 key={edge}
                 variant="ghost"
+                // The card itself resizes by keyboard, so the edges are not extra tab stops.
+                tabIndex={-1}
                 data-no-drag
                 data-edge={edge}
                 className={styles.resize}

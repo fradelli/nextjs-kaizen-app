@@ -35,6 +35,8 @@ type Gesture = {
   activity?: ScheduleActivity;
   todo?: ScheduleTodo;
   /** Chosen by keyboard, which does not follow a point of the grid. */
+  /** Started by Shift on a focused card, and finished when Shift is released. */
+  shiftHeld?: boolean;
   placement?: { start: number; end: number; parent?: ScheduleActivity };
 };
 /** Right part of a block where a dropped activity stays beside it instead of going inside. */
@@ -298,6 +300,9 @@ export function useScheduleGesture(
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape") cancel();
     };
+    const release = (event: KeyboardEvent) => {
+      if (event.key === "Shift" && gesture.current?.shiftHeld) finish();
+    };
     const scroll = () => {
       if (gesture.current) update(gesture.current.point);
     };
@@ -327,6 +332,7 @@ export function useScheduleGesture(
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", cancel);
     window.addEventListener("keydown", key);
+    window.addEventListener("keyup", release);
     window.addEventListener("scroll", scroll, true);
     window.addEventListener("resize", cancel);
     window.addEventListener("blur", cancel);
@@ -337,6 +343,7 @@ export function useScheduleGesture(
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", cancel);
       window.removeEventListener("keydown", key);
+      window.removeEventListener("keyup", release);
       window.removeEventListener("scroll", scroll, true);
       window.removeEventListener("resize", cancel);
       window.removeEventListener("blur", cancel);
@@ -367,6 +374,71 @@ export function useScheduleGesture(
     },
     [hit, update],
   );
+  const placementOf = (activity: ScheduleActivity) => {
+    const linked = latest.current.range.activities.find(
+      (row) => row.id === activity.parentActivityId,
+    );
+    return {
+      start: instantMinute(activity.startsAt!),
+      end: instantMinute(activity.endsAt!),
+      parent: isInside(activity, linked) ? linked : undefined,
+    };
+  };
+  const stepPlacement = (event: Pick<KeyboardEvent, "key" | "shiftKey" | "altKey">) => {
+    const current = gesture.current;
+    if (!current?.placement || !current.activity) return;
+    const { placement } = current;
+    if (event.shiftKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+      placement.parent = placement.parent
+        ? undefined
+        : blockBeside(current.activity, placement, event.key === "ArrowLeft" ? -1 : 1);
+    } else {
+      const next = stepInterval(placement, event);
+      if (!event.shiftKey && !dayColumn(next.start)) return;
+      const { parent } = placement;
+      current.placement = {
+        ...next,
+        parent:
+          parent &&
+          next.start >= instantMinute(parent.startsAt!) &&
+          next.end <= instantMinute(parent.endsAt!)
+            ? parent
+            : undefined,
+      };
+    }
+    update(current.point);
+    requestAnimationFrame(() =>
+      document
+        .querySelector("[data-schedule-preview]")
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" }),
+    );
+  };
+  // Shift and an arrow on a focused card need no pick up: releasing Shift saves.
+  const pressKey = (event: React.KeyboardEvent, activity: ScheduleActivity) => {
+    const current = gesture.current;
+    if (
+      !event.shiftKey ||
+      !event.key.startsWith("Arrow") ||
+      latest.current.disabled ||
+      !activity.startsAt ||
+      !activity.endsAt ||
+      (current && !current.shiftHeld)
+    )
+      return;
+    event.preventDefault();
+    if (!current)
+      gesture.current = {
+        kind: "move",
+        activity,
+        keyboard: true,
+        shiftHeld: true,
+        anchor: 0,
+        offset: 0,
+        point: { x: 0, y: 0 },
+        placement: placementOf(activity),
+      };
+    stepPlacement(event);
+  };
   const onDragStart = (event: DragStartEvent) => {
     const source = event.operation.source;
     if (!source) return;
@@ -391,16 +463,7 @@ export function useScheduleGesture(
       anchor: target?.minute ?? 0,
       offset: activity && target ? target.minute - instantMinute(activity.startsAt!) : 0,
     };
-    if (keyboard && activity) {
-      const linked = latest.current.range.activities.find(
-        (row) => row.id === activity.parentActivityId,
-      );
-      gesture.current.placement = {
-        start: instantMinute(activity.startsAt!),
-        end: instantMinute(activity.endsAt!),
-        parent: isInside(activity, linked) ? linked : undefined,
-      };
-    }
+    if (keyboard && activity) gesture.current.placement = placementOf(activity);
     suppressClick.current = true;
     update(keyboard ? point : (lastPointer.current ?? point));
   };
@@ -411,31 +474,7 @@ export function useScheduleGesture(
       event.preventDefault();
       const { key, shiftKey } = event.nativeEvent;
       if (current.placement) {
-        if (shiftKey && (key === "ArrowLeft" || key === "ArrowRight")) {
-          const { placement } = current;
-          placement.parent = placement.parent
-            ? undefined
-            : blockBeside(current.activity!, placement, key === "ArrowLeft" ? -1 : 1);
-        } else {
-          const next = stepInterval(current.placement, key, shiftKey);
-          if (!shiftKey && !dayColumn(next.start)) return;
-          const { parent } = current.placement;
-          current.placement = {
-            ...next,
-            parent:
-              parent &&
-              next.start >= instantMinute(parent.startsAt!) &&
-              next.end <= instantMinute(parent.endsAt!)
-                ? parent
-                : undefined,
-          };
-        }
-        update(current.point);
-        requestAnimationFrame(() =>
-          document
-            .querySelector("[data-schedule-preview]")
-            ?.scrollIntoView({ block: "nearest", inline: "nearest" }),
-        );
+        stepPlacement(event.nativeEvent);
         return;
       }
       const column = document
@@ -470,5 +509,5 @@ export function useScheduleGesture(
     if (lastPointer.current && !gesture.current?.keyboard) update(lastPointer.current);
     finish();
   };
-  return { beginPointer, cancel, suppressClick, onDragStart, onDragMove, onDragEnd };
+  return { beginPointer, pressKey, cancel, suppressClick, onDragStart, onDragMove, onDragEnd };
 }

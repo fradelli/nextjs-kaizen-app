@@ -3,6 +3,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -33,7 +34,7 @@ import { ScheduleGesturePreview } from "./components/schedule-gesture-preview/sc
 
 type Interaction = Pick<
   ReturnType<typeof useScheduleGesture>,
-  "beginPointer" | "suppressClick" | "cancel"
+  "beginPointer" | "suppressClick" | "cancel" | "pressKey"
 > & {
   store: SchedulePreviewStore;
   disabled: boolean;
@@ -75,13 +76,23 @@ export function ScheduleInteractions({ children }: { children: ReactNode }) {
         store.set(intent);
         void saveMutation(intentCommand(intent, "keep")).finally(() => {
           if (store.get() === intent) store.set(null);
+          // Entering or leaving a block redraws the card; keyboard users keep their place.
+          if (intent.activity)
+            requestAnimationFrame(() => {
+              if (document.activeElement === document.body)
+                document
+                  .querySelector<HTMLElement>(
+                    `[data-schedule-activity="${intent.activity!.id}"] button`,
+                  )
+                  ?.focus({ preventScroll: true });
+            });
         });
       }
     },
     [setEditor, saveMutation, store, t],
   );
   const disabled = s.pending || !!draft;
-  const { beginPointer, cancel, suppressClick, onDragStart, onDragMove, onDragEnd } =
+  const { beginPointer, pressKey, cancel, suppressClick, onDragStart, onDragMove, onDragEnd } =
     useScheduleGesture(s.range, disabled, store, propose);
   const { items: lists } = s.lists;
   const blockTitle = useCallback(
@@ -91,9 +102,26 @@ export function ScheduleInteractions({ children }: { children: ReactNode }) {
         : t("activityTitle"),
     [lists, t],
   );
+  // Stable for the context: the handler reads the latest gesture through refs.
+  const latestPressKey = useRef(pressKey);
+  useEffect(() => {
+    latestPressKey.current = pressKey;
+  });
+  const pressKeyRef = useCallback<typeof pressKey>(
+    (event, activity) => latestPressKey.current(event, activity),
+    [],
+  );
   const context = useMemo(
-    () => ({ beginPointer, cancel, suppressClick, store, disabled, blockTitle }),
-    [beginPointer, cancel, suppressClick, store, disabled, blockTitle],
+    () => ({
+      beginPointer,
+      pressKey: pressKeyRef,
+      cancel,
+      suppressClick,
+      store,
+      disabled,
+      blockTitle,
+    }),
+    [beginPointer, pressKeyRef, cancel, suppressClick, store, disabled, blockTitle],
   );
   const sensors = useMemo(
     () => [

@@ -370,7 +370,7 @@
     "deleteGroupDescription": "Keep tasks in Inbox or delete them with this group?",
     "keepTasks": "Keep tasks",
     "deleteTasks": "Delete tasks",
-    "dragInstructions": "Press Space to pick up, arrows to change time or day, Shift with the up or down arrow to extend that side, Shift with the left or right arrow to enter the block on that side or to leave it, Space to drop and save, and Escape to cancel. Press Enter to open the editor.",
+    "dragInstructions": "Press Space to pick up, arrows to change time or day, Space to drop and save, and Escape to cancel. Hold Shift with the up or down arrow to change the end, Alt and Shift to change the start, or Shift with the left or right arrow to enter the block on that side or to leave it; releasing Shift saves. Press Enter to open the editor.",
     "dragStarted": "Drag started.",
     "dragEnded": "Drag ended.",
     "dragCanceled": "Drag canceled. Nothing was changed.",

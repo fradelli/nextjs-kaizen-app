@@ -392,12 +392,28 @@ test("keyboard moves, extends, enters a block, leaves it, and Enter opens the ed
   await pick();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Shift+ArrowDown");
-  await page.keyboard.press("Shift+ArrowUp");
+  await page.keyboard.press("Alt+Shift+ArrowUp");
   await expect(preview).toContainText("10:00");
   await page.keyboard.press("Space");
   await expect
     .poll(async () => [(await row()).startsAt, (await row()).endsAt])
     .toEqual([at("13:00"), at("14:00")]);
+
+  // Shift alone: shrink and grow the end, then save on release, with the focus kept on the card.
+  await expect(preview).toHaveCount(0);
+  await card.focus();
+  await page.keyboard.down("Shift");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.up("Shift");
+  await expect.poll(async () => (await row()).endsAt).toEqual(at("13:30"));
+  await expect(preview).toHaveCount(0);
+  await expect(card).toBeFocused();
+  await page.keyboard.down("Shift");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.up("Shift");
+  await expect.poll(async () => (await row()).endsAt).toEqual(at("14:00"));
 
   await expect(preview).toHaveCount(0);
   await pick();
@@ -409,14 +425,18 @@ test("keyboard moves, extends, enters a block, leaves it, and Enter opens the ed
   await expect.poll(async () => (await row()).parentActivityId).toBe(block.id);
 
   await expect(preview).toHaveCount(0);
-  await pick();
+  await card.focus();
   await page.keyboard.press("Shift+ArrowRight");
-  await page.keyboard.press("Space");
   await expect.poll(async () => (await row()).parentActivityId).toBeNull();
   expect(await row()).toMatchObject({ startsAt: at("13:00"), endsAt: at("14:00") });
 
   await expect(preview).toHaveCount(0);
   await card.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(card).toBeFocused();
+  for (const edge of await page.locator("[data-edge]").all())
+    await expect(edge).toHaveAttribute("tabindex", "-1");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("textbox", { name: "Título", exact: true })).toHaveValue(
     "Keys daily",

@@ -370,7 +370,7 @@
     "deleteGroupDescription": "Manter tarefas na Caixa de entrada ou excluir com o grupo?",
     "keepTasks": "Manter tarefas",
     "deleteTasks": "Excluir tarefas",
-    "dragInstructions": "Pressione Espaço para pegar, setas para mudar horário ou dia, Shift com a seta para cima ou para baixo para aumentar desse lado, Shift com a seta para a esquerda ou direita para entrar no bloco desse lado ou sair dele, Espaço para soltar e salvar e Escape para cancelar. Pressione Enter para abrir o editor.",
+    "dragInstructions": "Pressione Espaço para pegar, setas para mudar horário ou dia, Espaço para soltar e salvar e Escape para cancelar. Segure Shift com a seta para cima ou para baixo para mudar o término, Alt e Shift para mudar o início, ou Shift com a seta para a esquerda ou direita para entrar no bloco desse lado ou sair dele; soltar o Shift salva. Pressione Enter para abrir o editor.",
     "dragStarted": "Arraste iniciado.",
     "dragEnded": "Arraste encerrado.",
     "dragCanceled": "Arraste cancelado. Nada foi alterado.",
