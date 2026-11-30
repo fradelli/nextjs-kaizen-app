@@ -4,10 +4,77 @@ import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import {
   scheduleCommandSchema,
   ScheduleMutationError,
-  type ScheduleResult,
+  type ScheduleCommand,
+  type ScheduleOutcome,
   type ScheduleSaved,
 } from "../application/schedule-command";
 import { writeSchedule } from "./schedule-writer";
+
+const maxAttempts = 3;
+
+export class PrismaScheduleRepository {
+  constructor(
+    private readonly client: PrismaClient,
+    private readonly workspaceId: string,
+    private readonly clock: () => Date = () => new Date(),
+  ) {}
+
+  async execute(input: unknown): Promise<ScheduleOutcome> {
+    const parsed = scheduleCommandSchema.safeParse(input);
+    if (!parsed.success) return { status: "invalid", code: "invalid_command" };
+    const now = this.clock();
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        return await this.runOnce(parsed.data, now);
+      } catch (error) {
+        if (error instanceof ScheduleMutationError)
+          return { status: error.status, code: error.code };
+        if (!isConcurrent(error)) throw error;
+      }
+    }
+    return { status: "conflict", code: "concurrent_change" };
+  }
+
+  /** The receipt makes a replay of the same operation return the result it already had. */
+  private runOnce(command: ScheduleCommand, now: Date): Promise<ScheduleSaved> {
+    const { workspaceId } = this;
+    const { operationId } = command;
+    const commandHash = hashOf(command);
+    return this.client.$transaction(
+      async (tx) => {
+        const receipt = await tx.agendaMutationReceipt.findUnique({
+          where: { workspaceId_operationId: { workspaceId, operationId } },
+        });
+        if (receipt) {
+          if (receipt.commandHash !== commandHash)
+            throw new ScheduleMutationError("conflict", "operation_reused");
+          return receipt.result as unknown as ScheduleSaved;
+        }
+        const result = await writeSchedule({ tx, workspaceId, now }, command);
+        await tx.agendaMutationReceipt.create({
+          data: { workspaceId, operationId, commandHash, result },
+        });
+        return result;
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 15_000 },
+    );
+  }
+}
+
+/** A serialization failure, or a replay that raced on the unique key of the receipt. */
+function isConcurrent(error: unknown) {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
+  return (
+    error.code === "P2034" ||
+    (error.code === "P2002" && String(error.meta?.modelName) === "AgendaMutationReceipt")
+  );
+}
+
+function hashOf(command: ScheduleCommand) {
+  return createHash("sha256")
+    .update(JSON.stringify(canonical(command)))
+    .digest("hex");
+}
 
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);
@@ -19,98 +86,4 @@ function canonical(value: unknown): unknown {
     );
   }
   return value;
-}
-
-export class PrismaScheduleRepository {
-  constructor(
-    private readonly client: PrismaClient,
-    private readonly workspaceId: string,
-    private readonly clock: () => Date = () => new Date(),
-  ) {}
-
-  async execute(input: unknown): Promise<ScheduleResult> {
-    const parsed = scheduleCommandSchema.safeParse(input);
-    if (!parsed.success) return { status: "invalid", code: "invalid_command" };
-    const command = parsed.data;
-    const hash = createHash("sha256")
-      .update(JSON.stringify(canonical(command)))
-      .digest("hex");
-    const now = this.clock();
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const started = performance.now();
-      const timing: Record<string, number | string> = { attempt: attempt + 1 };
-      let callbackFinished: number | undefined;
-      try {
-        const saved = await this.client.$transaction(
-          async (tx) => {
-            timing.transactionSetupMs = Math.round(performance.now() - started);
-            let stageStarted = performance.now();
-            const receipt = await tx.agendaMutationReceipt.findUnique({
-              where: {
-                workspaceId_operationId: {
-                  workspaceId: this.workspaceId,
-                  operationId: command.operationId,
-                },
-              },
-            });
-            timing.receiptReadMs = Math.round(performance.now() - stageStarted);
-            if (receipt) {
-              if (receipt.commandHash !== hash) {
-                throw new ScheduleMutationError("conflict", "operation_reused");
-              }
-              callbackFinished = performance.now();
-              return receipt.result as unknown as ScheduleSaved;
-            }
-            stageStarted = performance.now();
-            const result = await writeSchedule(tx, this.workspaceId, command, now);
-            timing.writeMs = Math.round(performance.now() - stageStarted);
-            stageStarted = performance.now();
-            await tx.agendaMutationReceipt.create({
-              data: {
-                workspaceId: this.workspaceId,
-                operationId: command.operationId,
-                commandHash: hash,
-                result,
-              },
-            });
-            timing.receiptWriteMs = Math.round(performance.now() - stageStarted);
-            callbackFinished = performance.now();
-            return result;
-          },
-          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 15000 },
-        );
-        timing.commitMs = Math.round(performance.now() - (callbackFinished ?? started));
-        timing.outcome = "saved";
-        return saved;
-      } catch (error) {
-        timing.outcome = "error";
-        if (error instanceof ScheduleMutationError) {
-          timing.outcome = error.status;
-          return { status: error.status, code: error.code };
-        }
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
-          timing.outcome = "retry_transaction";
-          continue;
-        }
-        // A concurrent replay may race on the receipt's unique key.
-        if (
-          error instanceof Prisma.PrismaClientKnownRequestError &&
-          error.code === "P2002" &&
-          String(error.meta?.modelName) === "AgendaMutationReceipt"
-        ) {
-          timing.outcome = "retry_receipt";
-          continue;
-        }
-        throw error;
-      } finally {
-        if (process.env.NODE_ENV === "development" && command.kind === "delete_list") {
-          console.info("[schedule.delete-group.transaction]", {
-            ...timing,
-            totalMs: Math.round(performance.now() - started),
-          });
-        }
-      }
-    }
-    return { status: "conflict", code: "concurrent_change" };
-  }
 }

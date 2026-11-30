@@ -6,7 +6,8 @@ const revision = z.number().int().nonnegative();
 const title = z.string().trim().min(1).max(200);
 const instant = z.iso.datetime({ offset: true });
 const envelope = { operationId: id };
-const colorKey = z.enum(scheduleColors).nullable();
+const color = z.enum(scheduleColors);
+const estimatedMinutes = z.number().int().positive().multipleOf(15).nullable();
 
 export const scheduleCommandSchema = z.discriminatedUnion("kind", [
   z.object({
@@ -20,14 +21,14 @@ export const scheduleCommandSchema = z.discriminatedUnion("kind", [
     ...envelope,
     kind: z.literal("create_list"),
     name: title,
-    colorKey,
+    colorKey: color.nullable(),
   }),
   z.object({
     ...envelope,
     kind: z.literal("create_todo"),
     listId: id.nullable(),
     title,
-    estimatedMinutes: z.number().int().positive().multipleOf(15).nullable(),
+    estimatedMinutes,
   }),
   z.object({
     ...envelope,
@@ -54,7 +55,7 @@ export const scheduleCommandSchema = z.discriminatedUnion("kind", [
     ...envelope,
     kind: z.literal("create_tag"),
     name: title,
-    colorKey: z.enum(scheduleColors),
+    colorKey: color,
   }),
   z.object({
     ...envelope,
@@ -62,7 +63,7 @@ export const scheduleCommandSchema = z.discriminatedUnion("kind", [
     tagId: id,
     expectedRevision: revision,
     name: title,
-    colorKey: z.enum(scheduleColors),
+    colorKey: color,
   }),
   z.object({
     ...envelope,
@@ -70,7 +71,7 @@ export const scheduleCommandSchema = z.discriminatedUnion("kind", [
     listId: id,
     expectedRevision: revision,
     name: title,
-    colorKey,
+    colorKey: color.nullable(),
   }),
   z.object({
     ...envelope,
@@ -78,7 +79,7 @@ export const scheduleCommandSchema = z.discriminatedUnion("kind", [
     todoId: id,
     expectedRevision: revision,
     title,
-    estimatedMinutes: z.number().int().positive().multipleOf(15).nullable(),
+    estimatedMinutes,
   }),
   z.object({
     ...envelope,
@@ -151,14 +152,17 @@ export const scheduleCommandSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 
-export type {
-  ScheduleCommand,
-  ScheduleCommandInput,
-  ScheduleSaved,
-  ScheduleResult,
-  SchedulePatch,
-  ScheduleTag,
-} from "./schedule-command.types";
+export type * from "./schedule-command.types";
+
+/** Record that a command changes, when it changes an existing one. */
+export function scheduleCommandTarget(command: z.infer<typeof scheduleCommandSchema>) {
+  if ("todoId" in command) return command.todoId;
+  if ("listId" in command) return command.listId;
+  if ("activityId" in command) return command.activityId;
+  if ("tagId" in command && command.kind === "update_tag") return command.tagId;
+  if ("reservationId" in command) return command.reservationId;
+  return null;
+}
 
 export class ScheduleMutationError extends Error {
   constructor(

@@ -1,4 +1,41 @@
-export function assertQuarterHour(value: Date): boolean {
+export const dayMilliseconds = 86_400_000;
+
+const timeZone = "America/Sao_Paulo";
+const civilFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** Civil date and time of an instant in Sao Paulo. */
+export function civilParts(value: Date) {
+  const parts = new Map(civilFormatter.formatToParts(value).map((part) => [part.type, part.value]));
+  return {
+    date: `${parts.get("year")}-${parts.get("month")}-${parts.get("day")}`,
+    time: `${parts.get("hour")}:${parts.get("minute")}`,
+  };
+}
+
+/** Instant of a civil date and time in Sao Paulo. */
+export function civilInstant(date: string, time = "00:00"): Date {
+  return new Date(`${date}T${time}:00-03:00`);
+}
+
+/** Instants where a civil day starts and where the next one does. */
+export function civilDay(date: string) {
+  const start = civilInstant(date);
+  return { start, end: new Date(start.getTime() + dayMilliseconds) };
+}
+
+export function civilDate(value: Date): string {
+  return civilParts(value).date;
+}
+
+export function isQuarterHour(value: Date): boolean {
   return (
     Number.isFinite(value.getTime()) &&
     value.getUTCSeconds() === 0 &&
@@ -9,15 +46,6 @@ export function assertQuarterHour(value: Date): boolean {
 
 export function contains(start: Date, end: Date, innerStart: Date, innerEnd: Date): boolean {
   return innerStart >= start && innerEnd <= end;
-}
-
-export function civilDate(value: Date): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(value);
 }
 
 export function intervalDates(start: Date, end: Date): string[] {

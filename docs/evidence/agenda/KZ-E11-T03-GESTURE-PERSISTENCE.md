@@ -39,8 +39,8 @@ Run on 2026-11-29 in the task branch, on top of `developer` at `63fb62b`.
 
 | Check | Result |
 | --- | --- |
-| `pnpm test:coverage` | 638 tests passed; all thresholds met without changing them |
-| `pnpm test:integration`, PostgreSQL 17 | 77 tests passed, including replay, stale revision, and a resize that would cut a reservation |
+| `pnpm test:coverage` | 669 tests passed; all thresholds met without changing them |
+| `pnpm test:integration`, PostgreSQL 17 | 86 tests passed, including replay, stale revision, and a resize that would cut a reservation |
 | `pnpm test:browser`, Chromium | 13 tests passed: move, fast drag, preview against the saved place, resize of both edges, cancel, Escape, task drop, shared completion, group change, reload, selection across days, keep and shift, entering and leaving a block by pointer and keyboard, resize with the editor open, mobile tap, and mobile form |
 | Format, lint, structure, i18n, types, CI scripts, data, docs, build, and audit gates | Passed |
 

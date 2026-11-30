@@ -6,32 +6,25 @@ import {
   screen,
   waitFor,
 } from "../../../../../../../../tests/support/render-localized";
-import type { ScheduleActivity } from "../../../schedule-workspace/schedule-workspace.types";
-import { dayMinute } from "../../schedule-interactions.utils";
+import {
+  activityFixture,
+  mondayMinute as origin,
+} from "../../../../../../../../tests/support/schedule-fixtures";
 import { ScheduleGestureConfirmation } from "./schedule-gesture-confirmation";
 
 const state = vi.hoisted(() => ({
   pending: false,
   saveMutation: vi.fn(),
 }));
-vi.mock("../../../schedule-workspace/schedule-workspace", () => ({ useScheduleData: () => state }));
+vi.mock("../../../schedule-workspace/schedule-workspace.context", () => ({
+  useScheduleData: () => state,
+}));
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
-const origin = dayMinute("2026-11-30");
-const activity: ScheduleActivity = {
-  id: "parent",
-  title: "Work",
-  revision: 4,
-  startsAt: "2026-11-30T12:00:00.000Z",
-  endsAt: "2026-11-30T15:00:00.000Z",
-  scheduledDate: null,
-  parentActivityId: null,
-  tagId: null,
-  colorKey: null,
-  linkedCount: 1,
-};
+const activity = activityFixture({ linkedCount: 1 });
+
 describe("gesture confirmation", () => {
   it("saves a move only after the confirmation", async () => {
     const close = vi.fn();

@@ -1,78 +1,46 @@
-import { Card, CardTitle } from "@fradelli/ui/card";
-import { Checkbox } from "@fradelli/ui/checkbox";
-import type { ScheduleActivity } from "../schedule-workspace/schedule-workspace.types";
-import type { PreviewItem } from "../../schedule-preview";
 import { localParts } from "../../schedule-format";
-import { clipToDay } from "../../schedule-layout";
-import { scheduleCardColors } from "../schedule-card/schedule-card.utils";
+import { isTimed, type TimedActivity } from "../../schedule-intent";
+import { clipToDay, isInside } from "../../schedule-layout";
+import type { PreviewItem, SchedulePreview } from "../../schedule-preview";
+import { ScheduleCard } from "../schedule-card/schedule-card";
+import { ScheduleNestedItem } from "../schedule-nested-item/schedule-nested-item";
+import { SchedulePreviewItem } from "../schedule-preview-item/schedule-preview-item";
 import styles from "../schedule-card/schedule-card.module.css";
 
-/** Inert copy of a schedule card, shown where a gesture would place it. */
+/** Inert copy of an activity, shown where a gesture would place it. */
 export function SchedulePreviewCard({
-  row,
+  activity,
+  preview,
   date,
-  inside = [],
 }: {
-  row: Pick<ScheduleActivity, "title" | "startsAt" | "endsAt" | "colorKey">;
+  activity: TimedActivity;
+  preview: SchedulePreview;
   date: string;
-  inside?: readonly PreviewItem[];
 }) {
-  const parent = clipToDay(date, row.startsAt!, row.endsAt!);
-  const duration = parent.end - parent.start;
+  const block = clipToDay(date, activity.startsAt, activity.endsAt);
   return (
-    <Card
+    <ScheduleCard
       inert
       aria-hidden="true"
       data-schedule-preview
-      size="sm"
-      surface="solid"
-      className={`${styles.card} ${styles.preview}`}
-      style={scheduleCardColors(row.colorKey)}
+      className={styles.preview}
+      title={activity.title}
+      time={localParts(activity.startsAt).time}
+      colorKey={activity.colorKey}
     >
-      <div className={styles.open}>
-        <span className={styles.time}>{localParts(row.startsAt!).time}</span>
-        <CardTitle className={styles.title}>{row.title}</CardTitle>
-      </div>
-      {inside.map((item) => {
-        const clip = clipToDay(date, item.startsAt, item.endsAt);
-        return (
-          <div
-            key={item.id}
-            className={styles.nested}
-            style={{
-              top: `${((clip.start - parent.start) / duration) * 100}%`,
-              height: `${((clip.end - clip.start) / duration) * 100}%`,
-            }}
-          >
-            <SchedulePreviewItem item={item} />
-          </div>
-        );
-      })}
-    </Card>
+      {itemsInside(activity, preview).map((item) => (
+        <ScheduleNestedItem key={item.id} item={item} block={block} date={date}>
+          <SchedulePreviewItem item={item} />
+        </ScheduleNestedItem>
+      ))}
+    </ScheduleCard>
   );
 }
 
-export function SchedulePreviewItem({ item }: { item: PreviewItem }) {
-  return (
-    <Card
-      inert
-      aria-hidden="true"
-      data-schedule-preview
-      size="sm"
-      surface="solid"
-      className={`${styles.card} ${styles.preview}`}
-      style={scheduleCardColors(item.colorKey)}
-    >
-      <div className="flex h-full min-w-0">
-        {item.completed !== undefined && (
-          <div className="pl-1 pt-1">
-            <Checkbox checked={item.completed} tabIndex={-1} />
-          </div>
-        )}
-        <div className={styles.open}>
-          <CardTitle className={styles.title}>{item.title}</CardTitle>
-        </div>
-      </div>
-    </Card>
+/** The carried task, or what stays inside the block at its new time. */
+function itemsInside(activity: TimedActivity, { item, schedule }: SchedulePreview): PreviewItem[] {
+  if (item) return [item];
+  return [...schedule.reservations, ...schedule.activities.filter(isTimed)].filter(
+    (row) => row.parentActivityId === activity.id && isInside(row, activity),
   );
 }

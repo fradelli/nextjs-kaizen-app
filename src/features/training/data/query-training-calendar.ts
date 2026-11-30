@@ -3,113 +3,137 @@ import { Prisma } from "@/generated/prisma/client";
 import { getDatabaseClient } from "@/lib/db/client";
 import { getServerEnvironment } from "@/lib/env/server";
 import { resolveFixedWorkspace } from "@/lib/security/workspace";
-import { parseCivilDate, toCivilDateString } from "../domain/training-day.rules";
 import { projectTrainingCalendarActivity } from "../application/project-training-calendar-activity";
-import type { TrainingCalendarDayDto } from "../application/training-calendar-dto";
+import type {
+  TrainingCalendarActivityDto,
+  TrainingCalendarDayDto,
+} from "../application/training-calendar-dto";
+import {
+  civilDates,
+  civilWeekStart,
+  daysPerWeek,
+  maxCalendarDays,
+  shiftCivilDate,
+} from "../domain/training-calendar-range";
+import {
+  parseCivilDate,
+  toCivilDateDatabaseValue,
+  toCivilDateString,
+} from "../domain/training-day.rules";
 import {
   loadActiveTrainingPlanForSchedule,
   readScheduledTrainingDay,
 } from "./ensure-scheduled-training-day";
 
-export async function queryTrainingCalendar(civilDate: string, count = 7, alignWeek = true) {
-  const parsed = parseCivilDate(civilDate);
-  if (!Number.isInteger(count) || count < 1 || count > 14)
+type ScheduledDay = Awaited<ReturnType<typeof readScheduledTrainingDay>>;
+
+export async function queryTrainingCalendar(civilDate: string, count: number, alignWeek: boolean) {
+  const date = parseCivilDate(civilDate);
+  if (!Number.isInteger(count) || count < 1 || count > maxCalendarDays)
     throw new RangeError("Invalid day count");
-  const start = new Date(parsed + "T00:00:00Z");
-  if (alignWeek && count === 7) start.setUTCDate(start.getUTCDate() - start.getUTCDay());
-  const dates = Array.from({ length: count }, (_, offset) =>
-    toCivilDateString(new Date(start.getTime() + offset * 86_400_000)),
-  );
+  const start = alignWeek && count === daysPerWeek ? civilWeekStart(date) : date;
   const { workspaceId } = resolveFixedWorkspace();
   const environment = getServerEnvironment().APP_ENV;
   const days = await getDatabaseClient().$transaction(
     async (tx) => {
       const plan = await loadActiveTrainingPlanForSchedule(tx, environment);
-      const persisted = await tx.trainingDayActivity.findMany({
-        where: {
-          workspaceId,
-          civilDate: { gte: start, lt: new Date(start.getTime() + count * 86_400_000) },
-          deletedAt: null,
-          role: "primary",
+      const where = {
+        workspaceId,
+        civilDate: {
+          gte: toCivilDateDatabaseValue(start),
+          lt: toCivilDateDatabaseValue(shiftCivilDate(start, count)),
         },
-        select: {
-          id: true,
-          civilDate: true,
-          type: true,
-          name: true,
-          status: true,
-          revision: true,
-          plannedStartMinute: true,
-          plannedEndMinute: true,
-          actualStartMinute: true,
-          actualEndMinute: true,
-          intervals: { select: { startedAt: true, endedAt: true }, orderBy: { startedAt: "asc" } },
-        },
-        orderBy: [{ plannedStartMinute: "asc" }, { createdAt: "asc" }, { id: "asc" }],
-      });
+      };
+      const persisted = await readPersistedActivities(tx, where);
       const assignments = await tx.dailyTrainingAssignment.findMany({
-        where: {
-          workspaceId,
-          civilDate: { gte: start, lt: new Date(start.getTime() + count * 86_400_000) },
-        },
+        where,
         select: { civilDate: true, kind: true, reason: true },
       });
       const result: TrainingCalendarDayDto[] = [];
-      for (const date of dates) {
-        const projected = await readScheduledTrainingDay(
+      for (const day of civilDates(start, count)) {
+        const isOfDay = (row: { civilDate: Date }) => toCivilDateString(row.civilDate) === day;
+        const scheduled = await readScheduledTrainingDay(
           tx,
-          { workspaceId, civilDate: date, environment },
+          { workspaceId, civilDate: day, environment },
           new Date(),
           plan,
         );
-        const assignment = assignments.find(
-          (row) => row.civilDate.toISOString().slice(0, 10) === date,
-        );
-        const activities = persisted
-          .filter((row) => row.civilDate.toISOString().slice(0, 10) === date)
-          .map((row) =>
-            projectTrainingCalendarActivity({
-              ...row,
-              intervals: row.intervals.map((interval) => ({
-                startedAt: interval.startedAt.toISOString(),
-                endedAt: interval.endedAt?.toISOString() ?? null,
-              })),
-            }),
-          );
-        for (const row of projected?.activities ?? [])
-          activities.push(
-            projectTrainingCalendarActivity({
-              id: row.id,
-              type: row.type,
-              name: row.name,
-              status: "scheduled",
-              revision: 0,
-              plannedStartMinute: row.plannedStartMinute ?? null,
-              plannedEndMinute: row.plannedEndMinute ?? null,
-              actualStartMinute: null,
-              actualEndMinute: null,
-              intervals: [],
-            }),
-          );
-        activities.sort(
-          (a, b) =>
-            (a.plannedStartTime ?? "24:00").localeCompare(b.plannedStartTime ?? "24:00") ||
-            a.id.localeCompare(b.id),
-        );
+        const assignment = assignments.find(isOfDay);
         result.push({
           state: "ready",
-          civilDate: date,
+          civilDate: day,
           hasActivePlan: plan !== null,
           plannedRestReason:
             assignment?.kind === "rest"
               ? assignment.reason
-              : (projected?.assignment.reason ?? null),
-          activities,
+              : (scheduled?.assignment.reason ?? null),
+          activities: [
+            ...persisted.filter(isOfDay).map(projectPersisted),
+            ...projectScheduled(scheduled),
+          ].sort(byPlannedStart),
         });
       }
       return result;
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, timeout: 15_000 },
   );
-  return { startDate: dates[0]!, endDate: dates.at(-1)!, days };
+  return { startDate: start, days };
+}
+
+type PersistedActivity = Awaited<ReturnType<typeof readPersistedActivities>>[number];
+
+function readPersistedActivities(
+  tx: Prisma.TransactionClient,
+  where: Pick<Prisma.TrainingDayActivityWhereInput, "workspaceId" | "civilDate">,
+) {
+  return tx.trainingDayActivity.findMany({
+    where: { ...where, deletedAt: null, role: "primary" },
+    select: {
+      id: true,
+      civilDate: true,
+      type: true,
+      name: true,
+      status: true,
+      revision: true,
+      plannedStartMinute: true,
+      plannedEndMinute: true,
+      actualStartMinute: true,
+      actualEndMinute: true,
+      intervals: { select: { startedAt: true, endedAt: true }, orderBy: { startedAt: "asc" } },
+    },
+    orderBy: [{ plannedStartMinute: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+  });
+}
+
+function projectPersisted(row: PersistedActivity) {
+  return projectTrainingCalendarActivity({
+    ...row,
+    intervals: row.intervals.map((interval) => ({
+      startedAt: interval.startedAt.toISOString(),
+      endedAt: interval.endedAt?.toISOString() ?? null,
+    })),
+  });
+}
+
+/** Activities of the plan that nobody opened yet. */
+function projectScheduled(scheduled: ScheduledDay) {
+  return (scheduled?.activities ?? []).map((row) =>
+    projectTrainingCalendarActivity({
+      id: row.id,
+      type: row.type,
+      name: row.name,
+      status: "scheduled",
+      revision: 0,
+      plannedStartMinute: row.plannedStartMinute ?? null,
+      plannedEndMinute: row.plannedEndMinute ?? null,
+      actualStartMinute: null,
+      actualEndMinute: null,
+      intervals: [],
+    }),
+  );
+}
+
+function byPlannedStart(a: TrainingCalendarActivityDto, b: TrainingCalendarActivityDto) {
+  const start = (activity: TrainingCalendarActivityDto) => activity.plannedStartTime ?? "24:00";
+  return start(a).localeCompare(start(b)) || a.id.localeCompare(b.id);
 }

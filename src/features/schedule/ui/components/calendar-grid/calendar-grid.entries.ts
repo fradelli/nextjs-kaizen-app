@@ -1,12 +1,18 @@
 import type { TrainingCalendarActivityDto } from "../../../../training/application/training-calendar-dto";
-import type { ScheduleRange } from "@/features/schedule/application/schedule-range";
+import type {
+  ScheduleRange,
+  ScheduleActivity,
+  ScheduleReservation,
+} from "@/features/schedule/application/schedule-range";
 import { clipToDay, isInside, positionIntervals } from "@/features/schedule/ui/schedule-layout";
 import { trainingActivityMinutes } from "@/features/training/ui/training-calendar";
 
+/** Entry with its place among the entries that overlap it. */
+export type CalendarGridEntry = ReturnType<typeof scheduleGridEntries>[number];
 type Entry =
   | { kind: "training"; activity: TrainingCalendarActivityDto }
-  | { kind: "activity"; activity: ScheduleRange["activities"][number] }
-  | { kind: "reservation"; reservation: ScheduleRange["reservations"][number] };
+  | { kind: "activity"; activity: ScheduleActivity }
+  | { kind: "reservation"; reservation: ScheduleReservation };
 
 export function scheduleGridEntries(
   date: string,

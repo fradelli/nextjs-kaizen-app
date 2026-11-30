@@ -9,73 +9,54 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
-vi.mock("../schedule-select/schedule-select", () => ({
-  ScheduleSelect: ({
-    label,
-    value,
-    onChange,
-    items,
-    disabled,
-  }: {
-    label: string;
-    value: string;
-    onChange: (v: string) => void;
-    items: { value: string; label: string }[];
-    disabled?: boolean;
-  }) => (
-    <select
-      aria-label={label}
-      value={value}
-      disabled={disabled}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {items.map((i) => (
-        <option key={i.value} value={i.value}>
-          {i.label}
-        </option>
-      ))}
-    </select>
-  ),
-}));
+vi.mock(
+  "../schedule-select/schedule-select",
+  () => import("../../../../../../tests/support/schedule-select.mock"),
+);
 
 import { ScheduleConfirm } from "./schedule-confirm";
-describe("linked activity decisions", () => {
-  it.each(["move", "delete"] as const)(
-    "confirms the selected %s policy and supports cancel",
-    (kind) => {
-      const confirm = vi.fn(),
-        close = vi.fn();
-      render(
-        <ScheduleConfirm
-          kind={kind}
-          title="Trabalho"
-          count={2}
-          busy={false}
-          confirm={confirm}
-          close={close}
-        />,
-      );
-      const select = screen.getByRole("combobox");
-      fireEvent.change(select, { target: { value: kind === "move" ? "shift" : "remove" } });
-      const buttons = screen.getAllByRole("button");
-      fireEvent.click(buttons[buttons.length - 1]);
-      expect(confirm).toHaveBeenCalledWith(kind === "move" ? "shift" : "remove");
-      fireEvent.click(buttons[0]);
-      expect(close).toHaveBeenCalledOnce();
-    },
-  );
-  it("omits policy selection without linked reservations and locks busy actions", () => {
+
+const dialog = {
+  title: "Excluir Trabalho?",
+  description: "2 itens vinculados",
+  action: "Excluir",
+  policyLabel: "Itens",
+  policies: [
+    { value: "keep", label: "Manter" },
+    { value: "remove", label: "Remover" },
+  ],
+} as const;
+
+describe("confirmation with a decision", () => {
+  it("confirms the selected policy and supports cancel", () => {
+    const confirm = vi.fn();
+    const close = vi.fn();
+    render(<ScheduleConfirm {...dialog} busy={false} confirm={confirm} close={close} />);
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "remove" } });
+    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    expect(confirm).toHaveBeenCalledWith("remove");
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it("answers with the first policy when there is nothing to decide", () => {
+    const confirm = vi.fn();
     render(
       <ScheduleConfirm
-        kind="delete"
-        title="Trabalho"
-        count={0}
-        busy
-        confirm={vi.fn()}
+        {...dialog}
+        decides={false}
+        busy={false}
+        confirm={confirm}
         close={vi.fn()}
       />,
     );
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    expect(confirm).toHaveBeenCalledWith("keep");
+  });
+
+  it("locks its actions while it saves", () => {
+    render(<ScheduleConfirm {...dialog} busy confirm={vi.fn()} close={vi.fn()} />);
     for (const button of screen.getAllByRole("button")) expect(button).toBeDisabled();
   });
 });

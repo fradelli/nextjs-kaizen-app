@@ -16,7 +16,9 @@ const state = vi.hoisted(() => ({
   saveMutation: vi.fn(),
   pending: false,
 }));
-vi.mock("../schedule-workspace/schedule-workspace", () => ({ useScheduleWorkspace: () => state }));
+vi.mock("../schedule-workspace/schedule-workspace.context", () => ({
+  useScheduleWorkspace: () => state,
+}));
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();

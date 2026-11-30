@@ -1,7 +1,17 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { scheduleBrowserDatabaseUrl } from "./schedule-browser-database";
+import {
+  activityCard,
+  centerOf,
+  drag,
+  hold,
+  openGroup,
+  openSchedule,
+  point,
+  previewCard,
+} from "./schedule-page";
 
 const runtimeUrl = scheduleBrowserDatabaseUrl();
 test.describe.configure({ mode: "serial" });
@@ -40,47 +50,30 @@ test.beforeEach(async ({ page }) => {
     throw error;
   });
 });
-async function point(page: Page, date: string, minute: number) {
-  return page.locator(`[data-schedule-day="${date}"]`).evaluate((node, minute) => {
-    const rect = node.getBoundingClientRect();
-    return { x: rect.left + rect.width / 2, y: rect.top + (rect.height * minute) / 1440 };
-  }, minute);
-}
-async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.mouse.move(from.x + 8, from.y, { steps: 2 });
-  await page.mouse.move(to.x, to.y, { steps: 12 });
-  await page.mouse.up();
-}
-async function open(page: Page) {
-  await page.goto("/workout?date=2026-11-30&days=3");
-  await expect(page.locator("[data-schedule-scroller]")).toHaveAttribute("data-positioned", "true");
-  await page.locator("[data-schedule-scroller]").evaluate((node) => {
-    node.scrollTop = 6 * 48;
+const instant = (date: string, time: string) => new Date(`${date}T${time}:00Z`);
+const createActivity = (title: string, date: string, start: string, end: string) =>
+  db.agendaActivity.create({
+    data: { workspaceId, title, startsAt: instant(date, start), endsAt: instant(date, end) },
   });
-}
+const readActivity = (id: string) => db.agendaActivity.findUniqueOrThrow({ where: { id } });
 
 test("movement and resize are saved on drop without a dialog; Escape does not write", async ({
   page,
 }) => {
-  await open(page);
+  await openSchedule(page);
   await drag(page, await point(page, "2026-11-30", 570), await point(page, "2026-12-01", 630));
-  const activity = () => db.agendaActivity.findUniqueOrThrow({ where: { id: activityId } });
+  const activity = () => readActivity(activityId);
   await expect.poll(async () => (await activity()).revision).toBe(1);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   let row = await activity();
   expect(row.startsAt?.toISOString()).toBe("2026-12-01T13:00:00.000Z");
   expect(row.endsAt?.toISOString()).toBe("2026-12-01T14:30:00.000Z");
-  await open(page);
-  const handle = await page
-    .getByRole("button", { name: "Alterar término de Browser activity", exact: true })
-    .boundingBox();
-  await drag(
-    page,
-    { x: handle!.x + handle!.width / 2, y: handle!.y + handle!.height / 2 },
-    await point(page, "2026-12-01", 720),
-  );
+  await openSchedule(page);
+  const handle = page.getByRole("button", {
+    name: "Alterar término de Browser activity",
+    exact: true,
+  });
+  await drag(page, await centerOf(handle), await point(page, "2026-12-01", 720));
   await expect.poll(async () => (await activity()).revision).toBe(2);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   row = await activity();
@@ -95,28 +88,20 @@ test("movement and resize are saved on drop without a dialog; Escape does not wr
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect((await db.agendaActivity.findUniqueOrThrow({ where: { id: activityId } })).revision).toBe(
-    row.revision,
-  );
+  expect((await readActivity(activityId)).revision).toBe(row.revision);
 });
 
 test("task drop, shared completion and group transfer preserve identity after reload", async ({
   page,
 }) => {
-  await open(page);
+  await openSchedule(page);
   await page.getByRole("button", { name: "Tarefas", exact: true }).click();
-  const workGroup = page.getByRole("button", { name: "Browser work", exact: true });
-  if ((await workGroup.getAttribute("aria-expanded")) !== "true") await workGroup.click();
+  await openGroup(page, "Browser work");
   const task = page
     .locator(`[data-schedule-group="${listId}"]`)
     .getByRole("button", { name: "Browser task", exact: true });
   await expect(task).toBeVisible();
-  const rect = await task.boundingBox();
-  await drag(
-    page,
-    { x: rect!.x + rect!.width / 2, y: rect!.y + rect!.height / 2 },
-    await point(page, "2026-12-01", 705),
-  );
+  await drag(page, await centerOf(task), await point(page, "2026-12-01", 705));
   await expect
     .poll(() => db.todoReservation.count({ where: { workspaceId, todoId: taskId } }))
     .toBe(1);
@@ -143,7 +128,7 @@ test("task drop, shared completion and group transfer preserve identity after re
   await expect
     .poll(async () => (await db.todo.findUniqueOrThrow({ where: { id: taskId } })).listId)
     .toBe(otherListId);
-  await open(page);
+  await openSchedule(page);
   expect((await db.todo.findUniqueOrThrow({ where: { id: taskId } })).listId).toBe(otherListId);
   expect(await db.todo.count({ where: { workspaceId } })).toBe(1);
   expect(
@@ -152,7 +137,7 @@ test("task drop, shared completion and group transfer preserve identity after re
 });
 
 test("multiday selection creates one persisted activity", async ({ page }) => {
-  await open(page);
+  await openSchedule(page);
   await drag(page, await point(page, "2026-11-30", 780), await point(page, "2026-12-01", 840));
   await expect(page.getByRole("textbox", { name: "Título", exact: true })).toBeVisible();
   await expect(page.getByLabel("Data inicial", { exact: true })).toHaveValue("2026-11-30");
@@ -162,15 +147,15 @@ test("multiday selection creates one persisted activity", async ({ page }) => {
   await expect
     .poll(() => db.agendaActivity.count({ where: { workspaceId, title: "Browser multiday" } }))
     .toBe(1);
-  await open(page);
+  await openSchedule(page);
   const record = await db.agendaActivity.findFirstOrThrow({
     where: { workspaceId, title: "Browser multiday" },
   });
-  await expect(page.locator(`[data-schedule-activity="${record.id}"]`)).toHaveCount(2);
+  await expect(activityCard(page, record.id)).toHaveCount(2);
 });
 
 test("a new selection replaces the period of an open editor", async ({ page }) => {
-  await open(page);
+  await openSchedule(page);
   await drag(page, await point(page, "2026-12-02", 780), await point(page, "2026-12-02", 840));
   await expect(page.getByLabel("Data inicial", { exact: true })).toHaveValue("2026-12-02");
   await drag(page, await point(page, "2026-11-30", 480), await point(page, "2026-11-30", 540));
@@ -181,16 +166,9 @@ test("a new selection replaces the period of an open editor", async ({ page }) =
 test("the end can be dragged while the editor is open, and the editor shows the new time", async ({
   page,
 }) => {
-  const { id } = await db.agendaActivity.create({
-    data: {
-      workspaceId,
-      title: "Browser open",
-      startsAt: new Date("2026-12-02T18:00:00Z"),
-      endsAt: new Date("2026-12-02T19:00:00Z"),
-    },
-  });
-  await open(page);
-  await page.locator(`[data-schedule-activity="${id}"]`).getByRole("button").first().click();
+  const { id } = await createActivity("Browser open", "2026-12-02", "18:00", "19:00");
+  await openSchedule(page);
+  await activityCard(page, id).getByRole("button").first().click();
   await expect(page.getByRole("combobox", { name: "Fim", exact: true })).toContainText("16:00");
   const handle = page.getByRole("button", {
     name: "Alterar término de Browser open",
@@ -198,53 +176,29 @@ test("the end can be dragged while the editor is open, and the editor shows the 
   });
   await handle.hover();
   await expect(handle).toHaveCSS("cursor", "ns-resize");
-  const box = (await handle.boundingBox())!;
-  await drag(
-    page,
-    { x: box.x + box.width / 2, y: box.y + box.height / 2 },
-    await point(page, "2026-12-02", 1020),
-  );
+  await drag(page, await centerOf(handle), await point(page, "2026-12-02", 1020));
   await expect
-    .poll(async () => (await db.agendaActivity.findUniqueOrThrow({ where: { id } })).endsAt)
+    .poll(async () => (await readActivity(id)).endsAt)
     .toEqual(new Date("2026-12-02T20:00:00Z"));
   await expect(page.getByRole("combobox", { name: "Fim", exact: true })).toContainText("17:00");
 });
 
 test("the start can be dragged and the end does not change", async ({ page }) => {
-  const { id } = await db.agendaActivity.create({
-    data: {
-      workspaceId,
-      title: "Browser start",
-      startsAt: new Date("2026-12-02T21:00:00Z"),
-      endsAt: new Date("2026-12-02T22:00:00Z"),
-    },
-  });
-  await open(page);
-  await page.locator("[data-schedule-scroller]").evaluate((node) => {
-    node.scrollTop = 14 * 48;
-  });
+  const { id } = await createActivity("Browser start", "2026-12-02", "21:00", "22:00");
+  await openSchedule(page, "2026-11-30", 14);
   const handle = page.getByRole("button", { name: "Alterar início de Browser start", exact: true });
-  const box = (await handle.boundingBox())!;
-  await drag(
-    page,
-    { x: box.x + box.width / 2, y: box.y + box.height / 2 },
-    await point(page, "2026-12-02", 1050),
-  );
+  await drag(page, await centerOf(handle), await point(page, "2026-12-02", 1050));
   await expect
-    .poll(async () => (await db.agendaActivity.findUniqueOrThrow({ where: { id } })).startsAt)
+    .poll(async () => (await readActivity(id)).startsAt)
     .toEqual(new Date("2026-12-02T20:30:00Z"));
-  expect((await db.agendaActivity.findUniqueOrThrow({ where: { id } })).endsAt).toEqual(
-    new Date("2026-12-02T22:00:00Z"),
-  );
+  expect((await readActivity(id)).endsAt).toEqual(new Date("2026-12-02T22:00:00Z"));
   await db.agendaActivity.update({ where: { id }, data: { removedAt: new Date() } });
 });
 
 test("the preview shows the final place, beside or inside, before the drop", async ({ page }) => {
-  const at = (time: string) => new Date(`2026-12-03T${time}:00Z`);
+  const at = (time: string) => instant("2026-12-03", time);
   const create = (title: string, start: string, end: string) =>
-    db.agendaActivity.create({
-      data: { workspaceId, title, startsAt: at(start), endsAt: at(end) },
-    });
+    createActivity(title, "2026-12-03", start, end);
   const block = await create("Preview block", "12:00", "15:00");
   const moved = await create("Preview moved", "18:00", "19:00");
   const { id: todoId } = await db.todo.create({
@@ -258,24 +212,17 @@ test("the preview shows the final place, beside or inside, before the drop", asy
       effectiveFrom: new Date("2026-11-01T00:00:00Z"),
     },
   });
-  await page.goto("/workout?date=2026-12-03&days=3");
-  await expect(page.locator("[data-schedule-scroller]")).toHaveAttribute("data-positioned", "true");
-  await page.locator("[data-schedule-scroller]").evaluate((node) => {
-    node.scrollTop = 6 * 48;
-  });
-  const card = (id: string) => page.locator(`[data-schedule-activity="${id}"]`);
-  const preview = page.locator("[data-schedule-preview]");
+  await openSchedule(page, "2026-12-03");
+  const card = (id: string) => activityCard(page, id);
+  const preview = previewCard(page);
   const wide = (await card(block.id).boundingBox())!.width;
-  const hold = async (from: { x: number; y: number }, to: { x: number; y: number }) => {
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    await page.mouse.move(from.x + 8, from.y, { steps: 2 });
-    await page.mouse.move(to.x, to.y, { steps: 12 });
-  };
   // The right part of the block keeps the activity beside it.
   const beside = await point(page, "2026-12-03", 630);
   const box = (await card(block.id).boundingBox())!;
-  await hold(await point(page, "2026-12-03", 930), { x: box.x + box.width * 0.85, y: beside.y });
+  await hold(page, await point(page, "2026-12-03", 930), {
+    x: box.x + box.width * 0.85,
+    y: beside.y,
+  });
   await expect(preview).toHaveText("10:00Preview moved");
   await expect
     .poll(async () => (await card(block.id).boundingBox())!.width)
@@ -285,11 +232,7 @@ test("the preview shows the final place, beside or inside, before the drop", asy
   expect(shown.x).toBeGreaterThanOrEqual(left.x + left.width);
   await page.screenshot({ path: "test-results/schedule-preview-beside.png" });
   await page.mouse.up();
-  await expect
-    .poll(
-      async () => (await db.agendaActivity.findUniqueOrThrow({ where: { id: moved.id } })).startsAt,
-    )
-    .toEqual(at("13:00"));
+  await expect.poll(async () => (await readActivity(moved.id)).startsAt).toEqual(at("13:00"));
   await expect(preview).toHaveCount(0);
   const saved = (await card(moved.id).boundingBox())!;
   expect(Math.abs(saved.x - shown.x)).toBeLessThan(2);
@@ -297,16 +240,10 @@ test("the preview shows the final place, beside or inside, before the drop", asy
   expect(Math.abs(saved.width - shown.width)).toBeLessThan(2);
 
   await page.getByRole("button", { name: "Tarefas", exact: true }).click();
-  const group = page.getByRole("button", { name: "Browser study", exact: true });
-  if ((await group.getAttribute("aria-expanded")) !== "true") await group.click();
-  const task = (await page
-    .getByRole("button", { name: "Preview task", exact: true })
-    .boundingBox())!;
+  await openGroup(page, "Browser study");
+  const task = page.getByRole("button", { name: "Preview task", exact: true });
   const target = (await card(block.id).boundingBox())!;
-  await hold(
-    { x: task.x + task.width / 2, y: task.y + task.height / 2 },
-    { x: target.x + target.width / 2, y: target.y + 24 },
-  );
+  await hold(page, await centerOf(task), { x: target.x + target.width / 2, y: target.y + 24 });
   await expect(card(block.id).locator("[data-schedule-preview]")).toHaveText("Preview task");
   await page.screenshot({ path: "test-results/schedule-preview-inside.png" });
   await page.mouse.up();
@@ -319,25 +256,14 @@ test("the preview shows the final place, beside or inside, before the drop", asy
 test("an activity enters a block, leaves it at the same time, and keeps its identity", async ({
   page,
 }) => {
-  const at = (time: string) => new Date(`2026-12-06T${time}:00Z`);
+  const at = (time: string) => instant("2026-12-06", time);
   const create = (title: string, start: string, end: string) =>
-    db.agendaActivity.create({
-      data: { workspaceId, title, startsAt: at(start), endsAt: at(end) },
-    });
+    createActivity(title, "2026-12-06", start, end);
   const block = await create("Link block", "12:00", "15:00");
   const daily = await create("Link daily", "18:00", "18:30");
-  const row = () => db.agendaActivity.findUniqueOrThrow({ where: { id: daily.id } });
-  const openDay = async () => {
-    await page.goto("/workout?date=2026-12-06&days=3");
-    await expect(page.locator("[data-schedule-scroller]")).toHaveAttribute(
-      "data-positioned",
-      "true",
-    );
-    await page.locator("[data-schedule-scroller]").evaluate((node) => {
-      node.scrollTop = 6 * 48;
-    });
-  };
-  const card = (id: string) => page.locator(`[data-schedule-activity="${id}"]`);
+  const row = () => readActivity(daily.id);
+  const openDay = () => openSchedule(page, "2026-12-06");
+  const card = (id: string) => activityCard(page, id);
   await openDay();
   const box = (await card(block.id).boundingBox())!;
   const from = await point(page, "2026-12-06", 915);
@@ -369,16 +295,13 @@ test("an activity enters a block, leaves it at the same time, and keeps its iden
 test("keyboard moves, extends, enters a block, leaves it, and Enter opens the editor", async ({
   page,
 }) => {
-  const at = (time: string) => new Date(`2026-12-09T${time}:00Z`);
+  const at = (time: string) => instant("2026-12-09", time);
   const create = (title: string, start: string, end: string) =>
-    db.agendaActivity.create({
-      data: { workspaceId, title, startsAt: at(start), endsAt: at(end) },
-    });
+    createActivity(title, "2026-12-09", start, end);
   const block = await create("Keys block", "12:00", "16:00");
   const { id } = await create("Keys daily", "13:00", "13:30");
-  const row = () => db.agendaActivity.findUniqueOrThrow({ where: { id } });
-  await page.goto("/workout?date=2026-12-09&days=3");
-  await expect(page.locator("[data-schedule-scroller]")).toHaveAttribute("data-positioned", "true");
+  const row = () => readActivity(id);
+  await openSchedule(page, "2026-12-09");
   const card = page
     .locator(`[data-schedule-activity="${id}"]`)
     .getByRole("button", { name: /Keys daily$/ })
@@ -388,7 +311,7 @@ test("keyboard moves, extends, enters a block, leaves it, and Enter opens the ed
     await page.keyboard.press("Space");
     await expect(page.getByText("Arraste iniciado.", { exact: true })).toBeAttached();
   };
-  const preview = page.locator("[data-schedule-preview]");
+  const preview = previewCard(page);
   await pick();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Shift+ArrowDown");
@@ -444,10 +367,8 @@ test("keyboard moves, extends, enters a block, leaves it, and Enter opens the ed
 });
 
 test("moving a parent keeps or shifts its reservation as chosen", async ({ page }) => {
-  const at = (time: string) => new Date(`2026-12-02T${time}:00Z`);
-  const parent = await db.agendaActivity.create({
-    data: { workspaceId, title: "Browser parent", startsAt: at("12:00"), endsAt: at("14:00") },
-  });
+  const at = (time: string) => instant("2026-12-02", time);
+  const parent = await createActivity("Browser parent", "2026-12-02", "12:00", "14:00");
   const placement = await db.todoPlacementVersion.findFirstOrThrow({
     where: { workspaceId, todoId: taskId },
     orderBy: { effectiveFrom: "desc" },
@@ -464,19 +385,17 @@ test("moving a parent keeps or shifts its reservation as chosen", async ({ page 
   });
   const reservation = () => db.todoReservation.findUniqueOrThrow({ where: { id: child.id } });
   // Hold the card below its nested reservation: 10:30 to 11:30 moves the parent by one hour.
-  await open(page);
+  await openSchedule(page);
   await drag(page, await point(page, "2026-12-02", 630), await point(page, "2026-12-02", 690));
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("button", { name: "Cancelar", exact: true }).click();
-  expect((await db.agendaActivity.findUniqueOrThrow({ where: { id: parent.id } })).revision).toBe(
-    0,
-  );
+  expect((await readActivity(parent.id)).revision).toBe(0);
   await drag(page, await point(page, "2026-12-02", 630), await point(page, "2026-12-02", 690));
   await page.getByRole("button", { name: "Mover", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect((await reservation()).startsAt).toEqual(at("12:30"));
   expect((await reservation()).parentActivityId).toBe(parent.id);
-  await open(page);
+  await openSchedule(page);
   await drag(page, await point(page, "2026-12-02", 690), await point(page, "2026-12-02", 750));
   await page.getByRole("dialog").getByRole("combobox").click();
   await page.getByRole("option", { name: "Reajustar horários", exact: true }).click();
@@ -487,18 +406,8 @@ test("moving a parent keeps or shifts its reservation as chosen", async ({ page 
 });
 
 test("a fast drag drops where the pointer is released", async ({ page }) => {
-  const { id } = await db.agendaActivity.create({
-    data: {
-      workspaceId,
-      title: "Browser fast",
-      startsAt: new Date("2026-12-02T21:00:00Z"),
-      endsAt: new Date("2026-12-02T22:30:00Z"),
-    },
-  });
-  await open(page);
-  await page.locator("[data-schedule-scroller]").evaluate((node) => {
-    node.scrollTop = 14 * 48;
-  });
+  const { id } = await createActivity("Browser fast", "2026-12-02", "21:00", "22:30");
+  await openSchedule(page, "2026-11-30", 14);
   const from = await point(page, "2026-12-02", 1140);
   const to = await point(page, "2026-11-30", 1260);
   await page.mouse.move(from.x, from.y);
@@ -506,7 +415,7 @@ test("a fast drag drops where the pointer is released", async ({ page }) => {
   await page.mouse.move(to.x, to.y, { steps: 2 });
   await page.mouse.up();
   await expect
-    .poll(async () => (await db.agendaActivity.findUniqueOrThrow({ where: { id } })).startsAt)
+    .poll(async () => (await readActivity(id)).startsAt)
     .toEqual(new Date("2026-11-30T23:00:00Z"));
 });
 

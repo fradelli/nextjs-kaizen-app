@@ -73,37 +73,6 @@
   display: flex;
   min-width: 0;
 }
-.event .eventHeading > button:not(.eventTitle) {
-  position: absolute;
-  top: 0;
-  right: 0;
-}
-.event .eventHeading:has(> button:not(.eventTitle)) .eventTitle {
-  padding-right: 44px;
-}
-.event .metadata {
-  padding-right: 44px;
-}
-.event .eventHeading:has(> button:not(.eventTitle)) + .metadata {
-  min-height: 24px;
-}
-@container (height < 85px) {
-  .event > button:not(.eventTitle) {
-    display: none;
-  }
-  .event .eventHeading > button:not(.eventTitle) {
-    display: none;
-  }
-  .event .eventHeading .eventTitle {
-    padding-right: 0;
-  }
-  .event .metadata {
-    padding-right: 0;
-  }
-  .event .eventHeading:has(> button:not(.eventTitle)) + .metadata {
-    min-height: 0;
-  }
-}
 .event {
   background: color-mix(in srgb, var(--event-color) 38%, var(--fd-color-background));
   box-shadow: none;

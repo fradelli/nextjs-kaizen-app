@@ -102,11 +102,11 @@
   outline: 1px solid var(--fd-color-focus-ring);
   outline-offset: -1px;
 }
-/* Same share as sideStripShare: dropping here keeps the activity beside the block. */
+/* Dropping here keeps the activity beside the block. */
 .sideStrip {
   position: absolute;
   inset: 0 0 0 auto;
-  width: 30%;
+  width: var(--side-strip);
   border-left: 1px dashed var(--fd-color-focus-ring);
   background: color-mix(in srgb, var(--fd-color-focus-ring) 8%, transparent);
   pointer-events: none;

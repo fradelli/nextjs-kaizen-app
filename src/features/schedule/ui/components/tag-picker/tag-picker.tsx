@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@fradelli/ui/dropdown-menu";
 import { isScheduleColor } from "../../../domain/schedule-colors";
-import { useScheduleWorkspace } from "../schedule-workspace/schedule-workspace";
+import { useScheduleWorkspace } from "../schedule-workspace/schedule-workspace.context";
 import { TagEditor } from "../tag-editor/tag-editor";
 
 const swatch = (color: string | null | undefined) => (isScheduleColor(color) ? color : "neutral");
@@ -27,11 +27,11 @@ export function TagPicker({
   value: string | null;
   onChange: (tagId: string | null) => void;
 }) {
-  const s = useScheduleWorkspace();
+  const workspace = useScheduleWorkspace();
   const t = useTranslations("schedule");
   const [form, setForm] = useState<"create" | "edit" | null>(null);
   const opensForm = useRef(false);
-  const selected = s.tags.find((tag) => tag.id === value);
+  const selected = workspace.tags.find((tag) => tag.id === value);
   return (
     <div className="mb-3 flex flex-col gap-3">
       <div className="flex items-center gap-1">
@@ -63,7 +63,7 @@ export function TagPicker({
               return !keepFormFocus;
             }}
           >
-            {s.tags.length > 0 && (
+            {workspace.tags.length > 0 && (
               <>
                 <DropdownMenuRadioGroup
                   value={value ?? ""}
@@ -72,7 +72,7 @@ export function TagPicker({
                     onChange(String(next));
                   }}
                 >
-                  {s.tags.map((tag) => (
+                  {workspace.tags.map((tag) => (
                     <DropdownMenuRadioItem key={tag.id} value={tag.id} closeOnClick>
                       <ColorSwatch color={swatch(tag.colorKey)} />
                       {tag.name}

@@ -1,37 +1,29 @@
 import { describe, expect, it } from "vitest";
 import type { ScheduleRange } from "../application/schedule-range";
+import {
+  activityFixture,
+  monday,
+  mondayMinute as origin,
+  todoFixture,
+  tuesday,
+} from "../../../../tests/support/schedule-fixtures";
 import { scheduleGridEntries } from "./components/calendar-grid/calendar-grid.entries";
-import { dayMinute } from "./components/schedule-interactions/schedule-interactions.utils";
-import type { ScheduleIntent } from "./components/schedule-interactions/schedule-interactions.types";
+import type { ScheduleIntent } from "./schedule-intent";
 import { previewActivityId, previewSchedule, previewsDay } from "./schedule-preview";
 
-const monday = "2026-11-30";
-const tuesday = "2026-12-01";
-const origin = dayMinute(monday);
-const activity = (id: string, start: string, end: string) => ({
-  id,
-  revision: 1,
-  title: id,
-  startsAt: `${monday}T${start}:00.000Z`,
-  endsAt: `${monday}T${end}:00.000Z`,
-  scheduledDate: null,
-  parentActivityId: null,
-  colorKey: "blue",
-  tagId: null,
-  linkedCount: 0,
-});
+const activity = (id: string, start: string, end: string) =>
+  activityFixture({
+    id,
+    title: id,
+    colorKey: "blue",
+    startsAt: `${monday}T${start}:00.000Z`,
+    endsAt: `${monday}T${end}:00.000Z`,
+  });
 // 09:00-12:00 and 14:00-15:00 in Sao Paulo.
 const work = activity("work", "12:00", "15:00");
 const reading = activity("reading", "17:00", "18:00");
 const range: ScheduleRange = { activities: [work, reading], reservations: [] };
-const todo = {
-  id: "task",
-  listId: "list",
-  title: "Review",
-  revision: 7,
-  estimatedMinutes: null,
-  completedAt: null,
-};
+const todo = todoFixture();
 const lanes = (schedule: ScheduleRange, date = monday) =>
   scheduleGridEntries(date, [], schedule).map(({ id, lane, laneCount, start, end }) => ({
     id,
@@ -125,8 +117,15 @@ describe("gesture preview", () => {
     const preview = previewSchedule(
       monday,
       range,
-      { kind: "reserve", todo, parent: work, start: origin + 600, end: origin + 630 },
-      "List",
+      {
+        kind: "reserve",
+        todo,
+        newBlockTitle: "List",
+        parent: work,
+        start: origin + 600,
+        end: origin + 630,
+      },
+      "",
     )!;
     expect(preview).toMatchObject({
       mode: "inside",
@@ -140,8 +139,8 @@ describe("gesture preview", () => {
     const preview = previewSchedule(
       monday,
       range,
-      { kind: "reserve", todo, start: origin + 525, end: origin + 555 },
-      "List",
+      { kind: "reserve", todo, newBlockTitle: "List", start: origin + 525, end: origin + 555 },
+      "",
     )!;
     expect(preview).toMatchObject({ mode: "card", item: { title: "Review" } });
     expect(preview.schedule.activities.at(-1)).toMatchObject({
@@ -176,8 +175,6 @@ describe("gesture preview", () => {
         "",
       ),
     ).toBeNull();
-    expect(
-      previewSchedule(monday, range, { kind: "group", todo, start: 0, end: 15 }, ""),
-    ).toBeNull();
+    expect(previewSchedule(monday, range, { kind: "group", todo, listId: "other" }, "")).toBeNull();
   });
 });

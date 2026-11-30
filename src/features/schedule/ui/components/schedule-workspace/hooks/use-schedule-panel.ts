@@ -1,59 +1,30 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import type { ScheduleEditor } from "../schedule-workspace.types";
+import { usePanelShortcuts } from "./use-panel-shortcuts";
+
 export function useSchedulePanelState() {
-  const [todoDraft, setTodoDraft] = useState<{ key: string; listId: string | null } | null>(null);
-  const [groupDraft, setGroupDraft] = useState<string | null>(null);
+  const [todoDraft, setTodoDraft] = useState<{ listId: string | null } | null>(null);
+  const [groupDraft, setGroupDraft] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
-  const [editor, updateEditor] = useState<ScheduleEditor>(null);
+  const [editor, openEditor] = useState<ScheduleEditor>(null);
+  // Stable: it is a context of its own, so that the calendar does not draw again.
   const setEditor = useCallback((next: ScheduleEditor) => {
-    updateEditor(next);
+    openEditor(next);
     if (next) setPanelOpen(true);
   }, []);
-  const closeEditor = useCallback(() => updateEditor(null), []);
-  useEffect(() => {
-    const select = (event: Event) => {
-      const detail = (
-        event as CustomEvent<{ civilDate: string; selectedPeriod: { start: string; end: string } }>
-      ).detail;
-      setEditor({ kind: "activity", date: detail.civilDate, ...detail.selectedPeriod });
-    };
-    const shortcut = (event: KeyboardEvent) => {
-      const target = event.target instanceof Element ? event.target : null;
-      if (
-        event.defaultPrevented ||
-        event.repeat ||
-        target?.closest(
-          'input, textarea, select, [contenteditable], [role="dialog"], [role="menu"]',
-        )
-      )
-        return;
-      if (event.ctrlKey && !event.metaKey && !event.altKey) {
-        if (event.key.toLowerCase() === "b" && !event.shiftKey) {
-          event.preventDefault();
-          setPanelOpen((open) => !open);
-          return;
-        }
-        if (event.key === "Enter") {
-          event.preventDefault();
-          setPanelOpen(true);
-          if (event.shiftKey) setGroupDraft((draft) => draft ?? crypto.randomUUID());
-          else setTodoDraft((draft) => draft ?? { key: crypto.randomUUID(), listId: null });
-          return;
-        }
-      }
-      if (event.key === "Escape") closeEditor();
-      if (event.ctrlKey && event.code === "Slash") {
-        event.preventDefault();
-        setPanelOpen(true);
-      }
-    };
-    window.addEventListener("schedule-select-period", select);
-    window.addEventListener("keydown", shortcut);
-    return () => {
-      window.removeEventListener("schedule-select-period", select);
-      window.removeEventListener("keydown", shortcut);
-    };
-  }, [setEditor, closeEditor]);
+  usePanelShortcuts({
+    toggle: () => setPanelOpen((open) => !open),
+    open: () => setPanelOpen(true),
+    closeEditor: () => setEditor(null),
+    createTodo: () => {
+      setPanelOpen(true);
+      setTodoDraft((draft) => draft ?? { listId: null });
+    },
+    createGroup: () => {
+      setPanelOpen(true);
+      setGroupDraft(true);
+    },
+  });
   return {
     todoDraft,
     setTodoDraft,
@@ -63,6 +34,5 @@ export function useSchedulePanelState() {
     setPanelOpen,
     editor,
     setEditor,
-    closeEditor,
   };
 }

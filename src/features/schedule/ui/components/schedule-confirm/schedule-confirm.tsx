@@ -1,4 +1,6 @@
 "use client";
+import { useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@fradelli/ui/button";
 import {
   Dialog,
@@ -7,29 +9,39 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@fradelli/ui/dialog";
-import { useTranslations } from "next-intl";
-import { ScheduleSelect } from "../schedule-select/schedule-select";
-import { useState, type ReactNode } from "react";
+import { ScheduleSelect, type SelectOption } from "../schedule-select/schedule-select";
 
-export function ScheduleConfirm({
-  kind,
+export type ScheduleConfirmProps<Policy extends string> = {
+  title: string;
+  description: string;
+  action: string;
+  danger?: boolean;
+  policyLabel: string;
+  /** The first one is the default, and the answer when there is nothing to decide. */
+  policies: readonly [SelectOption<Policy>, ...SelectOption<Policy>[]];
+  decides?: boolean;
+  busy: boolean;
+  close: () => void;
+  confirm: (policy: Policy) => void;
+  details?: ReactNode;
+};
+
+/** Asks for a confirmation, and what happens to the items that depend on the changed one. */
+export function ScheduleConfirm<Policy extends string>({
   title,
-  count,
+  description,
+  action,
+  danger = false,
+  policyLabel,
+  policies,
+  decides = true,
   busy,
   close,
   confirm,
   details,
-}: {
-  kind: "move" | "delete";
-  title: string;
-  count: number;
-  busy: boolean;
-  close: () => void;
-  confirm: (policy: "shift" | "keep" | "remove") => void;
-  details?: ReactNode;
-}) {
+}: ScheduleConfirmProps<Policy>) {
   const t = useTranslations("schedule");
-  const [policy, setPolicy] = useState<"shift" | "keep" | "remove">("keep");
+  const [policy, setPolicy] = useState(policies[0].value);
   return (
     <Dialog
       open
@@ -41,30 +53,16 @@ export function ScheduleConfirm({
         showCloseButton={false}
         className="max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:max-w-none max-md:rounded-b-none"
       >
-        <DialogTitle>
-          {t(kind === "move" ? "moveTitle" : "deleteTitle", { name: title })}
-        </DialogTitle>
-        <DialogDescription>{t("linked", { count })}</DialogDescription>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>{description}</DialogDescription>
         {details}
-        {count > 0 && (
+        {decides && (
           <ScheduleSelect
-            label={t("linkedPolicy")}
+            label={policyLabel}
             value={policy}
-            onChange={(value) => {
-              if (value === "shift" || value === "keep" || value === "remove") setPolicy(value);
-            }}
+            onChange={setPolicy}
             disabled={busy}
-            items={
-              kind === "move"
-                ? [
-                    { value: "shift", label: t("shiftTimes") },
-                    { value: "keep", label: t("keepTimes") },
-                  ]
-                : [
-                    { value: "keep", label: t("keepOnCalendar") },
-                    { value: "remove", label: t("removeFromCalendar") },
-                  ]
-            }
+            items={policies}
           />
         )}
         <DialogFooter>
@@ -72,11 +70,11 @@ export function ScheduleConfirm({
             {t("cancel")}
           </Button>
           <Button
-            tone={kind === "delete" ? "danger" : "general"}
+            tone={danger ? "danger" : "general"}
             disabled={busy}
             onClick={() => confirm(policy)}
           >
-            {t(kind === "move" ? "move" : "delete")}
+            {action}
           </Button>
         </DialogFooter>
       </DialogContent>

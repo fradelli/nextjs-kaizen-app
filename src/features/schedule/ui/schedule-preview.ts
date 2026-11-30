@@ -1,13 +1,14 @@
-import type { ScheduleRange } from "../application/schedule-range";
+import type { ScheduleRange, ScheduleActivity } from "../application/schedule-range";
+import type { MoveIntent, ReserveIntent, ResizeIntent, ScheduleIntent } from "./schedule-intent";
 import { isInside } from "./schedule-layout";
-import type { ScheduleIntent } from "./components/schedule-interactions/schedule-interactions.types";
 import {
-  dayMinute,
-  instantMinute,
-  minuteInstant,
-} from "./components/schedule-interactions/schedule-interactions.utils";
+  dayInterval,
+  instantInterval,
+  intervalInstants,
+  overlapsInterval,
+  type Interval,
+} from "./schedule-minutes";
 
-type Activity = ScheduleRange["activities"][number];
 export type PreviewItem = {
   id: string;
   title: string;
@@ -19,10 +20,9 @@ export type PreviewItem = {
 };
 export type SchedulePreview = {
   schedule: ScheduleRange;
-  /** Activity drawn by the preview card, or resized in place. */
+  /** ScheduleActivity drawn by the preview card, resized in place, or that receives `item`. */
   activityId: string;
   mode: "card" | "resize" | "inside";
-  /** Task or activity shown inside `activityId`. */
   item?: PreviewItem;
   /** Saved activity that is hidden while the preview takes its place. */
   carriedId?: string;
@@ -30,33 +30,13 @@ export type SchedulePreview = {
 
 export const previewActivityId = "schedule-preview";
 
-const onDay = (date: string, start: number, end: number) =>
-  start < dayMinute(date) + 1440 && end > dayMinute(date);
-
 /** Whether a day looks different while the intent is previewed. */
 export function previewsDay(intent: ScheduleIntent | null, date: string) {
   if (!intent || intent.kind === "group") return false;
-  if (onDay(date, intent.start, intent.end)) return true;
-  const original = intent.activity;
-  return (
-    !!original?.startsAt &&
-    !!original.endsAt &&
-    onDay(date, instantMinute(original.startsAt), instantMinute(original.endsAt))
-  );
+  const day = dayInterval(date);
+  if (overlapsInterval(intent, day)) return true;
+  return "activity" in intent && overlapsInterval(instantInterval(intent.activity), day);
 }
-
-const newActivity = (intent: ScheduleIntent, title: string): Activity => ({
-  id: previewActivityId,
-  revision: 0,
-  title,
-  startsAt: minuteInstant(intent.start),
-  endsAt: minuteInstant(intent.end),
-  scheduledDate: null,
-  parentActivityId: null,
-  colorKey: null,
-  tagId: null,
-  linkedCount: 0,
-});
 
 /**
  * Applies the intent to the schedule of a day, so that the grid places the preview with the layout
@@ -66,68 +46,105 @@ export function previewSchedule(
   date: string,
   schedule: ScheduleRange | undefined,
   intent: ScheduleIntent,
-  blockTitle: string,
+  newActivityTitle: string,
 ): SchedulePreview | null {
   if (intent.kind === "group" || intent.error || !previewsDay(intent, date)) return null;
   const base = schedule ?? { activities: [], reservations: [] };
-  const withActivity = (activity: Activity) => ({
-    ...base,
-    activities: [
-      ...base.activities.filter((row) => row.id !== activity.id),
-      ...(onDay(date, intent.start, intent.end) ? [activity] : []),
-    ],
-  });
-  if (intent.kind === "reserve" && intent.todo) {
-    const parent = intent.parent ?? newActivity(intent, blockTitle);
-    const item: PreviewItem = {
-      id: previewActivityId,
-      title: intent.todo.title,
-      completed: intent.todo.completedAt !== null,
-      startsAt: minuteInstant(intent.start),
-      endsAt: minuteInstant(intent.end),
-      colorKey: parent.colorKey,
-    };
-    return intent.parent
-      ? { schedule: base, activityId: parent.id, mode: "inside", item }
-      : { schedule: withActivity(parent), activityId: parent.id, mode: "card", item };
+  switch (intent.kind) {
+    case "create":
+      return newBlockPreview(date, base, intent, newActivityTitle);
+    case "reserve":
+      return reservePreview(date, base, intent);
+    case "move":
+    case "resize":
+      return activityPreview(date, base, intent);
   }
-  if (intent.kind === "create") {
-    const activity = newActivity(intent, blockTitle);
-    return { schedule: withActivity(activity), activityId: activity.id, mode: "card" };
-  }
-  if (!intent.activity) return null;
-  const startsAt = minuteInstant(intent.start);
-  const endsAt = minuteInstant(intent.end);
-  // A resized activity keeps its block while it still fits in it.
-  const linked = base.activities.find((row) => row.id === intent.activity!.parentActivityId);
-  const block =
-    intent.kind === "move"
-      ? intent.parent
-      : isInside({ startsAt, endsAt }, linked)
-        ? linked
-        : undefined;
+}
+
+function newBlockPreview(
+  date: string,
+  base: ScheduleRange,
+  interval: Interval,
+  title: string,
+): SchedulePreview {
+  const activity: ScheduleActivity = {
+    id: previewActivityId,
+    revision: 0,
+    title,
+    ...intervalInstants(interval),
+    scheduledDate: null,
+    parentActivityId: null,
+    colorKey: null,
+    tagId: null,
+    linkedCount: 0,
+  };
+  return {
+    schedule: withActivity(date, base, activity, interval),
+    activityId: activity.id,
+    mode: "card",
+  };
+}
+
+function reservePreview(date: string, base: ScheduleRange, intent: ReserveIntent): SchedulePreview {
+  const item: PreviewItem = {
+    id: previewActivityId,
+    title: intent.todo.title,
+    completed: intent.todo.completedAt !== null,
+    ...intervalInstants(intent),
+    colorKey: intent.parent?.colorKey ?? null,
+  };
+  return intent.parent
+    ? { schedule: base, activityId: intent.parent.id, mode: "inside", item }
+    : { ...newBlockPreview(date, base, intent, intent.newBlockTitle), item };
+}
+
+function activityPreview(
+  date: string,
+  base: ScheduleRange,
+  intent: MoveIntent | ResizeIntent,
+): SchedulePreview {
+  const block = receivingBlock(base, intent);
   const activity = {
     ...intent.activity,
-    startsAt,
-    endsAt,
+    ...intervalInstants(intent),
     parentActivityId: block?.id ?? null,
   };
-  const carriedId = intent.activity.id;
+  const schedule = withActivity(date, base, activity, intent);
   if (block)
     return {
-      schedule: withActivity(activity),
+      schedule,
       activityId: block.id,
       mode: "inside",
       item: {
         id: activity.id,
         title: activity.title,
-        startsAt,
-        endsAt,
+        startsAt: activity.startsAt,
+        endsAt: activity.endsAt,
         colorKey: activity.colorKey,
       },
-      carriedId,
+      carriedId: activity.id,
     };
   return intent.kind === "resize" && !intent.activity.parentActivityId
-    ? { schedule: withActivity(activity), activityId: carriedId, mode: "resize" }
-    : { schedule: withActivity(activity), activityId: carriedId, mode: "card", carriedId };
+    ? { schedule, activityId: activity.id, mode: "resize" }
+    : { schedule, activityId: activity.id, mode: "card", carriedId: activity.id };
+}
+
+/** A resized activity keeps its block while it still fits in it. */
+function receivingBlock(base: ScheduleRange, intent: MoveIntent | ResizeIntent) {
+  if (intent.kind === "move") return intent.parent;
+  const block = base.activities.find((row) => row.id === intent.activity.parentActivityId);
+  return isInside(intervalInstants(intent), block) ? block : undefined;
+}
+
+function withActivity(
+  date: string,
+  base: ScheduleRange,
+  activity: ScheduleActivity,
+  interval: Interval,
+): ScheduleRange {
+  const others = base.activities.filter((row) => row.id !== activity.id);
+  return {
+    ...base,
+    activities: overlapsInterval(interval, dayInterval(date)) ? [...others, activity] : others,
+  };
 }

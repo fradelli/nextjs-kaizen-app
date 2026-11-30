@@ -7,7 +7,7 @@ import {
   screen,
   waitFor,
 } from "../../../../../../tests/support/render-localized";
-import type { ScheduleTodo } from "../schedule-workspace/schedule-workspace.types";
+import { todoFixture } from "../../../../../../tests/support/schedule-fixtures";
 import { TodoTaskRow } from "./todo-task-row";
 
 const state = vi.hoisted(() => ({
@@ -16,7 +16,7 @@ const state = vi.hoisted(() => ({
   setEditor: vi.fn(),
   saveMutation: vi.fn(),
 }));
-vi.mock("../schedule-workspace/schedule-workspace", () => ({
+vi.mock("../schedule-workspace/schedule-workspace.context", () => ({
   useScheduleWorkspace: () => state,
   useScheduleData: () => state,
   useSchedulePanel: () => state,
@@ -25,14 +25,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
-const todo: ScheduleTodo = {
-  id: "task",
-  listId: "list",
-  title: "Review",
-  revision: 7,
-  estimatedMinutes: null,
-  completedAt: null,
-};
+const todo = todoFixture();
 
 it("keeps the inline editor outside a disabled drag handle and opens the form", async () => {
   render(

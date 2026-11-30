@@ -13,6 +13,7 @@ import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { createPortal } from "react-dom";
 import { useLayoutEffect, useRef, useState } from "react";
+import { useMobileViewport } from "@/lib/viewport/use-mobile-viewport";
 import { lockTrainingDialogScroll } from "../../../../lib/training-dialog-scroll-lock";
 import type { TrainingActivityModalProps } from "./training-activity-modal.types";
 
@@ -33,18 +34,7 @@ export function TrainingActivityModal({
   const [panel] = useState(() =>
     typeof document === "undefined" ? null : document.getElementById("schedule-editor-panel"),
   );
-  const [mobile, setMobile] = useState(
-    () =>
-      typeof window !== "undefined" && (window.matchMedia?.("(width < 48rem)").matches ?? false),
-  );
-  useLayoutEffect(() => {
-    if (placement !== "right" || !window.matchMedia) return;
-    const query = window.matchMedia("(width < 48rem)");
-    const sync = () => setMobile(query.matches);
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, [placement]);
+  const mobile = useMobileViewport();
   const sidePanel = placement === "right" && !mobile && panel !== null;
   useLayoutEffect(() => {
     if (sidePanel) return;
@@ -52,7 +42,6 @@ export function TrainingActivityModal({
   }, [sidePanel]);
   const heading = useRef<HTMLHeadingElement>(null);
   if (sidePanel) {
-    if (!panel) return null;
     return createPortal(
       <aside
         aria-label={title}

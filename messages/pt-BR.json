@@ -156,7 +156,6 @@
     "today": "Hoje",
     "next": "Seguinte",
     "openPreviousDay": "Abrir dia anterior",
-    "nextDayUnavailable": "Dia seguinte indisponível",
     "resolveFailed": "Não foi possível resolver o treino",
     "missingPlanReference": "Uma referência necessária do plano não foi encontrada. Nenhum dado parcial foi exibido.",
     "inconsistentPlan": "A definição ativa do treino está inconsistente. Nenhum dado parcial foi exibido.",

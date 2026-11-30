@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from "react";
 import { useDragOperation } from "@dnd-kit/react";
 import { Card } from "@fradelli/ui/card";
-import type { SchedulePreviewStore } from "../../schedule-interactions.types";
+import type { SchedulePreviewStore } from "../../../../schedule-preview-store";
 
 /** Name of the dragged item, only while the grid is not showing its preview. */
-export function ScheduleDragLabel({ store }: { store: SchedulePreviewStore }) {
-  const intent = useSyncExternalStore(store.subscribe, store.get, () => null);
+export function ScheduleDragLabel({ preview }: { preview: SchedulePreviewStore }) {
+  const intent = useSyncExternalStore(preview.subscribe, preview.get, () => null);
   const { source } = useDragOperation();
   const title: unknown = source?.data.todo?.title ?? source?.data.activity?.title;
   if (typeof title !== "string" || (intent && intent.kind !== "group")) return null;

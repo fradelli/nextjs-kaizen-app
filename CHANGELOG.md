@@ -8,6 +8,7 @@
 - Tasks can also be scheduled or moved through a form, without dragging. Space, arrows, and Escape work on cards and tasks; with Shift, the arrows move the end (Alt and Shift, the start) or put the activity inside the block beside it. Enter opens the editor.
 - The tag of an activity is optional and starts empty. "Create tag" is at the end of the list, keeps the form open, and applies the new tag.
 - Schedule writes run one at a time in the client, so a late response does not restore older data.
+- Changing the interval of a linked activity, or moving a task out of a block that crosses midnight, refreshes every date of the block, so its next change does not report a false conflict.
 - `@dnd-kit/react` and `@dnd-kit/dom` 0.5.3 added, with `@playwright/test` for `pnpm test:browser`.
 
 ## 2026-11-29 — Kaizen icons without a background (KZ-E13-T01)

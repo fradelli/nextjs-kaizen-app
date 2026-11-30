@@ -1,13 +1,12 @@
 "use client";
+import { clockTime, minutesPerDay, snapMinutes } from "../../schedule-minutes";
 import { ScheduleSelect } from "../schedule-select/schedule-select";
 
-const options = Array.from({ length: 96 }, (_, index) => {
-  const value =
-    String(Math.floor(index / 4)).padStart(2, "0") +
-    ":" +
-    String((index % 4) * 15).padStart(2, "0");
+const options = Array.from({ length: minutesPerDay / snapMinutes }, (_, slot) => {
+  const value = clockTime(slot * snapMinutes);
   return { value, label: value };
 });
+
 export function ScheduleClock({
   value,
   onChange,

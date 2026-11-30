@@ -156,7 +156,6 @@
     "today": "Today",
     "next": "Next",
     "openPreviousDay": "Open previous day",
-    "nextDayUnavailable": "Next day unavailable",
     "resolveFailed": "Unable to resolve training",
     "missingPlanReference": "A required plan reference was not found. No partial data was displayed.",
     "inconsistentPlan": "The active training definition is inconsistent. No partial data was displayed.",

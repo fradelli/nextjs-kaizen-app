@@ -1,31 +1,40 @@
 import type { ReactNode } from "react";
 import type {
+  ScheduleCalendarPatch,
   ScheduleCommand,
   ScheduleResult,
-  SchedulePatch,
   ScheduleTag,
 } from "../../../application/schedule-command";
 import type { ScheduleRange } from "../../../application/schedule-range";
-import type { TodoListPage, TodoPage } from "../../../application/todo-list-page";
+import type { TodoItem, TodoListPage, TodoPage } from "../../../application/todo-list-page";
 
-export type ScheduleActivity = ScheduleRange["activities"][number];
-export type ScheduleReservation = ScheduleRange["reservations"][number];
-export type ScheduleTodo = TodoPage["items"][number];
+/** Without an id it creates an activity in the interval. */
+export type ActivityEditor = {
+  kind: "activity";
+  id?: string;
+  date: string;
+  start?: string;
+  end?: string;
+  endDate?: string;
+};
 export type ScheduleEditor =
-  | { kind: "activity"; id?: string; date: string; start?: string; end?: string; endDate?: string }
-  | { kind: "reserve"; id: string }
-  | { kind: "todo"; todo: ScheduleTodo }
-  | null;
-export type ScheduleWorkspaceProps = {
-  children: ReactNode;
+  ActivityEditor | { kind: "reserve"; id: string } | { kind: "todo"; todo: TodoItem } | null;
+/** Lists, tasks and tags that the page read with the calendar. */
+export type ScheduleEntitySource = {
   initialLists: TodoListPage;
   initialTodos: { listId: string; page: TodoPage } | null;
   tags: ScheduleTag[];
-  onCalendarPatch?: (patch: NonNullable<SchedulePatch["calendar"]>) => void;
-  range: ScheduleRange;
-  date: string;
-  requestTraining?: (date: string, start: string, end: string) => void;
-  mutate: (input: ScheduleCommand) => Promise<ScheduleResult>;
-  loadLists: (after?: string | null) => Promise<TodoListPage>;
-  loadTodos: (listId: string, after?: string | null) => Promise<TodoPage>;
 };
+export type ScheduleLoaders = {
+  loadLists: (after: string | null) => Promise<TodoListPage>;
+  loadTodos: (listId: string, after: string | null) => Promise<TodoPage>;
+};
+export type ScheduleWorkspaceProps = ScheduleEntitySource &
+  ScheduleLoaders & {
+    children: ReactNode;
+    onCalendarPatch: (patch: ScheduleCalendarPatch) => void;
+    range: ScheduleRange;
+    date: string;
+    requestTraining?: (date: string, start: string, end: string) => void;
+    mutate: (input: ScheduleCommand) => Promise<ScheduleResult>;
+  };

@@ -10,38 +10,16 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
-vi.mock("../schedule-select/schedule-select", () => ({
-  ScheduleSelect: ({
-    label,
-    value,
-    onChange,
-    items,
-    disabled,
-  }: {
-    label: string;
-    value: string;
-    onChange: (v: string) => void;
-    items: { value: string; label: string }[];
-    disabled?: boolean;
-  }) => (
-    <select
-      aria-label={label}
-      value={value}
-      disabled={disabled}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {items.map((i) => (
-        <option key={i.value} value={i.value}>
-          {i.label}
-        </option>
-      ))}
-    </select>
-  ),
-}));
+vi.mock(
+  "../schedule-select/schedule-select",
+  () => import("../../../../../../tests/support/schedule-select.mock"),
+);
 
 import { TagEditor } from "./tag-editor";
 const state = vi.hoisted(() => ({ saveMutation: vi.fn(), pending: false }));
-vi.mock("../schedule-workspace/schedule-workspace", () => ({ useScheduleWorkspace: () => state }));
+vi.mock("../schedule-workspace/schedule-workspace.context", () => ({
+  useScheduleWorkspace: () => state,
+}));
 describe("tag editor", () => {
   it("creates a custom tag with its chosen color", async () => {
     const saved = vi.fn();

@@ -1,101 +1,115 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import {
+  listFixture,
+  patchFixture,
+  todoFixture,
+} from "../../../../../../../tests/support/schedule-fixtures";
+import type { TodoPage } from "../../../../application/todo-list-page";
+import type { ScheduleEntitySource } from "../schedule-workspace.types";
 import { useScheduleEntities } from "./use-schedule-entities";
-import type { SchedulePatch } from "../../../../application/schedule-command";
-const group = (id: string, revision = 0) => ({ id, name: id, colorKey: null, revision });
-const todo = (id: string, listId = "a", revision = 0) => ({
-  id,
-  listId,
-  title: id,
-  revision,
-  estimatedMinutes: null,
-  completedAt: null,
-});
-const patch = (values: Partial<SchedulePatch>): SchedulePatch => ({
-  groups: [],
-  todos: [],
-  tags: [],
-  removedTodoIds: [],
-  removedGroupIds: [],
-  ...values,
-});
+
+const list = (id: string, revision = 0) => listFixture({ id, revision });
+const todo = (id: string, listId = "a", revision = 0) => todoFixture({ id, listId, revision });
+const ids = (rows: readonly { id: string }[]) => rows.map((row) => row.id);
+
 function setup() {
-  const props = {
-    initialLists: { items: [group("a")], nextCursor: "next" },
+  const source: ScheduleEntitySource = {
+    initialLists: { items: [list("a")], nextCursor: "next" },
     initialTodos: { listId: "a", page: { items: [todo("one")], nextCursor: "more" } },
     tags: [],
-    loadLists: vi.fn().mockResolvedValue({ items: [group("b")], nextCursor: null }),
-    loadTodos: vi.fn().mockResolvedValue({ items: [todo("two")], nextCursor: null }),
   };
+  const loadLists = vi.fn().mockResolvedValue({ items: [list("b")], nextCursor: null });
+  const loadTodos = vi.fn().mockResolvedValue({ items: [todo("two")], nextCursor: null });
   const report = vi.fn();
-  const hook = renderHook(() => useScheduleEntities(props, report));
-  return { ...hook, props, report };
+  const hook = renderHook(
+    (props) => useScheduleEntities({ ...props, loadLists, loadTodos }, report),
+    { initialProps: source },
+  );
+  return { ...hook, source, loadLists, loadTodos, report };
 }
-describe("task cache consistency", () => {
-  it("does not request more tasks for a group with no cached page", async () => {
-    const { result, props } = setup();
-    await act(() => result.current.loadTasks("unknown", true));
-    expect(props.loadTodos).not.toHaveBeenCalled();
+
+describe("lists, tasks and tags of the page", () => {
+  it("keeps the latest revision in whatever order the responses arrive", () => {
+    const { result } = setup();
+    act(() => result.current.applyPatch(patchFixture({ groups: [list("b", 2)] })));
+    act(() => result.current.applyPatch(patchFixture({ groups: [list("b", 1)] })));
+    expect(result.current.lists.items[1].revision).toBe(2);
+    act(() => result.current.applyPatch(patchFixture({ todos: [todo("one", "a", 2)] })));
+    act(() => result.current.applyPatch(patchFixture({ todos: [todo("one", "a", 1)] })));
+    expect(result.current.tasksOf("a").items[0].revision).toBe(2);
   });
 
-  it("merges revisions and moves tasks between groups without stale duplicates", () => {
+  it("moves a task to a list that is not loaded, without a copy in the previous one", () => {
     const { result } = setup();
-    act(() => result.current.upsertGroup(group("b")));
-    act(() => result.current.upsertGroup(group("b", 2)));
-    act(() => result.current.upsertGroup(group("b", 1)));
-    expect(result.current.lists.items.find((g) => g.id === "b")?.revision).toBe(2);
-    act(() => result.current.upsertTodo(todo("one", "a", 2)));
-    act(() => result.current.applyPatch(patch({ todos: [todo("one", "b", 3)] })));
-    expect(result.current.cache.todos.get("a")?.items).toEqual([]);
-    expect(result.current.cache.todos.get("b")?.items[0].revision).toBe(3);
-    act(() =>
-      result.current.applyPatch(patch({ removedTodoIds: ["one"], removedGroupIds: ["b"] })),
-    );
-    expect(result.current.lists.items.map((g) => g.id)).toEqual(["a"]);
-    expect(result.current.cache.todos.has("b")).toBe(false);
+    act(() => result.current.applyPatch(patchFixture({ todos: [todo("one", "b", 1)] })));
+    expect(result.current.tasksOf("a").items).toEqual([]);
+    expect(result.current.tasksOf("b")).toMatchObject({ items: [{ id: "one" }], loaded: false });
   });
-  it("paginates and stops fetching when cursors are exhausted", async () => {
-    const { result, props } = setup();
-    await act(() => result.current.loadTasks("a", true));
-    expect(result.current.cache.todos.get("a")?.items.map((t) => t.id)).toEqual(["one", "two"]);
-    await act(() => result.current.loadTasks("a", true));
-    expect(props.loadTodos).toHaveBeenCalledTimes(1);
-    await act(() => result.current.loadMoreLists());
-    expect(result.current.lists.items.map((g) => g.id)).toContain("b");
-    await act(() => result.current.loadMoreLists());
-    expect(props.loadLists).toHaveBeenCalledTimes(1);
+
+  it("removes tasks, and lists with their tasks", () => {
+    const { result } = setup();
+    act(() => result.current.applyPatch(patchFixture({ removedTodoIds: ["one"] })));
+    expect(result.current.tasksOf("a").items).toEqual([]);
+    act(() => result.current.applyPatch(patchFixture({ removedGroupIds: ["a"] })));
+    expect(result.current.lists.items).toEqual([]);
+    expect(result.current.tasksOf("a").loaded).toBe(false);
   });
-  it("reports failures and permits an explicit retry", async () => {
-    const { result, props, report } = setup();
-    props.loadTodos.mockRejectedValueOnce(new Error("offline"));
-    props.loadLists.mockRejectedValueOnce(new Error("offline"));
-    await act(() => result.current.loadTasks("a"));
+
+  it("loads the next pages", async () => {
+    const { result, loadLists, loadTodos } = setup();
+    await act(() => result.current.loadTasks("a", result.current.tasksOf("a").nextCursor));
+    expect(loadTodos).toHaveBeenCalledExactlyOnceWith("a", "more");
+    expect(ids(result.current.tasksOf("a").items)).toEqual(["one", "two"]);
+    expect(result.current.tasksOf("a").nextCursor).toBeNull();
     await act(() => result.current.loadMoreLists());
-    expect(report).toHaveBeenCalledTimes(2);
-    await act(() => result.current.loadTasks("a"));
-    await act(() => result.current.loadMoreLists());
-    expect(result.current.cache.loading.size).toBe(0);
+    expect(loadLists).toHaveBeenCalledExactlyOnceWith("next");
+    expect(ids(result.current.lists.items)).toEqual(["a", "b"]);
   });
-  it("ignores an in-flight page after its group was deleted", async () => {
-    const { result, props } = setup();
-    let resolve!: (value: { items: ReturnType<typeof todo>[]; nextCursor: null }) => void;
-    props.loadTodos.mockImplementation(
-      () =>
-        new Promise((r) => {
-          resolve = r;
-        }),
-    );
+
+  it("reports a failure and allows another attempt", async () => {
+    const { result, loadTodos, report } = setup();
+    loadTodos.mockRejectedValueOnce(new Error("offline"));
+    await act(() => result.current.loadTasks("b"));
+    expect(report).toHaveBeenCalledOnce();
+    expect(result.current.tasksOf("b").loaded).toBe(false);
+    await act(() => result.current.loadTasks("b"));
+    expect(result.current.tasksOf("b").loaded).toBe(true);
+  });
+
+  it("reads a list once at a time and ignores the answer of a removed one", async () => {
+    const { result, loadTodos } = setup();
+    const answer = Promise.withResolvers<TodoPage>();
+    loadTodos.mockReturnValue(answer.promise);
     let loading!: Promise<void>;
     act(() => {
       loading = result.current.loadTasks("a");
+      void result.current.loadTasks("a");
     });
-    await act(() => result.current.loadTasks("a"));
-    expect(props.loadTodos).toHaveBeenCalledTimes(1);
-    act(() => result.current.applyPatch(patch({ removedGroupIds: ["a"] })));
+    expect(loadTodos).toHaveBeenCalledOnce();
+    act(() => result.current.applyPatch(patchFixture({ removedGroupIds: ["a"] })));
     await act(async () => {
-      resolve({ items: [todo("late")], nextCursor: null });
+      answer.resolve({ items: [todo("late")], nextCursor: null });
       await loading;
     });
-    await waitFor(() => expect(result.current.cache.todos.has("a")).toBe(false));
+    expect(result.current.tasksOf("a")).toMatchObject({ items: [], loaded: false });
+  });
+
+  it("takes the rows of a new render of the server without losing the loaded ones", async () => {
+    const { result, rerender, source } = setup();
+    await act(() => result.current.loadMoreLists());
+    rerender({
+      initialLists: { items: [list("a", 3)], nextCursor: "next" },
+      initialTodos: { listId: "a", page: { items: [todo("new")], nextCursor: null } },
+      tags: [{ id: "tag", name: "Study", colorKey: "blue", revision: 0, systemKey: null }],
+    });
+    expect(result.current.lists).toMatchObject({
+      items: [{ id: "a", revision: 3 }, { id: "b" }],
+      nextCursor: null,
+    });
+    expect(ids(result.current.tasksOf("a").items)).toEqual(["one", "new"]);
+    expect(ids(result.current.tags)).toEqual(["tag"]);
+    rerender({ ...source, initialTodos: null });
+    expect(ids(result.current.tasksOf("a").items)).toEqual(["one", "new"]);
   });
 });

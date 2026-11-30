@@ -6,60 +6,21 @@ import {
   screen,
   waitFor,
 } from "../../../../../../tests/support/render-localized";
-import type {
-  ScheduleActivity,
-  ScheduleTodo,
-} from "../schedule-workspace/schedule-workspace.types";
+import { activityFixture, todoFixture } from "../../../../../../tests/support/schedule-fixtures";
 import { TodoSchedulingEditor } from "./todo-scheduling-editor";
 
-vi.mock("../schedule-select/schedule-select", () => ({
-  ScheduleSelect: ({
-    label,
-    value,
-    onChange,
-    items,
-  }: {
-    label: string;
-    value: string;
-    onChange: (value: string) => void;
-    items: { value: string; label: string }[];
-  }) => (
-    <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
-      {items.map((item) => (
-        <option key={item.value} value={item.value}>
-          {item.label}
-        </option>
-      ))}
-    </select>
-  ),
-}));
-const activity: ScheduleActivity = {
-  id: "parent",
-  title: "Work",
-  revision: 4,
-  startsAt: "2026-11-30T12:00:00.000Z",
-  endsAt: "2026-11-30T15:00:00.000Z",
-  scheduledDate: null,
-  parentActivityId: null,
-  tagId: null,
-  colorKey: null,
-  linkedCount: 0,
-};
-const todo: ScheduleTodo = {
-  id: "task",
-  listId: "list",
-  title: "Review",
-  revision: 7,
-  estimatedMinutes: null,
-  completedAt: null,
-};
+vi.mock(
+  "../schedule-select/schedule-select",
+  () => import("../../../../../../tests/support/schedule-select.mock"),
+);
+const activity = activityFixture();
+const todo = todoFixture();
 const state = vi.hoisted(() => ({
   pending: false,
   date: "2026-11-30",
   saveMutation: vi.fn(),
   setEditor: vi.fn(),
-  todoChanges: new Map(),
-  activitiesById: new Map(),
+  changedTodos: new Map(),
   range: { activities: [] as unknown[], reservations: [] as unknown[] },
   lists: {
     items: [
@@ -68,12 +29,13 @@ const state = vi.hoisted(() => ({
     ],
   },
 }));
-vi.mock("../schedule-workspace/schedule-workspace", () => ({ useScheduleWorkspace: () => state }));
+vi.mock("../schedule-workspace/schedule-workspace.context", () => ({
+  useScheduleWorkspace: () => state,
+}));
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   state.range.activities = [];
-  state.activitiesById.clear();
 });
 const choose = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -95,10 +57,9 @@ describe("scheduling without dragging", () => {
 
   it("reserves inside a block and rejects a time outside it", async () => {
     state.range.activities = [activity];
-    state.activitiesById.set("parent", activity);
     state.saveMutation.mockResolvedValue(null);
     render(<TodoSchedulingEditor todo={todo} />);
-    choose("Bloco de destino", "parent");
+    choose("Bloco de destino", "block");
     choose("Data inicial", "2026-12-01");
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(save()).toBeDisabled();
@@ -106,7 +67,7 @@ describe("scheduling without dragging", () => {
     fireEvent.click(save());
     await waitFor(() =>
       expect(state.saveMutation).toHaveBeenCalledWith(
-        expect.objectContaining({ kind: "reserve", parentActivityId: "parent" }),
+        expect.objectContaining({ kind: "reserve", parentActivityId: "block" }),
       ),
     );
     expect(state.setEditor).not.toHaveBeenCalled();

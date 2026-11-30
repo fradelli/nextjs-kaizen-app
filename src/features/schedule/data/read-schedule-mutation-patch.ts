@@ -1,119 +1,108 @@
 import "server-only";
+import { civilDay } from "../domain/schedule-time";
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { ScheduleRange } from "../application/schedule-range";
+import { mergeRanges } from "../application/schedule-range.utils";
 import type {
+  ScheduleCalendarPatch,
   ScheduleCommand,
-  ScheduleSaved,
   SchedulePatch,
+  ScheduleSaved,
 } from "../application/schedule-command";
 import { readScheduleRange } from "./read-schedule-range";
+import { tagSelect, todoListSelect, toTodoItem, toTodoList } from "./todo-projection";
 
+type Change = Pick<ScheduleSaved, "id" | "affectedDates" | "affectedGroupIds" | "affectedTodoIds">;
+type Kinds = readonly ScheduleCommand["kind"][];
+
+const todoKinds: Kinds = ["create_todo", "update_todo", "complete", "change_list"];
+const listKinds: Kinds = ["create_list", "update_list", "delete_list"];
+const tagKinds: Kinds = ["create_tag", "update_tag"];
+/** The page shows the new title and checkbox on scheduled tasks without reading their days. */
+const calendarNeutralKinds: Kinds = ["complete", "update_todo"];
+
+/** Rows that the page needs after a command, from the saved data. */
 export async function readScheduleMutationPatch(
   db: PrismaClient,
   workspaceId: string,
   command: ScheduleCommand,
-  saved: Pick<
-    ScheduleSaved,
-    "id" | "affectedDates" | "affectedGroupIds" | "affectedTodoIds" | "group"
-  >,
-  cachedDates: readonly string[] = [],
-  refreshCalendar = false,
+  change: Change,
+  cachedDates: readonly string[],
+  { refreshCalendar = false } = {},
 ): Promise<SchedulePatch> {
-  // A successful empty-group deletion already tells us the complete client change.
-  // Conflicts and legacy receipts still need the authoritative read below.
-  if (
-    !refreshCalendar &&
-    command.kind === "delete_list" &&
-    saved.affectedTodoIds?.length === 0 &&
-    saved.affectedGroupIds?.length === 1 &&
-    saved.affectedGroupIds[0] === saved.id &&
-    saved.affectedDates.length === 0
-  ) {
-    return {
-      groups: [],
-      removedGroupIds: [saved.id],
-      todos: [],
-      removedTodoIds: [],
-      tags: [],
-    };
-  }
-  const todoIds = new Set(saved.affectedTodoIds ?? []);
-  if (["create_todo", "update_todo", "complete", "change_list"].includes(command.kind))
-    todoIds.add(saved.id);
-  const rows = todoIds.size
+  // The deletion of an empty group is already the complete change.
+  if (!refreshCalendar && deletesEmptyGroup(command, change))
+    return { ...emptyPatch(), removedGroupIds: [change.id] };
+
+  const todoIds = new Set(change.affectedTodoIds);
+  if (todoKinds.includes(command.kind)) todoIds.add(change.id);
+  const todos = todoIds.size
     ? await db.todo.findMany({ where: { workspaceId, id: { in: [...todoIds] } } })
     : [];
-  const groupIds = new Set(saved.affectedGroupIds ?? []);
-  if (["create_list", "update_list", "delete_list"].includes(command.kind)) groupIds.add(saved.id);
-  if (saved.group) groupIds.add(saved.group.id);
-  rows.forEach((row) => groupIds.add(row.listId));
+  const groupIds = new Set(change.affectedGroupIds);
+  if (listKinds.includes(command.kind)) groupIds.add(change.id);
+  todos.forEach((todo) => groupIds.add(todo.listId));
   const groups = groupIds.size
     ? await db.todoList.findMany({
         where: { workspaceId, id: { in: [...groupIds] }, archivedAt: null },
-        select: {
-          id: true,
-          name: true,
-          colorKey: true,
-          systemKey: true,
-          revision: true,
-          _count: { select: { todos: { where: { archivedAt: null, completedAt: null } } } },
-        },
+        select: todoListSelect,
       })
     : [];
-  const tags =
-    command.kind === "create_tag" || command.kind === "update_tag"
-      ? await db.agendaTag.findMany({
-          where: { workspaceId, id: saved.id, archivedAt: null },
-          select: { id: true, name: true, colorKey: true, revision: true, systemKey: true },
-        })
-      : [];
-  const patch: SchedulePatch = {
-    groups: groups.map(({ _count, ...row }) => ({ ...row, incompleteCount: _count.todos })),
-    removedGroupIds: [...groupIds].filter((id) => !groups.some((row) => row.id === id)),
-    todos: rows
-      .filter((row) => !row.archivedAt)
-      .map((row) => ({
-        id: row.id,
-        listId: row.listId,
-        title: row.title,
-        revision: row.revision,
-        estimatedMinutes: row.estimatedMinutes,
-        completedAt: row.completedAt?.toISOString() ?? null,
-      })),
-    removedTodoIds: rows.filter((row) => row.archivedAt).map((row) => row.id),
+  const tags = tagKinds.includes(command.kind)
+    ? await db.agendaTag.findMany({
+        where: { workspaceId, id: change.id, archivedAt: null },
+        select: tagSelect,
+      })
+    : [];
+  const changesCalendar = refreshCalendar || !calendarNeutralKinds.includes(command.kind);
+  return {
+    groups: groups.map(toTodoList),
+    removedGroupIds: [...groupIds].filter((id) => !groups.some((group) => group.id === id)),
+    todos: todos.filter((todo) => !todo.archivedAt).map(toTodoItem),
+    removedTodoIds: todos.filter((todo) => todo.archivedAt).map((todo) => todo.id),
     tags,
+    calendar:
+      changesCalendar && change.affectedDates.length > 0
+        ? await readCalendar(db, workspaceId, change.affectedDates, cachedDates)
+        : undefined,
   };
-  if (
-    saved.affectedDates.length &&
-    (refreshCalendar || (command.kind !== "complete" && command.kind !== "update_todo"))
-  ) {
-    const dates = [...new Set(saved.affectedDates)].sort();
-    const requested = dates.filter((date) => cachedDates.includes(date));
-    const range: ScheduleRange = { activities: [], reservations: [] };
-    // Read only loaded affected dates, coalescing adjacent days instead of spanning distant months.
-    for (let index = 0; index < requested.length;) {
-      const start = new Date(requested[index] + "T00:00:00-03:00");
-      let end = new Date(start.getTime() + 86400000);
-      index++;
-      while (
-        index < requested.length &&
-        new Date(requested[index] + "T00:00:00-03:00").getTime() === end.getTime()
-      ) {
-        end = new Date(end.getTime() + 86400000);
-        index++;
-      }
-      const part = await readScheduleRange(db, workspaceId, start, end);
-      range.activities.push(...part.activities);
-      range.reservations.push(...part.reservations);
-    }
-    patch.calendar = {
-      dates,
-      refreshedDates: requested,
-      range: {
-        activities: [...new Map(range.activities.map((row) => [row.id, row])).values()],
-        reservations: [...new Map(range.reservations.map((row) => [row.id, row])).values()],
-      },
-    };
+}
+
+function emptyPatch(): SchedulePatch {
+  return { groups: [], removedGroupIds: [], todos: [], removedTodoIds: [], tags: [] };
+}
+
+function deletesEmptyGroup(command: ScheduleCommand, change: Change) {
+  return (
+    command.kind === "delete_list" &&
+    change.affectedTodoIds?.length === 0 &&
+    change.affectedGroupIds?.length === 1 &&
+    change.affectedGroupIds[0] === change.id &&
+    change.affectedDates.length === 0
+  );
+}
+
+async function readCalendar(
+  db: PrismaClient,
+  workspaceId: string,
+  affectedDates: readonly string[],
+  cachedDates: readonly string[],
+): Promise<ScheduleCalendarPatch> {
+  const dates = [...new Set(affectedDates)].sort();
+  const refreshedDates = dates.filter((date) => cachedDates.includes(date));
+  const ranges: ScheduleRange[] = [];
+  for (const { start, end } of adjacentDays(refreshedDates))
+    ranges.push(await readScheduleRange(db, workspaceId, start, end));
+  return { dates, refreshedDates, range: mergeRanges(ranges) };
+}
+
+/** One interval per run of adjacent days, instead of one that spans distant months. */
+function adjacentDays(dates: readonly string[]) {
+  const intervals: { start: Date; end: Date }[] = [];
+  for (const day of dates.map(civilDay)) {
+    const last = intervals.at(-1);
+    if (last && last.end.getTime() === day.start.getTime()) last.end = day.end;
+    else intervals.push(day);
   }
-  return patch;
+  return intervals;
 }

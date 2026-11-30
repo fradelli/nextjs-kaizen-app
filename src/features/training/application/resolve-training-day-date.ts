@@ -1,4 +1,5 @@
-import { parseCivilDate, toCivilDateString } from "../domain/training-day.rules";
+import { shiftCivilDate } from "../domain/training-calendar-range";
+import { parseCivilDate } from "../domain/training-day.rules";
 import type { CivilDate } from "../domain/training-day.types";
 import { TrainingProjectionError } from "../domain/training-projection.error";
 import type {
@@ -40,14 +41,12 @@ function createValidResolution(
   todayDate: CivilDate,
   requiresCanonicalRedirect: boolean,
 ): Extract<TrainingDayDateResolution, { status: "valid" }> {
-  const maximumFutureDate = shiftCivilDate(todayDate, MAXIMUM_AGENDA_EDIT_DAYS);
   return {
     status: "valid",
     civilDate,
     previousDate: shiftCivilDate(civilDate, -1),
     nextDate: shiftCivilDate(civilDate, 1),
-    canNavigateNext: true,
-    maximumFutureDate,
+    maximumFutureDate: shiftCivilDate(todayDate, MAXIMUM_AGENDA_EDIT_DAYS),
     todayDate,
     isToday: civilDate === todayDate,
     requiresCanonicalRedirect,
@@ -64,10 +63,4 @@ function getCivilDateInTimeZone(now: Date, timeZone: string): CivilDate {
   const values = new Map(parts.map((part) => [part.type, part.value]));
 
   return parseCivilDate(`${values.get("year")}-${values.get("month")}-${values.get("day")}`);
-}
-
-function shiftCivilDate(civilDate: CivilDate, days: number): CivilDate {
-  const value = new Date(`${civilDate}T00:00:00.000Z`);
-  value.setUTCDate(value.getUTCDate() + days);
-  return toCivilDateString(value);
 }

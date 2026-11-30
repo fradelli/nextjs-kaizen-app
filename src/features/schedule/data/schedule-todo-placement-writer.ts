@@ -1,64 +1,68 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
-import { ScheduleMutationError } from "../application/schedule-command";
-import { recordReservationRows, recordTodoRows, touchActivityParents } from "./schedule-history";
-import { intervalDates } from "../domain/schedule-time";
+import { touchBlocks } from "./schedule-activity-links";
+import { recordReservationRows, recordTodoRows } from "./schedule-history";
+import { ensure, type AffectedDates, type WriteContext } from "./schedule-write.utils";
 
-// One placement version per task, one bulk update/history write per reservation group.
-// All calls stay inside the caller's serializable transaction.
-export async function moveTodosToList(
-  tx: Prisma.TransactionClient,
-  workspaceId: string,
-  todos: readonly Prisma.TodoGetPayload<object>[],
-  list: Prisma.TodoListGetPayload<object>,
-  now: Date,
+type Todo = Prisma.TodoGetPayload<object>;
+type Placement = { id: string; colorKey: string | null };
+
+/** Starts a new placement after the latest one of each task, even with the same clock. */
+export async function createPlacementVersions(
+  { tx, workspaceId, now }: WriteContext,
+  todos: readonly Todo[],
+  list: Placement,
 ) {
-  const changed = todos.filter((todo) => todo.listId !== list.id);
-  if (!changed.length) return [];
   const latest = await tx.todoPlacementVersion.findMany({
-    where: { workspaceId, todoId: { in: changed.map((row) => row.id) } },
+    where: { workspaceId, todoId: { in: todos.map((row) => row.id) } },
     orderBy: [{ todoId: "asc" }, { effectiveFrom: "desc" }],
     distinct: ["todoId"],
   });
-  const previous = new Map(latest.map((row) => [row.todoId, row]));
-  if (changed.some((todo) => !previous.has(todo.id)))
-    throw new ScheduleMutationError("invalid", "placement_missing");
-  const placements = await tx.todoPlacementVersion.createManyAndReturn({
-    data: changed.map((todo) => ({
-      workspaceId,
-      todoId: todo.id,
-      listId: list.id,
-      colorKey: list.colorKey,
-      effectiveFrom: new Date(
-        Math.max(now.getTime(), previous.get(todo.id)!.effectiveFrom.getTime() + 1),
-      ),
-    })),
+  const latestStart = new Map(latest.map((row) => [row.todoId, row.effectiveFrom.getTime()]));
+  return tx.todoPlacementVersion.createManyAndReturn({
+    data: todos.map((todo) => {
+      const previous = latestStart.get(todo.id);
+      ensure(previous !== undefined, "placement_missing");
+      return {
+        workspaceId,
+        todoId: todo.id,
+        listId: list.id,
+        colorKey: list.colorKey,
+        effectiveFrom: new Date(Math.max(now.getTime(), previous + 1)),
+      };
+    }),
   });
-  const parents = new Set<string>();
-  const dates = new Set<string>();
+}
+
+/** Moves tasks, and takes their future reservations out of the blocks of the previous list. */
+export async function moveTodosToList(
+  context: WriteContext,
+  todos: readonly Todo[],
+  list: Placement,
+  affected: AffectedDates,
+) {
+  const { tx, workspaceId, now } = context;
+  const moved = todos.filter((todo) => todo.listId !== list.id);
+  if (moved.length === 0) return;
+  const movedIds = moved.map((todo) => todo.id);
   const future = await tx.todoReservation.findMany({
     where: {
       workspaceId,
-      todoId: { in: changed.map((row) => row.id) },
+      todoId: { in: movedIds },
       startsAt: { gte: now },
       removedAt: null,
     },
-    select: { id: true, todoId: true, parentActivityId: true },
+    select: { todoId: true, parentActivityId: true },
   });
-  const reservationIdsByTodo = new Map<string, string[]>();
-  future.forEach((row) => {
-    if (row.parentActivityId) parents.add(row.parentActivityId);
-    const ids = reservationIdsByTodo.get(row.todoId) ?? [];
-    ids.push(row.id);
-    reservationIdsByTodo.set(row.todoId, ids);
-  });
-  for (const placement of placements) {
-    const reservationIds = reservationIdsByTodo.get(placement.todoId);
-    if (!reservationIds?.length) continue;
+  const scheduledIds = new Set(future.map((row) => row.todoId));
+  for (const placement of await createPlacementVersions(context, moved, list)) {
+    if (!scheduledIds.has(placement.todoId)) continue;
     const rows = await tx.todoReservation.updateManyAndReturn({
       where: {
         workspaceId,
-        id: { in: reservationIds },
+        todoId: placement.todoId,
+        startsAt: { gte: now },
+        removedAt: null,
       },
       data: {
         parentActivityId: null,
@@ -68,15 +72,16 @@ export async function moveTodosToList(
       },
     });
     await recordReservationRows(tx, workspaceId, rows);
-    rows.forEach((row) =>
-      intervalDates(row.startsAt, row.endsAt).forEach((date) => dates.add(date)),
-    );
+    rows.forEach((row) => affected.addInterval(row));
   }
-  await touchActivityParents(tx, workspaceId, [...parents]);
+  await touchBlocks(
+    context,
+    future.map((row) => row.parentActivityId),
+    affected,
+  );
   const updated = await tx.todo.updateManyAndReturn({
-    where: { workspaceId, id: { in: changed.map((row) => row.id) } },
+    where: { workspaceId, id: { in: movedIds } },
     data: { listId: list.id, revision: { increment: 1 } },
   });
   await recordTodoRows(tx, workspaceId, updated);
-  return [...dates].sort();
 }

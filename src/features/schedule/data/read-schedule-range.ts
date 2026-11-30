@@ -42,7 +42,6 @@ async function readRange(
   const activities = await db.agendaActivity.findMany({
     where: { workspaceId, id: { in: activityIds.map((row) => row.id) } },
     include: {
-      tag: true,
       _count: {
         select: {
           children: { where: { removedAt: null } },
@@ -54,7 +53,7 @@ async function readRange(
   });
   const reservations = await db.todoReservation.findMany({
     where: { workspaceId, id: { in: reservationIds.map((row) => row.id) } },
-    include: { todo: true, parent: { select: { title: true, startsAt: true, endsAt: true } } },
+    include: { todo: true },
     orderBy: [{ startsAt: "asc" }, { id: "asc" }],
   });
   return {
@@ -80,9 +79,6 @@ async function readRange(
       startsAt: row.startsAt.toISOString(),
       endsAt: row.endsAt.toISOString(),
       parentActivityId: row.parentActivityId,
-      parentTitle: row.parent?.title ?? null,
-      parentStartsAt: row.parent?.startsAt?.toISOString() ?? null,
-      parentEndsAt: row.parent?.endsAt?.toISOString() ?? null,
       colorKey: row.colorKey,
     })),
   };
