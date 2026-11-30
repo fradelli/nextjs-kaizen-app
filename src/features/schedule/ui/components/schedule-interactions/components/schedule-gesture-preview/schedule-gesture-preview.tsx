@@ -17,18 +17,25 @@ export function ScheduleGesturePreview({
     const start =
       intent && intent.kind !== "group" ? localParts(minuteInstant(intent.start)) : null;
     const end = intent && intent.kind !== "group" ? localParts(minuteInstant(intent.end)) : null;
+    const interval =
+      start && end
+        ? t("dragInterval", {
+            start: `${start.date} ${start.time}`,
+            end: `${end.date} ${end.time}`,
+          })
+        : "";
+    const announcement = !intent
+      ? ""
+      : intent.error
+        ? t(`errors.${intent.error}`)
+        : !interval
+          ? t("dragGroup")
+          : intent.parent
+            ? t("dragInside", { name: intent.parent.title, interval })
+            : interval;
     return (
       <p role="status" aria-live="polite" className="sr-only">
-        {intent
-          ? intent.error
-            ? t(`errors.${intent.error}`)
-            : start && end
-              ? t("dragInterval", {
-                  start: `${start.date} ${start.time}`,
-                  end: `${end.date} ${end.time}`,
-                })
-              : t("dragGroup")
-          : ""}
+        {announcement}
       </p>
     );
   }

@@ -469,8 +469,10 @@ export async function writeSchedule(
       checkRevision(row.revision, command.expectedRevision);
       ensure(row.startsAt && row.endsAt, "interval_required");
       const start = new Date(command.startsAt);
-      ensure(assertQuarterHour(start), "invalid_interval");
-      const end = new Date(start.getTime() + row.endsAt.getTime() - row.startsAt.getTime());
+      const end = command.endsAt
+        ? new Date(command.endsAt)
+        : new Date(start.getTime() + row.endsAt.getTime() - row.startsAt.getTime());
+      ensure(assertQuarterHour(start) && assertQuarterHour(end) && end > start, "invalid_interval");
       // One level only: it also makes a cycle impossible.
       const linked = { workspaceId, parentActivityId: row.id, removedAt: null };
       ensure(

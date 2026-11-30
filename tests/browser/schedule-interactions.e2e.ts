@@ -366,6 +366,63 @@ test("an activity enters a block, leaves it at the same time, and keeps its iden
   await expect(card(daily.id)).toHaveCount(1);
 });
 
+test("keyboard moves, extends, enters a block, leaves it, and Enter opens the editor", async ({
+  page,
+}) => {
+  const at = (time: string) => new Date(`2026-12-09T${time}:00Z`);
+  const create = (title: string, start: string, end: string) =>
+    db.agendaActivity.create({
+      data: { workspaceId, title, startsAt: at(start), endsAt: at(end) },
+    });
+  const block = await create("Keys block", "12:00", "16:00");
+  const { id } = await create("Keys daily", "13:00", "13:30");
+  const row = () => db.agendaActivity.findUniqueOrThrow({ where: { id } });
+  await page.goto("/workout?date=2026-12-09&days=3");
+  await expect(page.locator("[data-schedule-scroller]")).toHaveAttribute("data-positioned", "true");
+  const card = page
+    .locator(`[data-schedule-activity="${id}"]`)
+    .getByRole("button", { name: /Keys daily$/ })
+    .first();
+  const pick = async () => {
+    await card.focus();
+    await page.keyboard.press("Space");
+    await expect(page.getByText("Arraste iniciado.", { exact: true })).toBeAttached();
+  };
+  const preview = page.locator("[data-schedule-preview]");
+  await pick();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Shift+ArrowDown");
+  await page.keyboard.press("Shift+ArrowUp");
+  await expect(preview).toContainText("10:00");
+  await page.keyboard.press("Space");
+  await expect
+    .poll(async () => [(await row()).startsAt, (await row()).endsAt])
+    .toEqual([at("13:00"), at("14:00")]);
+
+  await expect(preview).toHaveCount(0);
+  await pick();
+  await page.keyboard.press("Shift+ArrowLeft");
+  await expect(
+    page.locator(`[data-schedule-activity="${block.id}"] [data-schedule-preview]`),
+  ).toHaveText("Keys daily");
+  await page.keyboard.press("Space");
+  await expect.poll(async () => (await row()).parentActivityId).toBe(block.id);
+
+  await expect(preview).toHaveCount(0);
+  await pick();
+  await page.keyboard.press("Shift+ArrowRight");
+  await page.keyboard.press("Space");
+  await expect.poll(async () => (await row()).parentActivityId).toBeNull();
+  expect(await row()).toMatchObject({ startsAt: at("13:00"), endsAt: at("14:00") });
+
+  await expect(preview).toHaveCount(0);
+  await card.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("textbox", { name: "Título", exact: true })).toHaveValue(
+    "Keys daily",
+  );
+});
+
 test("moving a parent keeps or shifts its reservation as chosen", async ({ page }) => {
   const at = (time: string) => new Date(`2026-12-02T${time}:00Z`);
   const parent = await db.agendaActivity.create({

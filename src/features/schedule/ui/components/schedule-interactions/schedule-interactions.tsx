@@ -110,7 +110,18 @@ export function ScheduleInteractions({ children }: { children: ReactNode }) {
             )
           ),
       }),
-      KeyboardSensor,
+      // Enter keeps opening the editor of the focused card or task.
+      KeyboardSensor.configure({
+        keyboardCodes: {
+          start: ["Space"],
+          cancel: ["Escape"],
+          end: ["Space", "Enter", "Tab"],
+          up: ["ArrowUp"],
+          down: ["ArrowDown"],
+          left: ["ArrowLeft"],
+          right: ["ArrowRight"],
+        },
+      }),
     ],
     [],
   );

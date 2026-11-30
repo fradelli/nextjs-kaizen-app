@@ -5,7 +5,7 @@
 - Drag on the schedule to select a period across days, move an activity, change its start or end, schedule a task, or move a task to another group. The change is saved on drop; only moving an activity with linked items asks whether to keep or shift their times.
 - An activity can go inside another one, on its body, or stay beside it, on its right strip (KZ-E11-T05). A linked activity moves with its block.
 - While dragging, the grid shows the final place: beside an overlapping activity, or inside the block of a task.
-- Tasks can also be scheduled or moved through a form, without dragging. Space, arrows, and Escape work on cards and tasks.
+- Tasks can also be scheduled or moved through a form, without dragging. Space, arrows, and Escape work on cards and tasks; with Shift, the arrows extend an activity or put it inside the block beside it. Enter opens the editor.
 - The tag of an activity is optional and starts empty. "Create tag" is at the end of the list, keeps the form open, and applies the new tag.
 - Schedule writes run one at a time in the client, so a late response does not restore older data.
 - `@dnd-kit/react` and `@dnd-kit/dom` 0.5.3 added, with `@playwright/test` for `pnpm test:browser`.

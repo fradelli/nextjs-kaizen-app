@@ -308,25 +308,87 @@ describe("drag of activities and tasks", () => {
     );
   });
 
-  it("moves by keyboard in steps of 15 minutes, one hour, and one day", () => {
-    const { result, store } = setup();
-    box(document.querySelector<HTMLElement>("[data-schedule-group]")!, 40, 536, 100, 600);
-    const key = (name: string, shiftKey = false) =>
+  describe("by keyboard", () => {
+    function hold(held: ScheduleActivity, activities: ScheduleActivity[]) {
+      const view = setup({ activities, reservations: [] });
       act(() =>
-        result.current.onDragMove(move(new KeyboardEvent("keydown", { key: name, shiftKey }))),
+        view.result.current.onDragStart(
+          start({ activity: held }, new KeyboardEvent("keydown", { key: " " })),
+        ),
       );
-    act(() =>
-      result.current.onDragStart(start({ activity }, new KeyboardEvent("keydown", { key: " " }))),
-    );
-    key("ArrowDown");
-    expect(store.get()).toMatchObject({ start: first + 555 });
-    key("ArrowDown", true);
-    expect(store.get()).toMatchObject({ start: first + 615 });
-    key("ArrowRight");
-    expect(store.get()).toMatchObject({ start: second + 615 });
-    key("ArrowLeft");
-    key("ArrowUp");
-    expect(store.get()).toMatchObject({ start: first + 600 });
+      const key = (name: string, shiftKey = false) =>
+        act(() =>
+          view.result.current.onDragMove(
+            move(new KeyboardEvent("keydown", { key: name, shiftKey })),
+          ),
+        );
+      return { ...view, key };
+    }
+    const daily: ScheduleActivity = {
+      ...activity,
+      id: "daily",
+      startsAt: "2026-11-30T13:00:00.000Z",
+      endsAt: "2026-11-30T13:30:00.000Z",
+    };
+
+    it("moves by 15 minutes or one day, and never to a day that is not shown", () => {
+      const { store, key } = hold(activity, [activity]);
+      key("ArrowDown");
+      expect(store.get()).toMatchObject({ start: first + 555, end: first + 735 });
+      key("ArrowRight");
+      expect(store.get()).toMatchObject({ start: second + 555 });
+      key("ArrowRight");
+      expect(store.get()).toMatchObject({ start: second + 555 });
+      key("ArrowLeft");
+      key("ArrowUp");
+      expect(store.get()).toMatchObject({ kind: "move", start: first + 540, end: first + 720 });
+    });
+
+    it("extends up or down with Shift and saves position and duration together", () => {
+      const { result, store, key, propose } = hold(daily, [daily]);
+      key("ArrowUp", true);
+      expect(store.get()).toMatchObject({ start: first + 585, end: first + 630 });
+      key("ArrowDown", true);
+      key("ArrowDown");
+      act(() => result.current.onDragEnd(end(false)));
+      expect(propose).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ kind: "move", start: first + 600, end: first + 660 }),
+      );
+    });
+
+    it("keeps the items of a block when its duration changes", () => {
+      const block = { ...activity, linkedCount: 1 };
+      const { store, key } = hold(block, [block]);
+      key("ArrowDown", true);
+      expect(store.get()).toMatchObject({ kind: "resize", start: first + 540, end: first + 735 });
+    });
+
+    it("enters the block on the chosen side, leaves it, and leaves it when it no longer fits", () => {
+      const { store, key } = hold(daily, [activity, daily]);
+      const column = document.querySelector('[data-schedule-day="2026-11-30"]')!;
+      const own = document.createElement("div");
+      own.dataset.scheduleActivity = "daily";
+      box(own, 60, 600, 100, 630);
+      column.append(own);
+      box(column.querySelector<HTMLElement>("[data-schedule-slot]")!, 0, 540, 60, 720);
+      key("ArrowRight", true);
+      expect(store.get()!.parent).toBeUndefined();
+      key("ArrowLeft", true);
+      expect(store.get()).toMatchObject({ kind: "move", parent: { id: "parent" } });
+      key("ArrowDown");
+      expect(store.get()!.parent).toMatchObject({ id: "parent" });
+      key("ArrowRight", true);
+      expect(store.get()!.parent).toBeUndefined();
+      key("ArrowLeft", true);
+      for (let step = 0; step < 6; step++) key("ArrowDown");
+      expect(store.get()!.parent).toBeUndefined();
+    });
+
+    it("starts inside the block of a linked activity", () => {
+      const linked = { ...daily, parentActivityId: "parent" };
+      const { store } = hold(linked, [activity, linked]);
+      expect(store.get()).toMatchObject({ parent: { id: "parent" } });
+    });
   });
 
   it("brings a task held by keyboard from the list into the grid", () => {

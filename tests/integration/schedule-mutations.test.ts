@@ -178,6 +178,29 @@ describe("schedule transactional operations", () => {
       saved(await repo.execute(await place(daily, "2026-11-17T13:00:00Z", parent.id)));
       expect(await db.agendaActivity.count({ where: { workspaceId, title: "Daily" } })).toBe(1);
 
+      saved(
+        await repo.execute({
+          ...(await place(daily, "2026-11-17T13:00:00Z", parent.id)),
+          endsAt: "2026-11-17T13:30:00Z",
+        }),
+      );
+      expect((await row(daily)).endsAt).toEqual(new Date("2026-11-17T13:30:00Z"));
+      for (const endsAt of ["2026-11-17T13:00:00Z", "2026-11-17T13:10:00Z", "2026-11-17T16:00:00Z"])
+        expect(
+          (
+            await repo.execute({
+              ...(await place(daily, "2026-11-17T13:00:00Z", parent.id)),
+              endsAt,
+            })
+          ).status,
+        ).toBe("invalid");
+      saved(
+        await repo.execute({
+          ...(await place(daily, "2026-11-17T13:00:00Z", parent.id)),
+          endsAt: "2026-11-17T13:15:00Z",
+        }),
+      );
+
       const other = await create("Other", "2026-11-17T18:00:00Z", "2026-11-17T18:30:00Z");
       expect(await status(other, "2026-11-17T12:45:00Z", parent.id)).toBe("invalid");
       expect(await status(other, "2026-11-17T14:45:00Z", parent.id)).toBe("invalid");

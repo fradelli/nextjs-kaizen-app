@@ -46,6 +46,26 @@ it("announces the interval, the error, or the group", () => {
   expect(status).toBeEmptyDOMElement();
   act(() => store.set({ kind: "create", start: origin + 540, end: origin + 600 }));
   expect(status).toHaveTextContent("2026-11-30 09:00 → 2026-11-30 10:00");
+  act(() =>
+    store.set({
+      kind: "move",
+      start: origin + 540,
+      end: origin + 600,
+      parent: {
+        id: "work",
+        title: "Work",
+        revision: 0,
+        startsAt: "2026-11-30T12:00:00.000Z",
+        endsAt: "2026-11-30T15:00:00.000Z",
+        scheduledDate: null,
+        parentActivityId: null,
+        tagId: null,
+        colorKey: null,
+        linkedCount: 0,
+      },
+    }),
+  );
+  expect(status).toHaveTextContent("Dentro de Work, 2026-11-30 09:00 → 2026-11-30 10:00");
   act(() => store.set({ kind: "create", start: origin, end: origin, error: "invalid" }));
   expect(status).not.toHaveTextContent("→");
   expect(status).not.toBeEmptyDOMElement();

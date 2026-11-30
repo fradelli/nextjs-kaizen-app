@@ -39,9 +39,9 @@ Run on 2026-11-29 in the task branch, on top of `developer` at `63fb62b`.
 
 | Check | Result |
 | --- | --- |
-| `pnpm test:coverage` | 633 tests passed; all thresholds met without changing them |
+| `pnpm test:coverage` | 637 tests passed; all thresholds met without changing them |
 | `pnpm test:integration`, PostgreSQL 17 | 77 tests passed, including replay, stale revision, and a resize that would cut a reservation |
-| `pnpm test:browser`, Chromium | 12 tests passed: move, fast drag, preview against the saved place, resize of both edges, cancel, Escape, task drop, shared completion, group change, reload, selection across days, keep and shift, entering and leaving a block, resize with the editor open, mobile tap, and mobile form |
+| `pnpm test:browser`, Chromium | 13 tests passed: move, fast drag, preview against the saved place, resize of both edges, cancel, Escape, task drop, shared completion, group change, reload, selection across days, keep and shift, entering and leaving a block by pointer and keyboard, resize with the editor open, mobile tap, and mobile form |
 | Format, lint, structure, i18n, types, CI scripts, data, docs, build, and audit gates | Passed |
 
 Seven defects found in the review were fixed, each with a test:
@@ -61,4 +61,4 @@ Seven defects found in the review were fixed, each with a test:
 - The browser suite does not run in CI. It needs a disposable PostgreSQL on `127.0.0.1:55440`, database `kaizen_local`, with the migrations applied and `SCHEDULE_BROWSER_DATABASE_URL` set; run it with `pnpm test:browser`.
 - Individual reservations stay in their own task.
 - Links have one level: an activity with items cannot enter a block, and a task cannot enter a linked activity.
-- By keyboard, arrows move in time only. Choosing the body or the side strip needs a pointer.
+- By keyboard, Space picks up, arrows move, Shift with the vertical arrows extends that side, Shift with the horizontal arrows enters the block on that side or leaves it, and Enter opens the editor. Shrinking by keyboard needs the editor.

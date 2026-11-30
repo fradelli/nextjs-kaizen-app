@@ -130,6 +130,7 @@ export const scheduleCommandSchema = z.discriminatedUnion("kind", [
     activityId: id,
     expectedRevision: revision,
     startsAt: instant,
+    endsAt: instant.optional(),
     // The parent revision also detects a concurrent change of its interval or items.
     parent: z.object({ activityId: id, expectedRevision: revision }).nullable(),
   }),

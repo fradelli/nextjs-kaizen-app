@@ -102,6 +102,26 @@ export function isUnchanged(intent: ScheduleIntent) {
     (intent.kind === "resize" || (intent.parent?.id ?? null) === intent.activity.parentActivityId)
   );
 }
+export function isDurationChanged(intent: ScheduleIntent) {
+  return (
+    !!intent.activity?.startsAt &&
+    !!intent.activity.endsAt &&
+    intent.end - intent.start !==
+      instantMinute(intent.activity.endsAt) - instantMinute(intent.activity.startsAt)
+  );
+}
+/** Interval after an arrow: alone it moves, with Shift the vertical arrows extend that side. */
+export function stepInterval(
+  interval: { start: number; end: number },
+  key: string,
+  shift: boolean,
+) {
+  const { start, end } = interval;
+  if (shift && key === "ArrowUp") return { start: start - 15, end };
+  if (shift && key === "ArrowDown") return { start, end: end + 15 };
+  const step = { ArrowUp: -15, ArrowDown: 15, ArrowLeft: -1440, ArrowRight: 1440 }[key] ?? 0;
+  return { start: start + step, end: end + step };
+}
 /** Only moving an activity with linked items needs a decision; every other gesture is saved on drop. */
 export function needsLinkedDecision(intent: ScheduleIntent) {
   return intent.kind === "move" && !!intent.activity && intent.activity.linkedCount > 0;
@@ -118,6 +138,7 @@ export function intentCommand(
       activityId: activity.id,
       expectedRevision: activity.revision,
       startsAt: minuteInstant(intent.start),
+      ...(isDurationChanged(intent) ? { endsAt: minuteInstant(intent.end) } : {}),
       parent: intent.parent
         ? { activityId: intent.parent.id, expectedRevision: intent.parent.revision }
         : null,

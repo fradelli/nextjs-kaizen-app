@@ -51,7 +51,13 @@ describe("persisted schedule intents", () => {
     });
   });
   it("links, unlinks, and refuses an activity that does not fit or overlaps an item", () => {
-    const daily = { ...activity, id: "daily", linkedCount: 0, revision: 2 };
+    const daily = {
+      ...activity,
+      id: "daily",
+      linkedCount: 0,
+      revision: 2,
+      endsAt: "2026-11-30T12:30:00.000Z",
+    };
     const place = (start: number, parent?: ScheduleActivity) =>
       validateIntent(
         { kind: "move", activity: daily, parent, start: origin + start, end: origin + start + 30 },

@@ -14,10 +14,15 @@ import {
   canEnter,
   dayMinute,
   instantMinute,
+  isDurationChanged,
   isUnchanged,
+  minuteInstant,
   snapMinute,
+  stepInterval,
   validateIntent,
 } from "../schedule-interactions.utils";
+
+import { isInside } from "../../../schedule-layout";
 
 type Gesture = {
   kind: ScheduleIntent["kind"];
@@ -29,6 +34,8 @@ type Gesture = {
   keyboard?: boolean;
   activity?: ScheduleActivity;
   todo?: ScheduleTodo;
+  /** Chosen by keyboard, which does not follow a point of the grid. */
+  placement?: { start: number; end: number; parent?: ScheduleActivity };
 };
 /** Right part of a block where a dropped activity stays beside it instead of going inside. */
 export const sideStripShare = 0.3;
@@ -115,20 +122,8 @@ export function useScheduleGesture(
     return { block, sideStrip: x >= right - (right - left) * sideStripShare };
   }, []);
   const receivingBlock = useCallback(
-    (current: Gesture, column: HTMLElement, point: SchedulePoint, start: number, end: number) => {
+    (current: Gesture, column: HTMLElement, point: SchedulePoint) => {
       const activity = current.activity!;
-      if (current.keyboard) {
-        // Arrows move in time only: the link stays while the activity fits in its block.
-        const linked = latest.current.range.activities.find(
-          (row) => row.id === activity.parentActivityId,
-        );
-        return linked?.startsAt &&
-          linked.endsAt &&
-          start >= instantMinute(linked.startsAt) &&
-          end <= instantMinute(linked.endsAt)
-          ? linked
-          : undefined;
-      }
       const target = blockAt(column, point, activity.id);
       return target && !target.sideStrip && canEnter(activity, target.block)
         ? target.block
@@ -136,6 +131,38 @@ export function useScheduleGesture(
     },
     [blockAt],
   );
+  const dayColumn = (minute: number) =>
+    [
+      ...document.querySelectorAll<HTMLElement>('[data-schedule-day]:not([data-loading="true"])'),
+    ].find((column) => {
+      const origin = dayMinute(column.dataset.scheduleDay!);
+      return minute >= origin && minute < origin + 1440 && column.getBoundingClientRect().width > 0;
+    });
+  /** Nearest block drawn to that side of the activity that can receive it at its time. */
+  const blockBeside = (
+    activity: ScheduleActivity,
+    { start, end }: { start: number; end: number },
+    side: -1 | 1,
+  ) => {
+    const column = dayColumn(start);
+    const own = (
+      column?.querySelector("[data-schedule-preview]") ??
+      column?.querySelector(`[data-schedule-activity="${activity.id}"]`)
+    )?.getBoundingClientRect();
+    if (!column || !own) return undefined;
+    const placed = { ...activity, startsAt: minuteInstant(start), endsAt: minuteInstant(end) };
+    return [...column.querySelectorAll<HTMLElement>("[data-schedule-slot]")]
+      .flatMap((slot) => {
+        const block = latest.current.range.activities.find(
+          (row) => row.id === slot.dataset.scheduleSlot,
+        );
+        const distance = (slot.getBoundingClientRect().left - own.left) * side;
+        return block && distance > 0 && canEnter(placed, block) && isInside(placed, block)
+          ? [{ block, distance }]
+          : [];
+      })
+      .sort((one, other) => one.distance - other.distance)[0]?.block;
+  };
   const update = useCallback(
     (point: SchedulePoint) => {
       const current = gesture.current;
@@ -154,6 +181,20 @@ export function useScheduleGesture(
         return;
       }
       current.point = point;
+      if (current.placement && current.activity) {
+        const { start, end, parent } = current.placement;
+        const intent: ScheduleIntent = {
+          kind: "move",
+          activity: current.activity,
+          start,
+          end,
+          parent,
+        };
+        // Linked items keep their times when the duration changes, as with the edges.
+        if (current.activity.linkedCount > 0 && isDurationChanged(intent)) intent.kind = "resize";
+        store.set(validateIntent(intent, latest.current.range));
+        return;
+      }
       if (current.todo) {
         const group = [...document.querySelectorAll<HTMLElement>("[data-schedule-group]")].find(
           (node) => {
@@ -207,7 +248,7 @@ export function useScheduleGesture(
             : {
                 kind: "move",
                 activity: current.activity,
-                parent: receivingBlock(current, target.column, point, moved, moved + to - from),
+                parent: receivingBlock(current, target.column, point),
                 start: moved,
                 end: moved + to - from,
               };
@@ -350,6 +391,16 @@ export function useScheduleGesture(
       anchor: target?.minute ?? 0,
       offset: activity && target ? target.minute - instantMinute(activity.startsAt!) : 0,
     };
+    if (keyboard && activity) {
+      const linked = latest.current.range.activities.find(
+        (row) => row.id === activity.parentActivityId,
+      );
+      gesture.current.placement = {
+        start: instantMinute(activity.startsAt!),
+        end: instantMinute(activity.endsAt!),
+        parent: isInside(activity, linked) ? linked : undefined,
+      };
+    }
     suppressClick.current = true;
     update(keyboard ? point : (lastPointer.current ?? point));
   };
@@ -358,7 +409,35 @@ export function useScheduleGesture(
     if (!current) return;
     if (current.keyboard && event.nativeEvent instanceof KeyboardEvent) {
       event.preventDefault();
-      const key = event.nativeEvent.key;
+      const { key, shiftKey } = event.nativeEvent;
+      if (current.placement) {
+        if (shiftKey && (key === "ArrowLeft" || key === "ArrowRight")) {
+          const { placement } = current;
+          placement.parent = placement.parent
+            ? undefined
+            : blockBeside(current.activity!, placement, key === "ArrowLeft" ? -1 : 1);
+        } else {
+          const next = stepInterval(current.placement, key, shiftKey);
+          if (!shiftKey && !dayColumn(next.start)) return;
+          const { parent } = current.placement;
+          current.placement = {
+            ...next,
+            parent:
+              parent &&
+              next.start >= instantMinute(parent.startsAt!) &&
+              next.end <= instantMinute(parent.endsAt!)
+                ? parent
+                : undefined,
+          };
+        }
+        update(current.point);
+        requestAnimationFrame(() =>
+          document
+            .querySelector("[data-schedule-preview]")
+            ?.scrollIntoView({ block: "nearest", inline: "nearest" }),
+        );
+        return;
+      }
       const column = document
         .querySelector<HTMLElement>('[data-schedule-day]:not([data-loading="true"])')
         ?.getBoundingClientRect();
@@ -370,7 +449,7 @@ export function useScheduleGesture(
         y:
           current.point.y +
           (((key === "ArrowDown" ? 1 : key === "ArrowUp" ? -1 : 0) * column.height) / 96) *
-            (event.nativeEvent.shiftKey ? 4 : 1),
+            (shiftKey ? 4 : 1),
       };
       if (current.todo && !hit(current.point)) {
         point.x = column.left + 12;
