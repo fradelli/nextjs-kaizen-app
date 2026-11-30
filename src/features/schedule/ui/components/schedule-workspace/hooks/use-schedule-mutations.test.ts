@@ -1,0 +1,90 @@
+import { afterEach, expect, it, vi } from "vitest";
+import {
+  act,
+  cleanup,
+  renderHook,
+  waitFor,
+} from "../../../../../../../tests/support/render-localized";
+import { useScheduleMutations } from "./use-schedule-mutations";
+import type {
+  ScheduleCommandInput,
+  ScheduleResult,
+  SchedulePatch,
+} from "../../../../application/schedule-command";
+vi.mock("@fradelli/ui/toast", () => ({ toast: { add: vi.fn() } }));
+afterEach(cleanup);
+const command: ScheduleCommandInput = {
+  kind: "move_activity",
+  activityId: "activity",
+  expectedRevision: 0,
+  startsAt: "2026-11-30T12:00:00Z",
+  policy: "keep",
+};
+const patch: SchedulePatch = {
+  groups: [],
+  todos: [],
+  tags: [],
+  removedGroupIds: [],
+  removedTodoIds: [],
+};
+it("serializes different writes, deduplicates an in-flight replay, and applies snapshots in order", async () => {
+  let resolve!: (value: ScheduleResult) => void;
+  const mutate = vi
+    .fn()
+    .mockImplementationOnce(
+      () =>
+        new Promise<ScheduleResult>((done) => {
+          resolve = done;
+        }),
+    )
+    .mockResolvedValue({
+      status: "saved",
+      id: "activity",
+      revision: 2,
+      affectedDates: [],
+      patch: { ...patch, tags: [] },
+    });
+  const applyPatch = vi.fn();
+  const { result } = renderHook(() =>
+    useScheduleMutations({ mutate, applyPatch, closeEditor: vi.fn() }),
+  );
+  let first!: ReturnType<typeof result.current.saveMutation>,
+    same!: typeof first,
+    second!: typeof first;
+  act(() => {
+    first = result.current.saveMutation(command);
+    same = result.current.saveMutation(command);
+    second = result.current.saveMutation({ ...command, expectedRevision: 1 });
+  });
+  expect(first).toBe(same);
+  await waitFor(() => expect(mutate).toHaveBeenCalledTimes(1));
+  expect(applyPatch).not.toHaveBeenCalled();
+  await act(async () => {
+    resolve({ status: "saved", id: "activity", revision: 1, affectedDates: [], patch });
+    await first;
+    await second;
+  });
+  expect(mutate).toHaveBeenCalledTimes(2);
+  expect(applyPatch.mock.calls[0][0]).toBe(patch);
+  expect(applyPatch).toHaveBeenCalledTimes(2);
+  expect(result.current.pending).toBe(false);
+});
+it("retries an uncertain gesture with its original operation ID without confirming optimistically", async () => {
+  const mutate = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("response lost"))
+    .mockResolvedValue({ status: "saved", id: "activity", revision: 1, affectedDates: [], patch });
+  const applyPatch = vi.fn(),
+    closeEditor = vi.fn();
+  const { result } = renderHook(() => useScheduleMutations({ mutate, applyPatch, closeEditor }));
+  await act(async () => {
+    expect(await result.current.saveMutation(command)).toBeNull();
+  });
+  expect(applyPatch).not.toHaveBeenCalled();
+  expect(closeEditor).not.toHaveBeenCalled();
+  await act(async () => {
+    await result.current.saveMutation(command);
+  });
+  expect(mutate.mock.calls[0][0]).toEqual(mutate.mock.calls[1][0]);
+  expect(applyPatch).toHaveBeenCalledOnce();
+});

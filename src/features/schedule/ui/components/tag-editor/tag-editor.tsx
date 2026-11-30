@@ -6,55 +6,49 @@ import { Button } from "@fradelli/ui/button";
 import { useTranslations } from "next-intl";
 import { ScheduleSelect } from "../schedule-select/schedule-select";
 import { useScheduleWorkspace } from "../schedule-workspace/schedule-workspace";
+import type { ScheduleTag } from "../../../application/schedule-command";
 import { scheduleColors, isScheduleColor } from "../../../domain/schedule-colors";
 
-export function TagEditor() {
+export function TagEditor({
+  tag,
+  close,
+  saved,
+}: {
+  tag?: ScheduleTag;
+  close: () => void;
+  saved: (tagId: string) => void;
+}) {
   const s = useScheduleWorkspace();
   const t = useTranslations("schedule");
-  const [selected, setSelected] = useState("new");
-  const currentTag = s.tags.find((item) => item.id === selected);
-  const [name, setName] = useState("");
-  const [color, setColor] = useState<ScheduleColor>("purple");
+  const [name, setName] = useState(tag?.name ?? "");
+  const [color, setColor] = useState<ScheduleColor>(
+    isScheduleColor(tag?.colorKey) ? tag.colorKey : "purple",
+  );
   return (
     <form
       className="flex flex-col gap-3"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault();
-        s.submit(
-          currentTag
+        const result = await s.saveMutation(
+          tag
             ? {
                 kind: "update_tag",
-                tagId: currentTag.id,
-                expectedRevision: currentTag.revision,
+                tagId: tag.id,
+                expectedRevision: tag.revision,
                 name,
                 colorKey: color,
               }
             : { kind: "create_tag", name, colorKey: color },
         );
+        if (result) saved(result.id);
       }}
     >
-      {
-        <ScheduleSelect
-          label={t("tag")}
-          value={selected}
-          items={[
-            { value: "new", label: t("newTag") },
-            ...s.tags.map((item) => ({ value: item.id, label: item.name })),
-          ]}
-          onChange={(next) => {
-            setSelected(next);
-            const target = s.tags.find((item) => item.id === next);
-            setName(target?.name ?? "");
-            setColor(isScheduleColor(target?.colorKey) ? target.colorKey : "purple");
-          }}
-        />
-      }
       <Input
         autoFocus
         aria-label={t("name")}
         placeholder={t("tagName")}
         value={name}
-        disabled={Boolean(currentTag?.systemKey)}
+        disabled={Boolean(tag?.systemKey)}
         required
         maxLength={200}
         onChange={(event) => setName(event.target.value)}
@@ -67,9 +61,14 @@ export function TagEditor() {
         }}
         items={[...scheduleColors.map((value) => ({ value, label: t(`colors.${value}`) }))]}
       />
-      <Button type="submit" tone="general" disabled={s.pending}>
-        {t(currentTag ? "save" : "add")}
-      </Button>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" disabled={s.pending} onClick={close}>
+          {t("cancel")}
+        </Button>
+        <Button type="submit" tone="general" disabled={s.pending}>
+          {t(tag ? "save" : "newTag")}
+        </Button>
+      </div>
     </form>
   );
 }

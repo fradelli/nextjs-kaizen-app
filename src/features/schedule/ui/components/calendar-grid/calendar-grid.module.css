@@ -134,6 +134,13 @@
   min-width: 0;
   container-type: size;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .slot {
+    transition:
+      left 120ms,
+      width 120ms;
+  }
+}
 .nowLine {
   position: absolute;
   inset-inline: 0;

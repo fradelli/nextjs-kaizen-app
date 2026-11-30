@@ -1,16 +1,24 @@
 "use client";
-import { memo, useLayoutEffect, useMemo, useState } from "react";
+import { memo, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { TrainingCalendarEvent } from "@/features/training/ui/components/training-calendar-event/training-calendar-event";
 import { TrainingGridEvent } from "../../../../../../training/ui/components/training-grid-event/training-grid-event";
 import {
   isBriefTrainingActivity,
   isFullTrainingActivity,
 } from "@/features/training/ui/training-calendar";
+import { isInside } from "@/features/schedule/ui/schedule-layout";
 import { scheduleGridEntries } from "../../calendar-grid.entries";
 import styles from "../../calendar-grid.module.css";
 import { ScheduleCard } from "@/features/schedule/ui/components/schedule-card/schedule-card";
 
+import { useScheduleInteraction } from "../../../schedule-interactions/schedule-interactions";
+import { ScheduleGesturePreview } from "../../../schedule-interactions/components/schedule-gesture-preview/schedule-gesture-preview";
+
+import { SchedulePreviewCard } from "../../../schedule-preview-card/schedule-preview-card";
+import { previewSchedule, previewsDay } from "../../../../schedule-preview";
 import type { DayColumnProps } from "./calendar-day-column.types";
+const noSubscription = () => () => {};
+
 export const CalendarDayColumn = memo(function CalendarDayColumn({
   item,
   selected,
@@ -20,6 +28,7 @@ export const CalendarDayColumn = memo(function CalendarDayColumn({
   loadTrainingDay,
   onTrainingChanged,
 }: DayColumnProps) {
+  const interaction = useScheduleInteraction();
   const [range, setRange] = useState<{
     date: string;
     anchor: number;
@@ -47,11 +56,43 @@ export const CalendarDayColumn = memo(function CalendarDayColumn({
     () => scheduleGridEntries(item.civilDate, item.activities, item.schedule),
     [item.civilDate, item.activities, item.schedule],
   );
+  // Days that the gesture does not touch keep the same snapshot and do not render again.
+  const readIntent = () => {
+    const intent = interaction?.store.get() ?? null;
+    return previewsDay(intent, item.civilDate) ? intent : null;
+  };
+  const intent = useSyncExternalStore(
+    interaction?.store.subscribe ?? noSubscription,
+    readIntent,
+    () => null,
+  );
+  const preview = useMemo(
+    () =>
+      intent && interaction
+        ? previewSchedule(item.civilDate, item.schedule, intent, interaction.blockTitle(intent))
+        : null,
+    [intent, interaction, item.civilDate, item.schedule],
+  );
+  const placed = useMemo(
+    () =>
+      preview ? scheduleGridEntries(item.civilDate, item.activities, preview.schedule) : timed,
+    [preview, timed, item.civilDate, item.activities],
+  );
+  const before = useMemo(() => new Map(timed.map((entry) => [entry.id, entry])), [timed]);
+  const carried = preview?.carriedId ? before.get(preview.carriedId) : undefined;
   return (
     <div
       key={item.civilDate}
+      data-schedule-day={item.civilDate}
+      data-loading={item.state === "loading" ? "true" : undefined}
       className={`${styles.day} ${selected ? styles.selectedDay : styles.unselectedDay}`}
       onPointerDown={(event) => {
+        // Touch keeps the tap selection below, so that swiping the grid still scrolls it.
+        if (interaction && event.pointerType !== "touch") {
+          if (item.state !== "loading" && event.target === event.currentTarget)
+            interaction.beginPointer(event);
+          return;
+        }
         if (
           item.state === "loading" ||
           event.button !== 0 ||
@@ -100,6 +141,7 @@ export const CalendarDayColumn = memo(function CalendarDayColumn({
       data-weekend={new Date(`${item.civilDate}T00:00:00Z`).getUTCDay() % 6 === 0 || undefined}
       aria-label={label}
     >
+      {interaction && <ScheduleGesturePreview store={interaction.store} date={item.civilDate} />}
       {range?.date === item.civilDate && (
         <div
           aria-hidden="true"
@@ -110,46 +152,89 @@ export const CalendarDayColumn = memo(function CalendarDayColumn({
           }}
         />
       )}
-      {timed.map(({ item: entry, id, start, end, lane, laneCount }) => (
-        <div
-          key={id}
-          className={styles.slot}
-          data-elapsed={past || (today && clock && end <= clock.minute) || undefined}
-          style={{
-            top: `${(start / 1440) * 100}%`,
-            height: `${((end - start) / 1440) * 100}%`,
-            left: `calc(${(lane / laneCount) * 100}% + 3px)`,
-            width: `calc(${100 / laneCount}% - 6px)`,
-          }}
-        >
-          {entry.kind === "training" ? (
-            loadTrainingDay && onTrainingChanged ? (
-              <TrainingCalendarEvent
-                activity={entry.activity}
-                civilDate={item.civilDate}
-                actions={actions}
-                loadTrainingDay={loadTrainingDay}
-                onTrainingChanged={onTrainingChanged}
-                compact={end - start < 40}
-                markerOnly={isBriefTrainingActivity(entry.activity)}
+      {[...placed, ...(carried ? [carried] : [])].map((position) => {
+        const { item: entry, id, start, end, lane, laneCount } = position;
+        const shown = preview?.activityId === id && position !== carried ? preview : null;
+        const base = before.get(id);
+        return (
+          <div
+            key={shown?.mode === "card" ? `${id}:preview` : id}
+            className={styles.slot}
+            data-schedule-slot={
+              base && entry.kind === "activity" && shown?.mode !== "card" ? id : undefined
+            }
+            data-start={base?.start}
+            data-end={base?.end}
+            data-left={base && base.lane / base.laneCount}
+            data-right={base && (base.lane + 1) / base.laneCount}
+            data-elapsed={past || (today && clock && end <= clock.minute) || undefined}
+            style={{
+              top: `${(start / 1440) * 100}%`,
+              height: `${((end - start) / 1440) * 100}%`,
+              left: `calc(${(lane / laneCount) * 100}% + 3px)`,
+              width: `calc(${100 / laneCount}% - 6px)`,
+              // The carried card stays mounted for the drag, but its place is taken by the preview.
+              opacity: position === carried ? 0 : undefined,
+            }}
+          >
+            {entry.kind === "training" ? (
+              loadTrainingDay && onTrainingChanged ? (
+                <TrainingCalendarEvent
+                  activity={entry.activity}
+                  civilDate={item.civilDate}
+                  actions={actions}
+                  loadTrainingDay={loadTrainingDay}
+                  onTrainingChanged={onTrainingChanged}
+                  compact={end - start < 40}
+                  markerOnly={isBriefTrainingActivity(entry.activity)}
+                />
+              ) : isFullTrainingActivity(entry.activity) ? (
+                <TrainingGridEvent
+                  activity={entry.activity}
+                  civilDate={item.civilDate}
+                  actions={actions}
+                  availablePlan={"availablePlan" in item ? item.availablePlan : null}
+                  compact={end - start < 40}
+                  markerOnly={isBriefTrainingActivity(entry.activity)}
+                />
+              ) : null
+            ) : entry.kind === "activity" && shown?.mode === "card" ? (
+              <SchedulePreviewCard
+                row={entry.activity}
+                date={item.civilDate}
+                inside={
+                  shown.item
+                    ? [shown.item]
+                    : [
+                        ...shown.schedule.reservations,
+                        ...shown.schedule.activities.map((row) => ({
+                          ...row,
+                          startsAt: row.startsAt ?? "",
+                          endsAt: row.endsAt ?? "",
+                        })),
+                      ].filter(
+                        (row) => row.parentActivityId === id && isInside(row, entry.activity),
+                      )
+                }
               />
-            ) : isFullTrainingActivity(entry.activity) ? (
-              <TrainingGridEvent
+            ) : entry.kind === "activity" ? (
+              <ScheduleCard
                 activity={entry.activity}
-                civilDate={item.civilDate}
-                actions={actions}
-                availablePlan={"availablePlan" in item ? item.availablePlan : null}
-                compact={end - start < 40}
-                markerOnly={isBriefTrainingActivity(entry.activity)}
+                date={item.civilDate}
+                interval={
+                  shown?.mode === "resize"
+                    ? { startsAt: entry.activity.startsAt!, endsAt: entry.activity.endsAt! }
+                    : undefined
+                }
+                insidePreview={shown?.mode === "inside" ? shown.item : undefined}
+                carriedId={preview?.carriedId}
               />
-            ) : null
-          ) : entry.kind === "activity" ? (
-            <ScheduleCard activity={entry.activity} date={item.civilDate} />
-          ) : (
-            <ScheduleCard reservation={entry.reservation} date={item.civilDate} />
-          )}
-        </div>
-      ))}
+            ) : (
+              <ScheduleCard reservation={entry.reservation} date={item.civilDate} />
+            )}
+          </div>
+        );
+      })}
       {clock ? (
         <div className={styles.nowLine} style={{ top: `${(clock.minute / 1440) * 100}%` }} />
       ) : null}

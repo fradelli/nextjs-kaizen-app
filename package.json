@@ -17,6 +17,7 @@
     "typecheck": "pnpm db:generate && tsc --noEmit",
     "test": "pnpm db:generate && vitest run",
     "test:coverage": "pnpm db:generate && vitest run --coverage",
+    "test:browser": "playwright test --config playwright.schedule.config.ts",
     "test:integration": "pnpm db:generate && vitest run --config vitest.integration.config.ts",
     "db:generate": "prisma generate",
     "db:validate": "prisma validate",
@@ -42,6 +43,8 @@
     "i18n:check": "node scripts/validate-i18n.mjs"
   },
   "dependencies": {
+    "@dnd-kit/dom": "0.5.3",
+    "@dnd-kit/react": "0.5.3",
     "@fradelli/ui": "file:vendor/fradelli-ui-mira-table-progress.tgz",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
@@ -55,6 +58,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@tailwindcss/postcss": "4.3.5",
     "@testing-library/jest-dom": "7.0.1",
     "@testing-library/react": "16.3.3",

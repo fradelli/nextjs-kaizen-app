@@ -59,6 +59,67 @@ async function touchParent(tx: Transaction, workspaceId: string, id: string) {
   await recordActivity(tx, workspaceId, id);
 }
 
+// Existing external reservations retain their parent. Resizing may not cut a contained item.
+async function ensureContainedItemsFit(
+  tx: Transaction,
+  workspaceId: string,
+  activity: { id: string; startsAt: Date | null; endsAt: Date | null },
+  start: Date | null,
+  end: Date | null,
+) {
+  const where = { workspaceId, parentActivityId: activity.id, removedAt: null };
+  const reservations = await tx.todoReservation.findMany({ where });
+  const children = await tx.agendaActivity.findMany({ where });
+  for (const child of [...reservations, ...children]) {
+    if (
+      activity.startsAt &&
+      activity.endsAt &&
+      child.startsAt &&
+      child.endsAt &&
+      contains(activity.startsAt, activity.endsAt, child.startsAt, child.endsAt)
+    ) {
+      ensure(start && end && contains(start, end, child.startsAt, child.endsAt), "occupied");
+    }
+  }
+}
+
+async function ensureFreeInside(
+  tx: Transaction,
+  workspaceId: string,
+  parentActivityId: string,
+  activityId: string,
+  start: Date,
+  end: Date,
+) {
+  const where = {
+    workspaceId,
+    parentActivityId,
+    removedAt: null,
+    startsAt: { lt: end },
+    endsAt: { gt: start },
+  };
+  const occupied =
+    (await tx.todoReservation.count({ where })) +
+    (await tx.agendaActivity.count({ where: { ...where, id: { not: activityId } } }));
+  ensure(occupied === 0, "occupied");
+}
+
+// A linked activity that no longer fits its parent becomes independent at its new time.
+async function parentAfterResize(
+  tx: Transaction,
+  workspaceId: string,
+  activity: { id: string; parentActivityId: string | null },
+  start: Date | null,
+  end: Date | null,
+) {
+  if (!activity.parentActivityId || !start || !end) return null;
+  const parent = await activeActivity(tx, workspaceId, activity.parentActivityId);
+  if (!parent.startsAt || !parent.endsAt || !contains(parent.startsAt, parent.endsAt, start, end))
+    return null;
+  await ensureFreeInside(tx, workspaceId, parent.id, activity.id, start, end);
+  return parent.id;
+}
+
 export async function writeSchedule(
   tx: Transaction,
   workspaceId: string,
@@ -249,24 +310,7 @@ export async function writeSchedule(
         moved.affectedDates.forEach((date) => affected.add(date));
         row = await activeActivity(tx, workspaceId, row.id);
       }
-      const reservations = await tx.todoReservation.findMany({
-        where: { workspaceId, parentActivityId: row.id, removedAt: null },
-      });
-      const children = await tx.agendaActivity.findMany({
-        where: { workspaceId, parentActivityId: row.id, removedAt: null },
-      });
-      // Existing external reservations retain their parent. Resizing may not cut a contained item.
-      for (const child of [...reservations, ...children]) {
-        if (
-          row.startsAt &&
-          row.endsAt &&
-          child.startsAt &&
-          child.endsAt &&
-          contains(row.startsAt, row.endsAt, child.startsAt, child.endsAt)
-        ) {
-          ensure(start && end && contains(start, end, child.startsAt, child.endsAt), "occupied");
-        }
-      }
+      await ensureContainedItemsFit(tx, workspaceId, row, start, end);
       const updated = await tx.agendaActivity.update({
         where: { workspaceId_id: { workspaceId, id: row.id } },
         data: {
@@ -282,6 +326,7 @@ export async function writeSchedule(
                 })
               ).colorKey
             : null,
+          parentActivityId: await parentAfterResize(tx, workspaceId, row, start, end),
           revision: { increment: 1 },
         },
       });
@@ -350,6 +395,7 @@ export async function writeSchedule(
       checkRevision(parent.revision, command.expectedParentRevision);
       const start = new Date(command.startsAt);
       ensure(parent.startsAt && parent.endsAt && assertQuarterHour(start), "invalid_interval");
+      ensure(!parent.parentActivityId, "nested_move_requires_review");
       ensure(start >= parent.startsAt && start < parent.endsAt, "outside_parent");
       const desiredEnd = new Date(
         Math.min(start.getTime() + (todo.estimatedMinutes ?? 30) * 60000, parent.endsAt.getTime()),
@@ -417,6 +463,79 @@ export async function writeSchedule(
         affectedGroupIds: [todo.listId, list.id],
         affectedTodoIds: [todo.id],
       };
+    }
+    case "place_activity": {
+      const row = await activeActivity(tx, workspaceId, command.activityId);
+      checkRevision(row.revision, command.expectedRevision);
+      ensure(row.startsAt && row.endsAt, "interval_required");
+      const start = new Date(command.startsAt);
+      ensure(assertQuarterHour(start), "invalid_interval");
+      const end = new Date(start.getTime() + row.endsAt.getTime() - row.startsAt.getTime());
+      // One level only: it also makes a cycle impossible.
+      const linked = { workspaceId, parentActivityId: row.id, removedAt: null };
+      ensure(
+        (await tx.todoReservation.count({ where: linked })) +
+          (await tx.agendaActivity.count({ where: linked })) ===
+          0,
+        "nested_move_requires_review",
+      );
+      const parent = command.parent
+        ? await activeActivity(tx, workspaceId, command.parent.activityId)
+        : null;
+      if (parent && command.parent) {
+        checkRevision(parent.revision, command.parent.expectedRevision);
+        ensure(parent.id !== row.id && !parent.parentActivityId, "nested_move_requires_review");
+        ensure(
+          parent.startsAt && parent.endsAt && contains(parent.startsAt, parent.endsAt, start, end),
+          "outside_parent",
+        );
+        await ensureFreeInside(tx, workspaceId, parent.id, row.id, start, end);
+      }
+      const updated = await tx.agendaActivity.update({
+        where: { workspaceId_id: { workspaceId, id: row.id } },
+        data: {
+          startsAt: start,
+          endsAt: end,
+          parentActivityId: parent?.id ?? null,
+          revision: { increment: 1 },
+        },
+      });
+      await recordActivity(tx, workspaceId, row.id);
+      for (const parentId of new Set([row.parentActivityId, parent?.id])) {
+        if (!parentId) continue;
+        await touchParent(tx, workspaceId, parentId);
+        const touched = await tx.agendaActivity.findUniqueOrThrow({
+          where: { workspaceId_id: { workspaceId, id: parentId } },
+        });
+        if (touched.startsAt && touched.endsAt) dates(touched.startsAt, touched.endsAt);
+      }
+      dates(row.startsAt, row.endsAt);
+      dates(start, end);
+      return saved(row.id, updated.revision);
+    }
+    case "resize_activity": {
+      // Unlike a move, either edge may change and linked items keep their times and links.
+      const row = await activeActivity(tx, workspaceId, command.activityId);
+      checkRevision(row.revision, command.expectedRevision);
+      const start = new Date(command.startsAt);
+      const end = new Date(command.endsAt);
+      ensure(row.startsAt && row.endsAt, "interval_required");
+      ensure(assertQuarterHour(start) && assertQuarterHour(end) && end > start, "invalid_interval");
+      await ensureContainedItemsFit(tx, workspaceId, row, start, end);
+      const updated = await tx.agendaActivity.update({
+        where: { workspaceId_id: { workspaceId, id: row.id } },
+        data: {
+          startsAt: start,
+          endsAt: end,
+          parentActivityId: await parentAfterResize(tx, workspaceId, row, start, end),
+          revision: { increment: 1 },
+        },
+      });
+      await recordActivity(tx, workspaceId, row.id);
+      if (row.parentActivityId) await touchParent(tx, workspaceId, row.parentActivityId);
+      dates(row.startsAt, row.endsAt);
+      dates(start, end);
+      return saved(row.id, updated.revision);
     }
     case "move_activity":
     case "delete_activity": {

@@ -126,6 +126,23 @@ export const scheduleCommandSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     ...envelope,
+    kind: z.literal("place_activity"),
+    activityId: id,
+    expectedRevision: revision,
+    startsAt: instant,
+    // The parent revision also detects a concurrent change of its interval or items.
+    parent: z.object({ activityId: id, expectedRevision: revision }).nullable(),
+  }),
+  z.object({
+    ...envelope,
+    kind: z.literal("resize_activity"),
+    activityId: id,
+    expectedRevision: revision,
+    startsAt: instant,
+    endsAt: instant,
+  }),
+  z.object({
+    ...envelope,
     kind: z.literal("delete_activity"),
     activityId: id,
     expectedRevision: revision,

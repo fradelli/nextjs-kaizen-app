@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   activitiesById: new Map<string, ScheduleActivity>(),
   reservationsById: new Map<string, ScheduleReservation>(),
   reservationsByParent: new Map<string, ScheduleReservation[]>(),
+  activitiesByParent: new Map<string, ScheduleActivity[]>(),
   pending: false,
   submit: vi.fn(),
   edit: vi.fn(),
@@ -28,6 +29,7 @@ afterEach(() => {
   state.activitiesById.clear();
   state.reservationsById.clear();
   state.reservationsByParent.clear();
+  state.activitiesByParent.clear();
 });
 const activity: ScheduleActivity = {
   id: "work",
@@ -57,6 +59,28 @@ const reservation: ScheduleReservation = {
   colorKey: "lilac",
 };
 describe("calendar card interactions", () => {
+  it("draws a linked activity inside its block and opens its own editor", () => {
+    const daily = {
+      ...activity,
+      id: "daily",
+      title: "Daily",
+      startsAt: "2026-11-17T13:00:00Z",
+      endsAt: "2026-11-17T13:15:00Z",
+      parentActivityId: "work",
+    };
+    state.activitiesByParent.set("work", [
+      daily,
+      { ...daily, id: "outside", title: "Outside", startsAt: "2026-11-17T11:00:00Z" },
+    ]);
+    render(<ScheduleCard activity={activity} date="2026-11-17" />);
+    expect(screen.queryByText("Outside")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Daily" }));
+    expect(state.edit).toHaveBeenCalledExactlyOnceWith({
+      kind: "activity",
+      id: "daily",
+      date: "2026-11-17",
+    });
+  });
   it("uses refreshed reservation state and keeps a future untimed card active", () => {
     state.reservationsById.set("r", {
       ...reservation,

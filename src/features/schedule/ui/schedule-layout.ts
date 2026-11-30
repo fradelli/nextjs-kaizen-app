@@ -31,3 +31,16 @@ export function clipToDay(date: string, start: string, end: string) {
     end: Math.min(1440, (new Date(end).getTime() - midnight) / 60000),
   };
 }
+
+type Interval = { startsAt: string | null; endsAt: string | null };
+/** Whether a linked item is drawn inside its block instead of on its own. */
+export function isInside(item: Interval, block: Interval | undefined) {
+  return (
+    !!item.startsAt &&
+    !!item.endsAt &&
+    !!block?.startsAt &&
+    !!block.endsAt &&
+    Date.parse(item.startsAt) >= Date.parse(block.startsAt) &&
+    Date.parse(item.endsAt) <= Date.parse(block.endsAt)
+  );
+}

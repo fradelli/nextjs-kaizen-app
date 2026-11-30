@@ -9,39 +9,19 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
-vi.mock("../schedule-select/schedule-select", () => ({
-  ScheduleSelect: ({
-    label,
+vi.mock("../tag-picker/tag-picker", () => ({
+  TagPicker: ({
     value,
     onChange,
-    items,
-    disabled,
   }: {
-    label: string;
-    value: string;
-    onChange: (v: string) => void;
-    items: { value: string; label: string }[];
-    disabled?: boolean;
-  }) => (
-    <select
-      aria-label={label}
-      value={value}
-      disabled={disabled}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {items.map((i) => (
-        <option key={i.value} value={i.value}>
-          {i.label}
-        </option>
-      ))}
-    </select>
-  ),
+    value: string | null;
+    onChange: (tagId: string | null) => void;
+  }) => <button onClick={() => onChange("study")}>{value ?? "no tag"}</button>,
 }));
 
 import { ScheduleActivityEditor } from "./schedule-activity-editor";
 import type { ScheduleActivity } from "../schedule-workspace/schedule-workspace.types";
 const state = vi.hoisted(() => ({
-  tags: [{ id: "study", name: "Study" }],
   submit: vi.fn(),
   setEditor: vi.fn(),
   requestTraining: vi.fn(),
@@ -92,7 +72,7 @@ describe("schedule activity editing", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Título" }), {
       target: { value: "Study" },
     });
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "study" } });
+    fireEvent.click(screen.getByRole("button", { name: "no tag" }));
     fireEvent.submit(screen.getByRole("textbox", { name: "Título" }).closest("form")!);
     expect(state.submit).toHaveBeenCalledWith({
       kind: "create_activity",
@@ -110,7 +90,7 @@ describe("schedule activity editing", () => {
     expect(state.submit).toHaveBeenCalledWith(
       expect.objectContaining({ scheduledDate: "2026-11-17", startsAt: null, endsAt: null }),
     );
-    fireEvent.click(screen.getAllByRole("button")[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(state.setEditor).toHaveBeenCalledWith(null);
   });
   it("requests a policy before moving a parent and submits shifted children", () => {
@@ -140,7 +120,7 @@ describe("schedule activity editing", () => {
   });
   it("hands plan training off to the executor selector", () => {
     render(<ScheduleActivityEditor date="2026-11-17" />);
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "plan" } });
+    fireEvent.click(screen.getByRole("button", { name: "Treino do plano" }));
     expect(state.requestTraining).toHaveBeenCalledWith("2026-11-17", "09:00", "10:00");
     expect(state.setEditor).toHaveBeenCalledWith(null);
   });

@@ -9,7 +9,7 @@ import {
 } from "@fradelli/ui/dialog";
 import { useTranslations } from "next-intl";
 import { ScheduleSelect } from "../schedule-select/schedule-select";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 export function ScheduleConfirm({
   kind,
@@ -18,6 +18,7 @@ export function ScheduleConfirm({
   busy,
   close,
   confirm,
+  details,
 }: {
   kind: "move" | "delete";
   title: string;
@@ -25,6 +26,7 @@ export function ScheduleConfirm({
   busy: boolean;
   close: () => void;
   confirm: (policy: "shift" | "keep" | "remove") => void;
+  details?: ReactNode;
 }) {
   const t = useTranslations("schedule");
   const [policy, setPolicy] = useState<"shift" | "keep" | "remove">("keep");
@@ -43,6 +45,7 @@ export function ScheduleConfirm({
           {t(kind === "move" ? "moveTitle" : "deleteTitle", { name: title })}
         </DialogTitle>
         <DialogDescription>{t("linked", { count })}</DialogDescription>
+        {details}
         {count > 0 && (
           <ScheduleSelect
             label={t("linkedPolicy")}

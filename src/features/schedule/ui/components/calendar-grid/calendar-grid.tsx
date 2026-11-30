@@ -132,6 +132,7 @@ export function CalendarGrid({
       ) : null}
       <div
         ref={scroller}
+        data-schedule-scroller
         data-view={view}
         className={styles.scroller}
         tabIndex={0}
@@ -148,7 +149,7 @@ export function CalendarGrid({
         aria-label={t("dayTimeline")}
         style={{ "--day-count": days.length } as CSSProperties}
       >
-        <div className={styles.dayHeaders}>
+        <div className={styles.dayHeaders} data-schedule-header>
           <span aria-hidden="true" />
           {days.map((item) => (
             <time
@@ -166,7 +167,7 @@ export function CalendarGrid({
           ))}
         </div>
         {days.some((item) => item.schedule?.activities.some((row) => row.scheduledDate)) && (
-          <div className={styles.untimedRow}>
+          <div className={styles.untimedRow} data-schedule-header>
             <span />
             {days.map((item) => (
               <div key={item.civilDate} className={styles.untimedDay}>

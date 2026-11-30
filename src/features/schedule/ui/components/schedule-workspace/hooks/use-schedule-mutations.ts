@@ -17,6 +17,8 @@ type MutationOptions = {
 export function useScheduleMutations({ mutate, applyPatch, closeEditor }: MutationOptions) {
   const t = useTranslations("schedule");
   const [pendingCount, setPendingCount] = useState(0);
+  // Apply complete date snapshots in request order; overlapping responses must not roll back the cache.
+  const queue = useRef<Promise<void>>(Promise.resolve());
   const attempts = useRef(new Map<string, string>());
   const inFlight = useRef(new Map<string, Promise<ScheduleSaved | null>>());
   const execute = useCallback(
@@ -27,7 +29,7 @@ export function useScheduleMutations({ mutate, applyPatch, closeEditor }: Mutati
       const running = inFlight.current.get(id);
       if (running) return running;
       setPendingCount((n) => n + 1);
-      const promise = (async () => {
+      const promise = queue.current.then(async () => {
         try {
           const result = await mutate({ ...command, operationId: id });
           if (result.patch) applyPatch(result.patch);
@@ -54,7 +56,11 @@ export function useScheduleMutations({ mutate, applyPatch, closeEditor }: Mutati
           inFlight.current.delete(id);
           setPendingCount((n) => n - 1);
         }
-      })();
+      });
+      queue.current = promise.then(
+        () => undefined,
+        () => undefined,
+      );
       inFlight.current.set(id, promise);
       return promise;
     },

@@ -72,6 +72,7 @@ export function TodoGroup({
   return (
     <>
       <Collapsible
+        data-schedule-group={!virtual && !createOperationId ? list.id : undefined}
         open={expanded}
         onOpenChange={setOpen}
         className={`${styles.group} my-1 rounded-sm`}

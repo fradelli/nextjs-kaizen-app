@@ -313,7 +313,10 @@
     "tagName": "Nome da tag",
     "color": "Cor",
     "neutral": "Neutra",
-    "tag": "Tag",
+    "addTag": "Adicionar tag",
+    "removeTag": "Remover tag",
+    "tagNamed": "Tag: {name}",
+    "editTag": "Editar tag {name}",
     "newTag": "Criar tag",
     "activityTitle": "Título da atividade",
     "startDate": "Data inicial",
@@ -366,6 +369,20 @@
     "addTodoToGroup": "Adicionar tarefa em {name}",
     "deleteGroupDescription": "Manter tarefas na Caixa de entrada ou excluir com o grupo?",
     "keepTasks": "Manter tarefas",
-    "deleteTasks": "Excluir tarefas"
+    "deleteTasks": "Excluir tarefas",
+    "dragInstructions": "Pressione Espaço para arrastar, setas para mudar horário ou dia, Espaço para soltar e salvar e Escape para cancelar. Use o editor para agendar sem arrastar.",
+    "dragStarted": "Arraste iniciado.",
+    "dragEnded": "Arraste encerrado.",
+    "dragCanceled": "Arraste cancelado. Nada foi alterado.",
+    "dragInterval": "{start} → {end}",
+    "dragGroup": "Mover para este grupo.",
+    "gestureRetry": "O salvamento não foi confirmado. Tente novamente a mesma alteração ou feche e confira os dados atuais se houver conflito.",
+    "saving": "Salvando…",
+    "resizeStartNamed": "Alterar início de {name}",
+    "resizeNamed": "Alterar término de {name}",
+    "organizeTodo": "Agendar ou mover",
+    "todoAction": "Ação",
+    "moveGroup": "Mover para grupo",
+    "newBlock": "Novo bloco independente"
   }
 }

@@ -12,8 +12,9 @@ export type ScheduleActivity = ScheduleRange["activities"][number];
 export type ScheduleReservation = ScheduleRange["reservations"][number];
 export type ScheduleTodo = TodoPage["items"][number];
 export type ScheduleEditor =
-  | { kind: "activity"; id?: string; date: string; start?: string; end?: string }
+  | { kind: "activity"; id?: string; date: string; start?: string; end?: string; endDate?: string }
   | { kind: "reserve"; id: string }
+  | { kind: "todo"; todo: ScheduleTodo }
   | null;
 export type ScheduleWorkspaceProps = {
   children: ReactNode;

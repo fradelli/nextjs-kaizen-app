@@ -10,6 +10,8 @@ import { ScheduleActivityEditor } from "../schedule-activity-editor/schedule-act
 import { TodoPanel } from "../todo-panel/todo-panel";
 import { ReservationEditor } from "../reservation-editor/reservation-editor";
 
+import { TodoSchedulingEditor } from "../todo-scheduling-editor/todo-scheduling-editor";
+
 export function ScheduleEditorPanel() {
   const s = useScheduleWorkspace();
   const t = useTranslations("schedule");
@@ -17,6 +19,10 @@ export function ScheduleEditorPanel() {
   const reservation =
     editor?.kind === "reserve"
       ? s.range.reservations.find((row) => row.id === editor.id)
+      : undefined;
+  const activity =
+    editor?.kind === "activity"
+      ? s.range.activities.find((row) => row.id === editor.id)
       : undefined;
   const close = () => {
     s.setEditor(null);
@@ -42,13 +48,18 @@ export function ScheduleEditorPanel() {
         </ControlTooltip>
       </div>
       <div>
+        {editor?.kind === "todo" && (
+          <TodoSchedulingEditor key={editor.todo.id} todo={editor.todo} />
+        )}
         {editor?.kind === "activity" && (
           <ScheduleActivityEditor
-            key={JSON.stringify(editor)}
-            activity={s.range.activities.find((row) => row.id === editor.id)}
+            // A gesture may change the open activity; the form restarts from the saved values.
+            key={JSON.stringify([editor, activity?.revision])}
+            activity={activity}
             date={editor.date}
             initialStart={editor.start}
             initialEnd={editor.end}
+            initialEndDate={editor.endDate}
           />
         )}
         {editor?.kind === "reserve" && reservation && (

@@ -9,6 +9,8 @@ import type { SchedulePatch } from "../../../application/schedule-command";
 import type { ScheduleWorkspaceProps } from "./schedule-workspace.types";
 import { ScheduleEditorPanel } from "../schedule-editor-panel/schedule-editor-panel";
 
+import { ScheduleInteractions } from "../schedule-interactions/schedule-interactions";
+
 function useWorkspaceData(props: ScheduleWorkspaceProps, closeEditor: () => void) {
   const t = useTranslations("schedule");
   const report = useCallback(
@@ -62,10 +64,19 @@ function useWorkspaceData(props: ScheduleWorkspaceProps, closeEditor: () => void
     }
     return map;
   }, [range]);
+  const activitiesByParent = useMemo(() => {
+    const map = new Map<string, typeof range.activities>();
+    for (const row of range.activities) {
+      if (row.parentActivityId)
+        map.set(row.parentActivityId, [...(map.get(row.parentActivityId) ?? []), row]);
+    }
+    return map;
+  }, [range]);
   return {
     ...entities,
     ...mutations,
     range,
+    activitiesByParent,
     reservationsByParent,
     activitiesById,
     reservationsById,
@@ -115,6 +126,7 @@ export function ScheduleWorkspace(props: ScheduleWorkspaceProps) {
     submit,
     saveMutation,
     range,
+    activitiesByParent,
     reservationsByParent,
     activitiesById,
     reservationsById,
@@ -137,6 +149,7 @@ export function ScheduleWorkspace(props: ScheduleWorkspaceProps) {
       submit,
       saveMutation,
       range,
+      activitiesByParent,
       reservationsByParent,
       activitiesById,
       reservationsById,
@@ -158,6 +171,7 @@ export function ScheduleWorkspace(props: ScheduleWorkspaceProps) {
       submit,
       saveMutation,
       range,
+      activitiesByParent,
       reservationsByParent,
       activitiesById,
       reservationsById,
@@ -169,8 +183,10 @@ export function ScheduleWorkspace(props: ScheduleWorkspaceProps) {
     <DataContext.Provider value={data}>
       <PanelContext.Provider value={panel}>
         <EditorActionContext.Provider value={panel.setEditor}>
-          {props.children}
-          {panel.panelOpen && <ScheduleEditorPanel />}
+          <ScheduleInteractions>
+            {props.children}
+            {panel.panelOpen && <ScheduleEditorPanel />}
+          </ScheduleInteractions>
           <Toaster closeLabel={t("close")} />
         </EditorActionContext.Provider>
       </PanelContext.Provider>
