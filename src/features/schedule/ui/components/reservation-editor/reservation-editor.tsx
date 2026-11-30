@@ -1,11 +1,11 @@
 "use client";
 import { Button } from "@fradelli/ui/button";
 import { useTranslations } from "next-intl";
-import { useScheduleWorkspace } from "../schedule-workspace/schedule-workspace";
-import type { ScheduleReservation } from "../schedule-workspace/schedule-workspace.types";
+import { useScheduleWorkspace } from "../schedule-workspace/schedule-workspace.context";
+import type { ScheduleReservation } from "../../../application/schedule-range";
 import { localParts } from "../../schedule-format";
 export function ReservationEditor({ reservation }: { reservation: ScheduleReservation }) {
-  const s = useScheduleWorkspace();
+  const workspace = useScheduleWorkspace();
   const t = useTranslations("schedule");
   return (
     <div className="flex flex-col gap-3">
@@ -15,9 +15,9 @@ export function ReservationEditor({ reservation }: { reservation: ScheduleReserv
       </p>
       <Button
         variant="outline"
-        disabled={s.pending}
+        disabled={workspace.pending}
         onClick={() =>
-          s.submit({
+          workspace.submit({
             kind: "remove_reservation",
             reservationId: reservation.id,
             expectedRevision: reservation.revision,

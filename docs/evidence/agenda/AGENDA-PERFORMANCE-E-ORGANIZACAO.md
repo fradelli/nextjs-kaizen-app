@@ -43,7 +43,7 @@ O plano legado ainda inclui suas definições de exercícios nessa única leitur
 
 ## Escritas em lote
 
-A exclusão de grupos tem [responsável próprio](../../../src/features/schedule/data/schedule-group-writer.ts). Arquivamento de tarefas e retirada de reservas são feitos em lote; snapshots de revisão usam createMany. A [troca de lista](../../../src/features/schedule/data/schedule-todo-placement-writer.ts) carrega as últimas versões de classificação em conjunto, cria as novas versões em lote e atualiza as reservas por tarefa. Pais afetados são revisados uma vez por operação atômica, com snapshot final.
+A exclusão de grupos tem [responsável próprio](../../../src/features/schedule/data/schedule-list-writer.ts). Arquivamento de tarefas e retirada de reservas são feitos em lote; snapshots de revisão usam createMany. A [troca de lista](../../../src/features/schedule/data/schedule-todo-placement-writer.ts) carrega as últimas versões de classificação em conjunto, cria as novas versões em lote e atualiza as reservas por tarefa. Pais afetados são revisados uma vez por operação atômica, com snapshot final.
 
 Mudanças de cor em tags também atualizam atividades e reservas em lote. Mudanças de cor de listas criam as versões de classificação em conjunto e atualizam as reservas externas por tarefa. Reservas históricas continuam fora do alcance das alterações classificatórias futuras. As operações permanecem na transação do recibo, com rollback e validação de workspace. Não houve migration ou mudança de schema nesta etapa.
 

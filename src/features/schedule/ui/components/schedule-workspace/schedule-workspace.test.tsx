@@ -7,7 +7,14 @@ import {
   screen,
   waitFor,
 } from "../../../../../../tests/support/render-localized";
+import {
+  listFixture,
+  patchFixture,
+  todoFixture,
+} from "../../../../../../tests/support/schedule-fixtures";
+import type { ScheduleCommand, ScheduleResult } from "../../../application/schedule-command";
 import { ScheduleWorkspace } from "./schedule-workspace";
+import { useScheduleData, useScheduleEditorAction } from "./schedule-workspace.context";
 import { ScheduleControls } from "../schedule-controls/schedule-controls";
 import type { ScheduleWorkspaceProps } from "./schedule-workspace.types";
 
@@ -24,48 +31,66 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
+const inbox = listFixture({ id: "inbox", name: "Inbox", systemKey: "inbox" });
+
+/** Answers like the server: with the rows that the command created. */
+async function mutate(command: ScheduleCommand): Promise<ScheduleResult> {
+  const patch =
+    command.kind === "create_todo"
+      ? patchFixture({
+          groups: command.listId ? [] : [inbox],
+          todos: [
+            todoFixture({ id: "new", listId: command.listId ?? inbox.id, title: command.title }),
+          ],
+        })
+      : command.kind === "create_list"
+        ? patchFixture({ groups: [listFixture({ id: "new", name: command.name })] })
+        : patchFixture();
+  return { status: "saved", id: "new", revision: 0, affectedDates: [], patch };
+}
 function props(): ScheduleWorkspaceProps {
   return {
     children: <ScheduleControls />,
     initialLists: {
-      items: [{ id: "list", name: "Trabalho", colorKey: "purple", revision: 0 }],
+      items: [listFixture({ name: "Trabalho", colorKey: "purple" })],
       nextCursor: null,
     },
     initialTodos: { listId: "list", page: { items: [], nextCursor: null } },
     tags: [],
     range: { activities: [], reservations: [] },
     date: "2026-11-17",
-    mutate: vi.fn(async () => ({
-      status: "saved" as const,
-      id: "new",
-      revision: 0,
-      affectedDates: [],
-    })),
+    mutate: vi.fn(mutate),
+    onCalendarPatch: vi.fn(),
     loadLists: vi.fn(),
     loadTodos: vi.fn(async () => ({ items: [], nextCursor: null })),
   };
 }
 
+function SelectPeriod() {
+  const setEditor = useScheduleEditorAction();
+  return (
+    <button
+      onClick={() =>
+        setEditor({ kind: "activity", date: "2026-11-17", start: "09:00", end: "10:00" })
+      }
+    >
+      select period
+    </button>
+  );
+}
+const selectPeriod = () => fireEvent.click(screen.getByRole("button", { name: "select period" }));
+
 describe("schedule panels", () => {
   it("creates a task inline in Inbox and retries the same operation after failure", async () => {
     const input = props();
-    const mutate = vi
-      .fn()
-      .mockRejectedValueOnce(new Error("offline"))
-      .mockResolvedValue({
-        status: "saved",
-        id: "task",
-        revision: 0,
-        affectedDates: [],
-        group: { id: "inbox", name: "Inbox", systemKey: "inbox", colorKey: null, revision: 0 },
-      });
-    render(<ScheduleWorkspace {...input} mutate={mutate} />);
+    const save = vi.fn(mutate).mockRejectedValueOnce(new Error("offline"));
+    render(<ScheduleWorkspace {...input} mutate={save} />);
     fireEvent.click(screen.getByRole("button", { name: "Tarefas" }));
     fireEvent.click(screen.getByRole("button", { name: "Nova tarefa" }));
     const name = screen.getByRole("textbox", { name: "Nome da tarefa" }) as HTMLInputElement;
     expect(name).toHaveFocus();
     expect(name.selectionEnd).toBe("Nova tarefa".length);
-    expect(mutate).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
     fireEvent.change(name, { target: { value: "Revisar PR" } });
     fireEvent.keyDown(name, { key: "Enter" });
     await waitFor(() =>
@@ -74,9 +99,9 @@ describe("schedule panels", () => {
     expect(name).toHaveValue("Revisar PR");
     fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
     await waitFor(() => expect(screen.getByText("Revisar PR")).toBeInTheDocument());
-    expect(mutate).toHaveBeenCalledTimes(2);
-    expect(mutate.mock.calls[0][0]).toEqual(mutate.mock.calls[1][0]);
-    expect(mutate.mock.calls[1][0]).toMatchObject({
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save.mock.calls[0][0]).toEqual(save.mock.calls[1][0]);
+    expect(save.mock.calls[1][0]).toMatchObject({
       kind: "create_todo",
       listId: null,
       title: "Revisar PR",
@@ -146,11 +171,8 @@ describe("schedule panels", () => {
 
   it("keeps a failed group name and retries without duplicating the creation", async () => {
     const input = props();
-    const mutate = vi
-      .fn()
-      .mockRejectedValueOnce(new Error("offline"))
-      .mockResolvedValue({ status: "saved", id: "group", revision: 0, affectedDates: [] });
-    render(<ScheduleWorkspace {...input} mutate={mutate} />);
+    const save = vi.fn(mutate).mockRejectedValueOnce(new Error("offline"));
+    render(<ScheduleWorkspace {...input} mutate={save} />);
     fireEvent.click(screen.getByRole("button", { name: "Tarefas" }));
     fireEvent.click(screen.getByRole("button", { name: "Novo grupo" }));
     const name = screen.getByRole("textbox", { name: "Nome do grupo" });
@@ -162,8 +184,8 @@ describe("schedule panels", () => {
     expect(name).toHaveValue("Reading");
     fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
     await waitFor(() => expect(screen.getByText("Reading")).toBeInTheDocument());
-    expect(mutate).toHaveBeenCalledTimes(2);
-    expect(mutate.mock.calls[0][0]).toEqual(mutate.mock.calls[1][0]);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save.mock.calls[0][0]).toEqual(save.mock.calls[1][0]);
   });
 
   it("toggles the panel and opens task or group creation with keyboard shortcuts", () => {
@@ -183,17 +205,12 @@ describe("schedule panels", () => {
   });
 
   it("opens tasks without a form and creates an activity only after selecting a period", async () => {
-    const input = props();
+    const input = { ...props(), children: <SelectPeriod /> };
     render(<ScheduleWorkspace {...input} />);
     fireEvent.keyDown(window, { ctrlKey: true, code: "Slash" });
     expect(screen.queryByRole("textbox", { name: "T\u00edtulo" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Novo grupo" })).toBeInTheDocument();
-    fireEvent(
-      window,
-      new CustomEvent("schedule-select-period", {
-        detail: { civilDate: "2026-11-17", selectedPeriod: { start: "09:00", end: "10:00" } },
-      }),
-    );
+    selectPeriod();
     fireEvent.change(screen.getByRole("textbox", { name: "T\u00edtulo" }), {
       target: { value: "Buscar encomenda" },
     });
@@ -211,16 +228,34 @@ describe("schedule panels", () => {
   });
 
   it("hides the creation form on Escape while keeping tasks in the same panel", () => {
-    render(<ScheduleWorkspace {...props()} />);
-    fireEvent(
-      window,
-      new CustomEvent("schedule-select-period", {
-        detail: { civilDate: "2026-11-17", selectedPeriod: { start: "09:00", end: "10:00" } },
-      }),
+    render(
+      <ScheduleWorkspace {...props()}>
+        <SelectPeriod />
+      </ScheduleWorkspace>,
     );
+    selectPeriod();
     expect(screen.getByRole("textbox", { name: "T\u00edtulo" })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("textbox", { name: "T\u00edtulo" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Novo grupo" })).toBeInTheDocument();
+  });
+
+  it("does not draw the calendar again when the panel opens or closes", () => {
+    const draw = vi.fn();
+    function Calendar() {
+      useScheduleData();
+      draw();
+      return null;
+    }
+    render(
+      <ScheduleWorkspace {...props()}>
+        <Calendar />
+      </ScheduleWorkspace>,
+    );
+    const { length } = draw.mock.calls;
+    fireEvent.keyDown(window, { ctrlKey: true, key: "b" });
+    expect(screen.getByRole("button", { name: "Novo grupo" })).toBeInTheDocument();
+    fireEvent.keyDown(window, { ctrlKey: true, key: "b" });
+    expect(draw).toHaveBeenCalledTimes(length);
   });
 });

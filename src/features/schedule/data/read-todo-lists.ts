@@ -1,38 +1,22 @@
 import "server-only";
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { TodoListPage, TodoPage } from "../application/todo-list-page";
+import { todoListSelect, toTodoItem, toTodoList } from "./todo-projection";
 
-function pageSize(value: number) {
-  if (!Number.isInteger(value) || value < 1 || value > 100)
-    throw new RangeError("Invalid page size");
-  return value;
-}
+const pageSize = 30;
 
 export async function readTodoLists(
   db: PrismaClient,
   workspaceId: string,
   after: string | null = null,
-  limit = 30,
 ): Promise<TodoListPage> {
   const rows = await db.todoList.findMany({
-    where: { workspaceId, archivedAt: null, ...(after ? { id: { gt: after } } : {}) },
+    where: { workspaceId, archivedAt: null, ...startingAfter(after) },
     orderBy: { id: "asc" },
-    take: pageSize(limit) + 1,
-    select: {
-      id: true,
-      systemKey: true,
-      name: true,
-      colorKey: true,
-      revision: true,
-      _count: { select: { todos: { where: { archivedAt: null, completedAt: null } } } },
-    },
+    take: pageSize + 1,
+    select: todoListSelect,
   });
-  return {
-    items: rows
-      .slice(0, limit)
-      .map(({ _count, ...list }) => ({ ...list, incompleteCount: _count.todos })),
-    nextCursor: rows.length > limit ? rows[limit - 1].id : null,
-  };
+  return page(rows.map(toTodoList));
 }
 
 export async function readTodos(
@@ -40,7 +24,6 @@ export async function readTodos(
   workspaceId: string,
   listId: string,
   after: string | null = null,
-  limit = 30,
 ): Promise<TodoPage> {
   const rows = await db.todo.findMany({
     where: {
@@ -48,23 +31,20 @@ export async function readTodos(
       listId,
       archivedAt: null,
       list: { archivedAt: null },
-      ...(after ? { id: { gt: after } } : {}),
+      ...startingAfter(after),
     },
     orderBy: { id: "asc" },
-    take: pageSize(limit) + 1,
-    select: {
-      id: true,
-      listId: true,
-      title: true,
-      revision: true,
-      estimatedMinutes: true,
-      completedAt: true,
-    },
+    take: pageSize + 1,
   });
-  return {
-    items: rows
-      .slice(0, limit)
-      .map((row) => ({ ...row, completedAt: row.completedAt?.toISOString() ?? null })),
-    nextCursor: rows.length > limit ? rows[limit - 1].id : null,
-  };
+  return page(rows.map(toTodoItem));
+}
+
+function startingAfter(id: string | null) {
+  return id ? { id: { gt: id } } : {};
+}
+
+/** One more row than the page tells whether there is a next one. */
+function page<Row extends { id: string }>(rows: Row[]) {
+  const items = rows.slice(0, pageSize);
+  return { items, nextCursor: rows.length > pageSize ? items[pageSize - 1].id : null };
 }

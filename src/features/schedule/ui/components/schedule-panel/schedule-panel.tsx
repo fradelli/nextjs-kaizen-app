@@ -1,7 +1,8 @@
 "use client";
-import { useLayoutEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Dialog, DialogContent, DialogTitle } from "@fradelli/ui/dialog";
+import { useMobileViewport } from "@/lib/viewport/use-mobile-viewport";
 
 export function SchedulePanel({
   title,
@@ -12,18 +13,9 @@ export function SchedulePanel({
   close: () => void;
   children: ReactNode;
 }) {
-  const [target, setTarget] = useState<HTMLElement | null>(null);
-  const [mobile, setMobile] = useState(false);
-  useLayoutEffect(() => {
-    const query = window.matchMedia("(width < 48rem)");
-    const sync = () => {
-      setMobile(query.matches);
-      setTarget(document.getElementById("schedule-editor-panel"));
-    };
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
+  const mobile = useMobileViewport();
+  // The page has one place for side panels, which the workout editor also uses.
+  const [target] = useState(() => document.getElementById("schedule-editor-panel"));
   if (mobile)
     return (
       <Dialog

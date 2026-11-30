@@ -6,7 +6,6 @@ export type TrainingDayDateResolution =
       civilDate: CivilDate;
       previousDate: CivilDate;
       nextDate: CivilDate;
-      canNavigateNext: boolean;
       maximumFutureDate: CivilDate;
       todayDate: CivilDate;
       isToday: boolean;

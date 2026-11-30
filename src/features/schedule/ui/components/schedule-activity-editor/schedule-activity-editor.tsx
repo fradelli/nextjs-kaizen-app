@@ -1,189 +1,134 @@
 "use client";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Input } from "@fradelli/ui/input";
 import { Button } from "@fradelli/ui/button";
 import { Checkbox } from "@fradelli/ui/checkbox";
-import { ScheduleSelect } from "../schedule-select/schedule-select";
+import type { ScheduleInputOf } from "../../../application/schedule-command";
+import type { ScheduleActivity } from "../../../application/schedule-range";
+import { DeleteActivityConfirm } from "../delete-activity-confirm/delete-activity-confirm";
+import { MoveActivityConfirm } from "../move-activity-confirm/move-activity-confirm";
 import { ScheduleClock } from "../schedule-clock/schedule-clock";
-import { ScheduleConfirm } from "../schedule-confirm/schedule-confirm";
-import { useScheduleWorkspace } from "../schedule-workspace/schedule-workspace";
-import type { ScheduleActivity } from "../schedule-workspace/schedule-workspace.types";
-import { localParts, toInstant } from "../../schedule-format";
-import { TagEditor } from "../tag-editor/tag-editor";
-import type { ScheduleCommandInput } from "../../../application/schedule-command";
+import { useScheduleWorkspace } from "../schedule-workspace/schedule-workspace.context";
+import type { ActivityEditor } from "../schedule-workspace/schedule-workspace.types";
+import { TagPicker } from "../tag-picker/tag-picker";
+import {
+  activityDraft,
+  createCommand,
+  movesLinkedItems,
+  updateCommand,
+  type ActivityDraft,
+} from "./schedule-activity-editor.draft";
 
 export function ScheduleActivityEditor({
+  editor,
   activity,
-  date,
-  initialStart,
-  initialEnd,
 }: {
+  editor: ActivityEditor;
   activity?: ScheduleActivity;
-  date: string;
-  initialStart?: string;
-  initialEnd?: string;
 }) {
-  const s = useScheduleWorkspace();
+  const { pending, submit, setEditor, requestTraining } = useScheduleWorkspace();
   const t = useTranslations("schedule");
-  const [title, setTitle] = useState(activity?.title ?? "");
-  const [startDate, setStartDate] = useState(
-    activity?.startsAt ? localParts(activity.startsAt).date : (activity?.scheduledDate ?? date),
-  );
-  const [endDate, setEndDate] = useState(
-    activity?.endsAt ? localParts(activity.endsAt).date : date,
-  );
-  const [startTime, setStartTime] = useState(
-    activity?.startsAt ? localParts(activity.startsAt).time : (initialStart ?? "09:00"),
-  );
-  const [endTime, setEndTime] = useState(
-    activity?.endsAt ? localParts(activity.endsAt).time : (initialEnd ?? "10:00"),
-  );
-  const [untimed, setUntimed] = useState(Boolean(activity?.scheduledDate));
-  const [tag, setTag] = useState(activity?.tagId ?? "neutral");
-  const [confirmation, setConfirmation] = useState<"delete" | "move" | null>(null);
-  const [draft, setDraft] = useState<Extract<
-    ScheduleCommandInput,
-    { kind: "update_activity" }
-  > | null>(null);
-  const command = (): Extract<
-    ScheduleCommandInput,
-    { kind: "create_activity" | "update_activity" }
-  > => {
-    const fields = {
-      title,
-      tagId: tag === "neutral" ? null : tag,
-      scheduledDate: untimed ? startDate : null,
-      startsAt: untimed ? null : toInstant(startDate, startTime),
-      endsAt: untimed ? null : toInstant(endDate, endTime),
-    };
-    return activity
-      ? {
-          kind: "update_activity",
-          activityId: activity.id,
-          expectedRevision: activity.revision,
-          policy: "keep",
-          ...fields,
-        }
-      : { kind: "create_activity", ...fields };
-  };
+  const [draft, setDraft] = useState(() => activityDraft(editor, activity));
+  const [move, setMove] = useState<ScheduleInputOf<"update_activity"> | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const change = (fields: Partial<ActivityDraft>) => setDraft({ ...draft, ...fields });
+  function save(event: FormEvent) {
+    event.preventDefault();
+    if (!activity) return submit(createCommand(draft));
+    const command = updateCommand(draft, activity);
+    if (movesLinkedItems(activity, command)) setMove(command);
+    else submit(command);
+  }
   return (
     <>
-      <div className="mb-3 pr-8">
-        <ScheduleSelect
-          label={t("tag")}
-          value={tag}
-          onChange={(value) => {
-            if (value === "plan") {
-              s.setEditor(null);
-              s.requestTraining?.(startDate, startTime, endTime);
-            } else setTag(value);
-          }}
-          items={[
-            { value: "neutral", label: t("activity") },
-            ...(!activity && s.requestTraining ? [{ value: "plan", label: t("planWorkout") }] : []),
-            ...s.tags.map((item) => ({ value: item.id, label: item.name })),
-            { value: "new", label: t("newTag") },
-          ]}
-        />
-      </div>
-      {tag === "new" ? (
-        <TagEditor />
-      ) : (
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const data = command();
-            if (
-              data.kind === "update_activity" &&
-              activity?.startsAt &&
-              data.startsAt !== activity.startsAt &&
-              activity.linkedCount > 0
-            ) {
-              setDraft(data);
-              setConfirmation("move");
-            } else s.submit(data);
+      <TagPicker value={draft.tagId} onChange={(tagId) => change({ tagId })} />
+      {!activity && requestTraining && draft.startDate === draft.endDate && (
+        <Button
+          type="button"
+          variant="ghost"
+          className="mb-3"
+          onClick={() => {
+            setEditor(null);
+            requestTraining(draft.startDate, draft.startTime, draft.endTime);
           }}
         >
-          <Input
-            aria-label={t("title")}
-            placeholder={t("activityTitle")}
-            required
-            maxLength={200}
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-          />
-          <Input
-            type="date"
-            aria-label={t("startDate")}
-            required
-            value={startDate}
-            onChange={(event) => setStartDate(event.target.value)}
-          />
-          <label className="flex items-center gap-2">
-            <Checkbox checked={untimed} onCheckedChange={setUntimed} />
-            {t("withoutTime")}
-          </label>
-          {!untimed && (
-            <>
-              <div className="grid grid-cols-2 gap-2">
-                <ScheduleClock label={t("startTime")} value={startTime} onChange={setStartTime} />
-                <ScheduleClock label={t("endTime")} value={endTime} onChange={setEndTime} />
-              </div>
-              <Input
-                type="date"
-                aria-label={t("endDate")}
-                required
-                value={endDate}
-                onChange={(event) => setEndDate(event.target.value)}
+          {t("planWorkout")}
+        </Button>
+      )}
+      <form className="flex flex-col gap-3" onSubmit={save}>
+        <Input
+          aria-label={t("title")}
+          placeholder={t("activityTitle")}
+          required
+          maxLength={200}
+          value={draft.title}
+          onChange={(event) => change({ title: event.target.value })}
+        />
+        <Input
+          type="date"
+          aria-label={t("startDate")}
+          required
+          value={draft.startDate}
+          onChange={(event) => change({ startDate: event.target.value })}
+        />
+        <label className="flex items-center gap-2">
+          <Checkbox checked={draft.untimed} onCheckedChange={(untimed) => change({ untimed })} />
+          {t("withoutTime")}
+        </label>
+        {!draft.untimed && (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <ScheduleClock
+                label={t("startTime")}
+                value={draft.startTime}
+                onChange={(startTime) => change({ startTime })}
               />
-            </>
-          )}
-          <div className="flex justify-end gap-2 border-b border-border pb-3">
+              <ScheduleClock
+                label={t("endTime")}
+                value={draft.endTime}
+                onChange={(endTime) => change({ endTime })}
+              />
+            </div>
+            <Input
+              type="date"
+              aria-label={t("endDate")}
+              required
+              value={draft.endDate}
+              onChange={(event) => change({ endDate: event.target.value })}
+            />
+          </>
+        )}
+        <div className="flex justify-end gap-2 border-b border-border pb-3">
+          <Button type="button" variant="ghost" disabled={pending} onClick={() => setEditor(null)}>
+            {t("cancel")}
+          </Button>
+          {activity && (
             <Button
               type="button"
               variant="ghost"
-              disabled={s.pending}
-              onClick={() => s.setEditor(null)}
+              tone="danger"
+              disabled={pending}
+              onClick={() => setDeleting(true)}
             >
-              {t("cancel")}
+              {t("delete")}
             </Button>
-            {activity && (
-              <Button
-                type="button"
-                variant="ghost"
-                tone="danger"
-                disabled={s.pending}
-                onClick={() => setConfirmation("delete")}
-              >
-                {t("delete")}
-              </Button>
-            )}
-            <Button type="submit" tone="general" disabled={s.pending}>
-              {t(activity ? "save" : "add")}
-            </Button>
-          </div>
-        </form>
-      )}
-      {confirmation && activity && (
-        <ScheduleConfirm
-          kind={confirmation}
-          title={activity.title}
-          count={activity.linkedCount}
-          busy={s.pending}
-          close={() => setConfirmation(null)}
-          confirm={(policy) => {
-            if (confirmation === "delete")
-              s.submit({
-                kind: "delete_activity",
-                activityId: activity.id,
-                expectedRevision: activity.revision,
-                policy: policy === "shift" ? "keep" : policy,
-              });
-            else if (draft && policy !== "remove") s.submit({ ...draft, policy });
-          }}
+          )}
+          <Button type="submit" tone="general" disabled={pending}>
+            {t(activity ? "save" : "add")}
+          </Button>
+        </div>
+      </form>
+      {activity && move && (
+        <MoveActivityConfirm
+          activity={activity}
+          busy={pending}
+          close={() => setMove(null)}
+          confirm={(policy) => submit({ ...move, policy })}
         />
+      )}
+      {activity && deleting && (
+        <DeleteActivityConfirm activity={activity} close={() => setDeleting(false)} />
       )}
     </>
   );

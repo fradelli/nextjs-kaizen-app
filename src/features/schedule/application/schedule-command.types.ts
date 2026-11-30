@@ -1,7 +1,20 @@
 import type { z } from "zod";
 import type { scheduleCommandSchema } from "./schedule-command";
-import type { TodoListPage, TodoPage } from "./todo-list-page";
+import type { TodoItem, TodoList } from "./todo-list-page";
 import type { ScheduleRange } from "./schedule-range";
+
+export type ScheduleCommand = z.infer<typeof scheduleCommandSchema>;
+type WithoutOperation<T> = T extends { operationId: string } ? Omit<T, "operationId"> : never;
+export type ScheduleCommandInput = WithoutOperation<ScheduleCommand>;
+export type ScheduleCommandOf<Kind extends ScheduleCommand["kind"]> = Extract<
+  ScheduleCommand,
+  { kind: Kind }
+>;
+export type ScheduleInputOf<Kind extends ScheduleCommand["kind"]> = Extract<
+  ScheduleCommandInput,
+  { kind: Kind }
+>;
+
 export type ScheduleTag = {
   id: string;
   name: string;
@@ -9,17 +22,22 @@ export type ScheduleTag = {
   revision: number;
   systemKey: string | null;
 };
+/** Days that changed. Only the refreshed ones, which the page had loaded, carry their rows. */
+export type ScheduleCalendarPatch = {
+  dates: string[];
+  refreshedDates: string[];
+  range: ScheduleRange;
+};
 export type SchedulePatch = {
-  groups: TodoListPage["items"];
+  groups: TodoList[];
   removedGroupIds: string[];
-  todos: TodoPage["items"];
+  todos: TodoItem[];
   removedTodoIds: string[];
   tags: ScheduleTag[];
-  calendar?: { dates: string[]; range: ScheduleRange; refreshedDates?: string[] };
+  calendar?: ScheduleCalendarPatch;
 };
-export type ScheduleCommand = z.infer<typeof scheduleCommandSchema>;
-type WithoutOperation<T> = T extends { operationId: string } ? Omit<T, "operationId"> : never;
-export type ScheduleCommandInput = WithoutOperation<ScheduleCommand>;
+
+/** Stored as the receipt of the operation. */
 export type ScheduleSaved = {
   status: "saved";
   id: string;
@@ -27,19 +45,8 @@ export type ScheduleSaved = {
   affectedDates: string[];
   affectedGroupIds?: string[];
   affectedTodoIds?: string[];
-  patch?: SchedulePatch;
-  group?: {
-    id: string;
-    name: string;
-    colorKey: string | null;
-    revision: number;
-    systemKey?: string | null;
-  };
 };
+type ScheduleFailure = { status: "invalid" | "conflict" | "missing"; code: string };
+export type ScheduleOutcome = ScheduleSaved | ScheduleFailure;
 export type ScheduleResult =
-  | ScheduleSaved
-  | {
-      status: "invalid" | "conflict" | "missing";
-      code: string;
-      patch?: SchedulePatch;
-    };
+  (ScheduleSaved & { patch: SchedulePatch }) | (ScheduleFailure & { patch?: SchedulePatch });

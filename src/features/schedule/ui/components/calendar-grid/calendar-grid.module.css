@@ -115,9 +115,6 @@
   line-height: var(--fd-font-line-height-xs);
   color: var(--fd-color-muted-foreground);
 }
-.axis .elapsedHour {
-  color: var(--fd-color-muted-foreground);
-}
 .axis > span[hidden] {
   display: none;
 }
@@ -133,6 +130,13 @@
   position: absolute;
   min-width: 0;
   container-type: size;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .slot {
+    transition:
+      left 120ms,
+      width 120ms;
+  }
 }
 .nowLine {
   position: absolute;

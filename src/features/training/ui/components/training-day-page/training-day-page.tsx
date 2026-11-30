@@ -10,7 +10,6 @@ export function TrainingDayPage({
   onNavigate,
   children,
   controls,
-  summary,
 }: TrainingDayPageProps) {
   const t = useTranslations("training");
   const shell = useTranslations("shell");
@@ -49,7 +48,6 @@ export function TrainingDayPage({
               {controls}
             </div>
           </div>
-          {summary}
         </header>
         {children}
       </div>

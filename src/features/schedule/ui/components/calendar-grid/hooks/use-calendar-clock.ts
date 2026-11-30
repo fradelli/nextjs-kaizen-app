@@ -2,8 +2,11 @@
 import { useEffect, useState } from "react";
 import { trainingGridClock } from "@/features/training/ui/training-calendar";
 
-export function useCalendarClock() {
-  const [clock, setClock] = useState<ReturnType<typeof trainingGridClock> | null>(null);
+/** Null until the browser is known, because the server has no current time of the user. */
+export type CalendarClock = ReturnType<typeof trainingGridClock> | null;
+
+export function useCalendarClock(): CalendarClock {
+  const [clock, setClock] = useState<CalendarClock>(null);
   useEffect(() => {
     const update = () => setClock(trainingGridClock(new Date()));
     const initial = window.setTimeout(update, 0);

@@ -61,6 +61,18 @@ Uma atividade interna tem identidade e funções próprias. O vínculo opcional 
 
 Exemplo: mover Trabalho de 9h–12h para 11h–14h. A Daily das 9h30 passa às 11h30 e continua vinculada se o usuário reajustar. Se mantiver, a Daily continua às 9h30 e aparece independente.
 
+### When a gesture asks for confirmation
+
+Decision of the owner, 2026-11-29. It replaces the confirmation of the drop described in section 4.
+
+- A drop that does not affect linked items is saved at once, without a dialog: moving an activity with no linked items, changing its start or end, scheduling a task, and moving a task to another group.
+- Moving an activity with linked items asks whether to keep or shift their times, as described above.
+- Changing the start or the end keeps the times and links of the items inside, and is refused when it would cut one of them.
+- The side strip takes 30% of the width of the block, on the right. The dashed area shows it while the activity is over the body.
+- Only an activity with no items of its own can enter a block, and only at one level. Resizing a linked activity beyond its block makes it independent.
+- While dragging, the grid shows the final place, beside or inside, instead of a generic preview.
+- Changing a recurring activity asks whether to change only that occurrence or all of them. Recurrence of common activities does not exist yet. Section 5 offers "this one and the following" instead of "all"; KZ-E11-T07 resolves the difference.
+
 ### Reserva de to-do fora do horário do pai
 
 Ao mover Trabalho e escolher **Manter horários atuais**, uma reserva de to-do que sair do intervalo aparece separada na grade. Conserva o horário, o vínculo com Trabalho e a cor herdada. Essa regra é específica do to-do. Ao mover explicitamente o to-do da lista Trabalho para outra lista, a reserva deixa de herdar a cor de Trabalho e passa a ter card próprio, inclusive quando os horários coincidem. O horário, a identidade e o checkbox são preservados. Após a troca de lista, o card usa a cor do novo pai. Se a lista de destino for neutra, usa a cor neutra. Mover o to-do na lista reorganiza todas as reservas futuras, preservando seus horários. Reservas já encerradas conservam a cor e o vínculo históricos. Reservas em andamento conservam a cor e o vínculo atuais até terminar. A troca de lista alcança reservas cujo início seja igual ou posterior ao instante da alteração. Arrastar um card na grade altera somente a reserva escolhida. O checkbox continua único para o mesmo to-do.

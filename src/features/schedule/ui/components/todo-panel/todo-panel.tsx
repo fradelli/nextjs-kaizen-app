@@ -1,81 +1,92 @@
 "use client";
-import { ControlTooltip } from "@/components/shared/control-tooltip/control-tooltip";
-
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@fradelli/ui/button";
 import { Plus, FolderPlus } from "lucide-react";
-import { useScheduleWorkspace } from "../schedule-workspace/schedule-workspace";
+import { ControlTooltip } from "@/components/shared/control-tooltip/control-tooltip";
+import { useScheduleWorkspace } from "../schedule-workspace/schedule-workspace.context";
+import { TodoDraft } from "../todo-draft/todo-draft";
 import { TodoGroup } from "../todo-group/todo-group";
+import { TodoGroupDraft } from "../todo-group-draft/todo-group-draft";
+import styles from "../todo-group/todo-group.module.css";
 
 export function TodoPanel() {
-  const s = useScheduleWorkspace();
+  const { lists, loadMoreLists, todoDraft, setTodoDraft, groupDraft, setGroupDraft } =
+    useScheduleWorkspace();
   const t = useTranslations("schedule");
-  const { groupDraft: draft, setGroupDraft: setDraft } = s;
+  const createsInbox =
+    todoDraft?.listId === null && !lists.items.some((list) => list.systemKey === "inbox");
   return (
     <section aria-label={t("tasks")}>
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="text-xs font-medium">{t("tasks")}</span>
         <div className="flex items-center gap-1">
-          <ControlTooltip label={t("newTodo")} shortcut="Ctrl+Enter">
-            <Button
-              size="icon"
-              variant="ghost"
-              className="size-6"
-              aria-label={t("newTodo")}
-              aria-keyshortcuts="Control+Enter"
-              onClick={() =>
-                s.setTodoDraft((draft) => draft ?? { key: crypto.randomUUID(), listId: null })
-              }
-            >
-              <Plus className="size-3" />
-            </Button>
-          </ControlTooltip>
-          <ControlTooltip label={t("newList")} shortcut="Ctrl+Shift+Enter">
-            <Button
-              size="icon"
-              variant="ghost"
-              className="size-6"
-              aria-label={t("newList")}
-              aria-keyshortcuts="Control+Shift+Enter"
-              disabled={draft !== null}
-              onClick={() => setDraft(crypto.randomUUID())}
-            >
-              <FolderPlus className="size-3" />
-            </Button>
-          </ControlTooltip>
+          <PanelAction
+            label={t("newTodo")}
+            shortcut="Ctrl+Enter"
+            onClick={() => setTodoDraft((draft) => draft ?? { listId: null })}
+          >
+            <Plus className="size-3" />
+          </PanelAction>
+          <PanelAction
+            label={t("newList")}
+            shortcut="Ctrl+Shift+Enter"
+            disabled={groupDraft}
+            onClick={() => setGroupDraft(true)}
+          >
+            <FolderPlus className="size-3" />
+          </PanelAction>
         </div>
       </div>
-      {s.todoDraft?.listId === null &&
-        !s.lists.items.some((list) => list.systemKey === "inbox") && (
-          <TodoGroup
-            list={{
-              id: "inbox-preview",
-              name: t("inbox"),
-              systemKey: "inbox",
-              colorKey: null,
-              revision: 0,
-              incompleteCount: 0,
-            }}
-            virtual
-          />
-        )}
-      {s.lists.items.map((list) => (
+      {createsInbox && (
+        <div className={styles.group}>
+          <div className={styles.heading}>
+            <span className="flex h-7 items-center pl-1 text-xs">{t("inbox")}</span>
+          </div>
+          <div className="py-1">
+            <TodoDraft listId={null} />
+          </div>
+        </div>
+      )}
+      {lists.items.map((list) => (
         <TodoGroup key={list.id} list={list} />
       ))}
-      {draft && (
-        <TodoGroup
-          key={draft}
-          initialEditing
-          createOperationId={draft}
-          list={{ id: draft, name: t("defaultGroupName"), colorKey: null, revision: 0 }}
-          onCreated={() => setDraft(null)}
-        />
-      )}
-      {s.lists.nextCursor && (
-        <Button variant="ghost" onClick={s.loadMoreLists}>
+      {groupDraft && <TodoGroupDraft />}
+      {lists.nextCursor && (
+        <Button variant="ghost" onClick={loadMoreLists}>
           {t("more")}
         </Button>
       )}
     </section>
+  );
+}
+
+function PanelAction({
+  label,
+  shortcut,
+  disabled = false,
+  onClick,
+  children,
+}: {
+  label: string;
+  shortcut: string;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <ControlTooltip label={label} shortcut={shortcut}>
+      <Button
+        size="icon"
+        variant="ghost"
+        className="size-6"
+        aria-label={label}
+        aria-keyshortcuts={shortcut.replace("Ctrl", "Control")}
+        disabled={disabled}
+        onClick={onClick}
+      >
+        {children}
+      </Button>
+    </ControlTooltip>
   );
 }

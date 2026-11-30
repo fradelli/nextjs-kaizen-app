@@ -1,4 +1,3 @@
-import type { TrainingActivityDto } from "../application/training-dto";
 import type { TrainingCalendarActivityDto } from "../application/training-calendar-dto";
 
 export function trainingActivityMinutes(activity: TrainingCalendarActivityDto) {
@@ -72,15 +71,4 @@ export function trainingGridClock(now: Date) {
     minute: Number(values.get("hour")) * 60 + Number(values.get("minute")),
     label: `${values.get("hour")}:${values.get("minute")}`,
   };
-}
-
-export function isFullTrainingActivity(
-  activity: TrainingCalendarActivityDto,
-): activity is TrainingActivityDto {
-  return (
-    "structured" in activity &&
-    "source" in activity &&
-    "role" in activity &&
-    "preparations" in activity
-  );
 }

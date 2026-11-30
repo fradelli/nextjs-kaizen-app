@@ -9,7 +9,13 @@ import {
 } from "../../../../../../tests/support/render-localized";
 import { parseCivilDate } from "../../../../training/domain/training-day.rules";
 import { CalendarGrid } from "./calendar-grid";
-import type { TrainingActivityDto } from "../../../../training/application/training-dto";
+import type {
+  TrainingActivityDto,
+  TrainingDayDto,
+} from "../../../../training/application/training-dto";
+import { EditorActionContext } from "../schedule-workspace/schedule-workspace.context";
+import type { ScheduleEditor } from "../schedule-workspace/schedule-workspace.types";
+import type { CalendarGridProps } from "./calendar-grid.types";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 const action = vi.fn(async () => ({ status: "saved" as const, revision: 1 }));
@@ -26,6 +32,24 @@ const days = ["2026-11-10", "2026-11-11"].map((date) => ({
   reason: "active_plan_not_found" as const,
   activities: [],
 }));
+
+function renderGrid({
+  days: shown = days as CalendarGridProps["days"],
+  selected = vi.fn(),
+}: { days?: CalendarGridProps["days"]; selected?: (editor: ScheduleEditor) => void } = {}) {
+  return render(
+    <EditorActionContext value={selected}>
+      <CalendarGrid
+        days={shown}
+        selectedDate={days[0]!.civilDate}
+        view="week"
+        actions={actions}
+        loadTrainingDay={async () => shown[0] as TrainingDayDto}
+        onTrainingChanged={vi.fn()}
+      />
+    </EditorActionContext>,
+  );
+}
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -46,62 +70,51 @@ afterEach(() => {
 
 describe("CalendarGrid", () => {
   it("selects a period while the tasks panel is open", () => {
-    const panel = document.createElement("div");
-    panel.id = "schedule-editor-panel";
-    panel.appendChild(document.createElement("aside"));
-    document.body.appendChild(panel);
     const selected = vi.fn();
-    window.addEventListener("schedule-select-period", selected);
-    try {
-      const view = render(
-        <CalendarGrid days={days} selectedDate={days[0]!.civilDate} actions={actions} />,
+    const view = renderGrid({ selected });
+    const column =
+      view.container.querySelector('[aria-label="ter., 10"]') ??
+      view.container.querySelector("[data-weekend]");
+    const day =
+      column ??
+      [...view.container.querySelectorAll("div[aria-label]")].find((el) =>
+        el.getAttribute("aria-label")?.includes("10"),
       );
-      const column =
-        view.container.querySelector('[aria-label="ter., 10"]') ??
-        view.container.querySelector("[data-weekend]");
-      const day =
-        column ??
-        [...view.container.querySelectorAll("div[aria-label]")].find((el) =>
-          el.getAttribute("aria-label")?.includes("10"),
-        );
-      if (!day) throw new Error("Day column missing");
-      Object.defineProperty(day, "setPointerCapture", { value: vi.fn(), configurable: true });
-      vi.spyOn(day, "getBoundingClientRect").mockReturnValue({
-        top: 0,
-        left: 0,
-        right: 200,
-        bottom: 1440,
-        width: 200,
-        height: 1440,
-        x: 0,
-        y: 0,
-        toJSON: () => ({}),
+    if (!day) throw new Error("Day column missing");
+    Object.defineProperty(day, "setPointerCapture", { value: vi.fn(), configurable: true });
+    vi.spyOn(day, "getBoundingClientRect").mockReturnValue({
+      top: 0,
+      left: 0,
+      right: 200,
+      bottom: 1440,
+      width: 200,
+      height: 1440,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    const pointer = (type: string, y: number) => {
+      const event = new Event(type, { bubbles: true });
+      Object.defineProperties(event, {
+        button: { value: 0 },
+        isPrimary: { value: true },
+        pointerId: { value: 1 },
+        clientX: { value: 50 },
+        clientY: { value: y },
       });
-      const pointer = (type: string, y: number) => {
-        const event = new Event(type, { bubbles: true });
-        Object.defineProperties(event, {
-          button: { value: 0 },
-          isPrimary: { value: true },
-          pointerId: { value: 1 },
-          clientX: { value: 50 },
-          clientY: { value: y },
-        });
-        fireEvent(day, event);
-      };
-      pointer("pointerdown", 540);
-      pointer("pointermove", 585);
-      pointer("pointerup", 585);
-      expect(selected).toHaveBeenCalledOnce();
-      expect(selected.mock.calls[0][0].detail).toMatchObject({
-        civilDate: "2026-11-10",
-        selectedPeriod: { start: "09:00", end: "10:00" },
-      });
-    } finally {
-      panel.remove();
-      window.removeEventListener("schedule-select-period", selected);
-    }
+      fireEvent(day, event);
+    };
+    pointer("pointerdown", 540);
+    pointer("pointermove", 585);
+    pointer("pointerup", 585);
+    expect(selected).toHaveBeenCalledExactlyOnceWith({
+      kind: "activity",
+      date: "2026-11-10",
+      start: "09:00",
+      end: "10:00",
+    });
   });
-  it("marca a sessão de segundos no horário e oferece o detalhe na lista acessível", () => {
+  it("marca a sessão de segundos no horário e oferece o detalhe na lista acessível", async () => {
     const brief: TrainingActivityDto = {
       id: "brief",
       type: "structured_training",
@@ -147,13 +160,7 @@ describe("CalendarGrid", () => {
       actualDurationMinutes: 30,
       intervals: [],
     };
-    const view = render(
-      <CalendarGrid
-        days={[{ ...days[0]!, activities: [brief, normal] }]}
-        selectedDate={days[0]!.civilDate}
-        actions={actions}
-      />,
-    );
+    const view = renderGrid({ days: [{ ...days[0]!, activities: [brief, normal] }] });
     const marker = view.container.querySelector(
       '[aria-hidden="true"][data-kind="structured_training"]',
     );
@@ -164,7 +171,9 @@ describe("CalendarGrid", () => {
     expect(
       screen.queryByRole("button", { name: /Sem intervalo de horário/ }),
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Menos de 1 min (1)" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Menos de 1 min (1)" }));
+    });
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByRole("link", { name: "Sessão breve · 12:08" })).toHaveAttribute(
       "href",
@@ -177,20 +186,18 @@ describe("CalendarGrid", () => {
     const style = document.createElement("div").style;
     style.setProperty("--hour-height", "64");
     vi.spyOn(window, "getComputedStyle").mockReturnValue(style);
-    const first = render(
-      <CalendarGrid days={days} selectedDate={days[0]!.civilDate} actions={actions} />,
-    );
+    const first = renderGrid();
     act(() => vi.advanceTimersByTime(1));
     const scroller = screen.getByLabelText("Grade de horários da Agenda");
     scroller.scrollTop = 640;
     fireEvent.scroll(scroller);
     first.unmount();
-    render(<CalendarGrid days={days} selectedDate={days[0]!.civilDate} actions={actions} />);
+    renderGrid();
     act(() => vi.advanceTimersByTime(1));
     expect(screen.getByLabelText("Grade de horários da Agenda").scrollTop).toBe(640);
   });
   it("atualiza a hora atual sem perder a posição escolhida na grade", () => {
-    render(<CalendarGrid days={days} selectedDate={days[0]!.civilDate} actions={actions} />);
+    renderGrid();
     act(() => vi.advanceTimersByTime(1));
     expect(screen.getByText("12:08")).toBeInTheDocument();
     const scroller = screen.getByLabelText("Grade de horários da Agenda");
@@ -201,7 +208,7 @@ describe("CalendarGrid", () => {
     expect(action).not.toHaveBeenCalled();
   });
   it("exibe na escala apenas os hor�rios internos do dia", () => {
-    render(<CalendarGrid days={days} selectedDate={days[0]!.civilDate} actions={actions} />);
+    renderGrid();
     expect(screen.queryByText("00:00")).not.toBeInTheDocument();
     expect(screen.getByText("01:00")).toBeInTheDocument();
     expect(screen.getByText("23:00")).toBeInTheDocument();

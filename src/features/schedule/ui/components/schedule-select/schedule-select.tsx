@@ -1,7 +1,9 @@
 "use client";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@fradelli/ui/select";
 
-export function ScheduleSelect({
+export type SelectOption<Value extends string> = { value: Value; label: string };
+
+export function ScheduleSelect<Value extends string>({
   label,
   value,
   onChange,
@@ -9,16 +11,17 @@ export function ScheduleSelect({
   disabled = false,
 }: {
   label: string;
-  value: string;
-  onChange: (value: string) => void;
-  items: readonly { value: string; label: string }[];
+  value: Value;
+  onChange: (value: Value) => void;
+  items: readonly SelectOption<Value>[];
   disabled?: boolean;
 }) {
   return (
     <Select
       value={value}
       onValueChange={(next) => {
-        if (typeof next === "string") onChange(next);
+        const item = items.find((option) => option.value === next);
+        if (item) onChange(item.value);
       }}
       items={items}
       disabled={disabled}

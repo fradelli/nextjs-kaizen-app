@@ -11,7 +11,6 @@ describe("resolveTrainingDayDate", () => {
       civilDate: "2026-09-16",
       previousDate: "2026-09-15",
       nextDate: "2026-09-17",
-      canNavigateNext: true,
       maximumFutureDate: "2026-09-20",
       todayDate: "2026-09-16",
       isToday: true,
@@ -48,13 +47,11 @@ describe("resolveTrainingDayDate", () => {
   it("permite consultar os dias futuros além da janela de edição", () => {
     expect(resolveTrainingDayDate({ rawDate: "2026-09-20", now: saoPauloMorning })).toMatchObject({
       status: "valid",
-      canNavigateNext: true,
       maximumFutureDate: "2026-09-20",
     });
     expect(resolveTrainingDayDate({ rawDate: "2026-09-21", now: saoPauloMorning })).toMatchObject({
       status: "valid",
       civilDate: "2026-09-21",
-      canNavigateNext: true,
     });
   });
 

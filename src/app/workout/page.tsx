@@ -4,6 +4,11 @@ import {
   loadTodos,
   loadCalendarTrainingDay,
 } from "./schedule-actions";
+import {
+  daysPerWeek,
+  parseCalendarDays,
+  parseCalendarView,
+} from "@/features/training/domain/training-calendar-range";
 import { CalendarRange } from "@/features/schedule/ui/components/calendar-range/calendar-range";
 import { redirect } from "next/navigation";
 
@@ -27,10 +32,8 @@ type TrainingPageProps = Readonly<{
 
 export default async function TrainingPage({ searchParams }: TrainingPageProps) {
   const { date, view: rawView, days: rawDays } = await searchParams;
-  const parsedDays = Number(rawDays ?? 7);
-  const dayCount =
-    Number.isInteger(parsedDays) && parsedDays >= 1 && parsedDays <= 14 ? parsedDays : 7;
-  const view = rawView === "day" ? "day" : "week";
+  const dayCount = parseCalendarDays(rawDays, daysPerWeek);
+  const view = parseCalendarView(rawView);
   const dateResolution = resolveTrainingDayDate({ rawDate: date });
 
   if (dateResolution.status === "invalid") {

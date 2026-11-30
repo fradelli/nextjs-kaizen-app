@@ -3,64 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { PrismaScheduleRepository } from "@/features/schedule/data/prisma-schedule-repository";
 import { readScheduleRange } from "@/features/schedule/data/read-schedule-range";
-import type {
-  ScheduleResult,
-  ScheduleSaved,
-} from "@/features/schedule/application/schedule-command";
 import { withAgendaDatabase } from "./fixtures/agenda-database.fixture";
-import type { PrismaClient } from "@/generated/prisma/client";
-
-function saved(result: ScheduleResult): ScheduleSaved {
-  expect(result.status).toBe("saved");
-  if (result.status !== "saved") throw new Error(JSON.stringify(result));
-  return result;
-}
-
-async function setup(db: PrismaClient) {
-  const workspace = await db.workspace.create({ data: {} });
-  let now = new Date("2026-11-16T10:00:00Z");
-  const repo = new PrismaScheduleRepository(db, workspace.id, () => now);
-  const list = saved(
-    await repo.execute({
-      operationId: randomUUID(),
-      kind: "create_list",
-      name: "Trabalho",
-      colorKey: "purple",
-    }),
-  );
-  const task = saved(
-    await repo.execute({
-      operationId: randomUUID(),
-      kind: "create_todo",
-      listId: list.id,
-      title: "Revisar PR",
-      estimatedMinutes: null,
-    }),
-  );
-  const parent = saved(
-    await repo.execute({
-      operationId: randomUUID(),
-      kind: "create_activity",
-      title: "Trabalho",
-      startsAt: "2026-11-17T12:00:00Z",
-      endsAt: "2026-11-17T15:00:00Z",
-    }),
-  );
-  return {
-    workspaceId: workspace.id,
-    repo,
-    task,
-    parent,
-    setNow: (date: string) => {
-      now = new Date(date);
-    },
-  };
-}
+import { saved, setupSchedule } from "./fixtures/schedule-workspace.fixture";
 
 describe("schedule transactional operations", () => {
   it("reuses Inbox and archives a deleted group while preserving its tasks and history", () =>
     withAgendaDatabase(async (db) => {
-      const { repo, workspaceId, task } = await setup(db);
+      const { repo, workspaceId, task } = await setupSchedule(db);
       const first = saved(
         await repo.execute({
           kind: "create_todo",
@@ -79,7 +28,9 @@ describe("schedule transactional operations", () => {
           estimatedMinutes: null,
         }),
       );
-      expect(first.group?.id).toBe(second.group?.id);
+      const read = await db.todo.findUniqueOrThrow({ where: { id: first.id } });
+      const write = await db.todo.findUniqueOrThrow({ where: { id: second.id } });
+      expect(read.listId).toBe(write.listId);
       const todo = await db.todo.findUniqueOrThrow({ where: { id: task.id } });
       saved(
         await repo.execute({
@@ -91,7 +42,7 @@ describe("schedule transactional operations", () => {
         }),
       );
       expect((await db.todo.findUniqueOrThrow({ where: { id: task.id } })).listId).toBe(
-        first.group?.id,
+        read.listId,
       );
       expect(await db.todoList.count({ where: { workspaceId, systemKey: "inbox" } })).toBe(1);
       expect(
@@ -101,7 +52,7 @@ describe("schedule transactional operations", () => {
     }));
   it("archives tasks when deleting a group without deleting history rows", () =>
     withAgendaDatabase(async (db) => {
-      const { repo, task } = await setup(db);
+      const { repo, task } = await setupSchedule(db);
       const todo = await db.todo.findUniqueOrThrow({ where: { id: task.id } });
       saved(
         await repo.execute({
@@ -119,7 +70,7 @@ describe("schedule transactional operations", () => {
     }));
   it("creates a dateless-time activity, edits it and preserves one identity across dates", () =>
     withAgendaDatabase(async (db) => {
-      const { repo, workspaceId } = await setup(db);
+      const { repo, workspaceId } = await setupSchedule(db);
       const activity = saved(
         await repo.execute({
           operationId: randomUUID(),
@@ -166,7 +117,7 @@ describe("schedule transactional operations", () => {
 
   it("creates a block and reservation atomically and unschedules only that reservation", () =>
     withAgendaDatabase(async (db) => {
-      const { repo, task } = await setup(db);
+      const { repo, task } = await setupSchedule(db);
       const command = {
         operationId: randomUUID(),
         kind: "reserve_new",
@@ -192,7 +143,7 @@ describe("schedule transactional operations", () => {
 
   it("changes future list colors while preserving ended reservations and fixed tag names", () =>
     withAgendaDatabase(async (db) => {
-      const { repo, task, parent, workspaceId, setNow } = await setup(db);
+      const { repo, task, parent, workspaceId, setNow } = await setupSchedule(db);
       for (const [index, hour] of ["12:00", "13:00"].entries()) {
         saved(
           await repo.execute({
@@ -246,7 +197,7 @@ describe("schedule transactional operations", () => {
 
   it("keeps past activity colors when a tag changes and rolls back invalid resizing", () =>
     withAgendaDatabase(async (db) => {
-      const { repo, parent, task, workspaceId, setNow } = await setup(db);
+      const { repo, parent, task, workspaceId, setNow } = await setupSchedule(db);
       const tag = saved(
         await repo.execute({
           operationId: randomUUID(),
@@ -325,7 +276,7 @@ describe("schedule transactional operations", () => {
     }));
   it("returns one persisted creation when the same operation is sent concurrently", () =>
     withAgendaDatabase(async (db) => {
-      const { repo } = await setup(db);
+      const { repo } = await setupSchedule(db);
       const command = {
         operationId: randomUUID(),
         kind: "create_activity",
@@ -339,7 +290,7 @@ describe("schedule transactional operations", () => {
     }));
   it("shifts children by the same offset and removes reservations without deleting the task", () =>
     withAgendaDatabase(async (db) => {
-      const { repo, task, parent } = await setup(db);
+      const { repo, task, parent } = await setupSchedule(db);
       const reservation = saved(
         await repo.execute({
           operationId: randomUUID(),
@@ -398,7 +349,7 @@ describe("schedule transactional operations", () => {
 
   it("rolls back child updates, history and receipt when removing the parent fails", () =>
     withAgendaDatabase(async (db) => {
-      const { repo, task, parent } = await setup(db);
+      const { repo, task, parent } = await setupSchedule(db);
       const reservation = saved(
         await repo.execute({
           operationId: randomUUID(),
@@ -438,7 +389,7 @@ describe("schedule transactional operations", () => {
 
   it("does not allow a repository for another workspace to mutate a task", () =>
     withAgendaDatabase(async (db) => {
-      const { task } = await setup(db);
+      const { task } = await setupSchedule(db);
       const other = await db.workspace.create({ data: {} });
       const repo = new PrismaScheduleRepository(db, other.id);
       expect(
@@ -453,7 +404,7 @@ describe("schedule transactional operations", () => {
     }));
   it("keeps an external reservation and its task when removing the parent, with persistent history", () =>
     withAgendaDatabase(async (db) => {
-      const { repo, task, parent, workspaceId } = await setup(db);
+      const { repo, task, parent, workspaceId } = await setupSchedule(db);
       const reservation = saved(
         await repo.execute({
           operationId: randomUUID(),
@@ -492,7 +443,7 @@ describe("schedule transactional operations", () => {
         new Date("2026-11-17T13:00:00Z"),
       );
       expect(visible.activities).toHaveLength(0);
-      expect(visible.reservations[0].parentTitle).toBe("Trabalho");
+      expect(visible.reservations[0].parentActivityId).toBe(parent.id);
       const deletion = {
         operationId: randomUUID(),
         kind: "delete_activity",
@@ -515,7 +466,7 @@ describe("schedule transactional operations", () => {
 
   it("moves only future reservations on list change and preserves running and ended placements", () =>
     withAgendaDatabase(async (db) => {
-      const { repo, task, parent, setNow } = await setup(db);
+      const { repo, task, parent, setNow } = await setupSchedule(db);
       for (const [index, start] of ["12:00", "12:30", "13:00"].entries()) {
         saved(
           await repo.execute({
@@ -569,7 +520,7 @@ describe("schedule transactional operations", () => {
 
   it("fits remaining time and rejects simultaneous reservations in the same gap", () =>
     withAgendaDatabase(async (db) => {
-      const { repo, task, parent } = await setup(db);
+      const { repo, task, parent } = await setupSchedule(db);
       const results = await Promise.all(
         [0, 1].map(() =>
           repo.execute({
@@ -592,7 +543,7 @@ describe("schedule transactional operations", () => {
 
   it("rejects stale dialogs and reused operation keys with different data", () =>
     withAgendaDatabase(async (db) => {
-      const { repo, task, parent } = await setup(db);
+      const { repo, task, parent } = await setupSchedule(db);
       const command = {
         operationId: randomUUID(),
         kind: "reserve",
@@ -618,4 +569,64 @@ describe("schedule transactional operations", () => {
       ).toEqual({ status: "conflict", code: "revision_changed" });
       expect(await db.todoReservation.count({ where: { removedAt: null } })).toBe(1);
     }));
+
+  it.each(["change_list", "delete_list"] as const)(
+    "reports every date of the block that a task leaves with %s",
+    (kind) =>
+      withAgendaDatabase(async (db) => {
+        const { repo, task } = await setupSchedule(db);
+        const { listId } = await db.todo.findUniqueOrThrow({ where: { id: task.id } });
+        const night = saved(
+          await repo.execute({
+            operationId: randomUUID(),
+            kind: "create_activity",
+            title: "Plantão",
+            startsAt: "2026-11-19T01:00:00Z",
+            endsAt: "2026-11-19T05:00:00Z",
+          }),
+        );
+        saved(
+          await repo.execute({
+            operationId: randomUUID(),
+            kind: "reserve",
+            todoId: task.id,
+            expectedRevision: 0,
+            parentActivityId: night.id,
+            expectedParentRevision: 0,
+            startsAt: "2026-11-19T01:30:00Z",
+          }),
+        );
+        const other = saved(
+          await repo.execute({
+            operationId: randomUUID(),
+            kind: "create_list",
+            name: "Estudo",
+            colorKey: null,
+          }),
+        );
+        const left = saved(
+          await repo.execute(
+            kind === "change_list"
+              ? {
+                  operationId: randomUUID(),
+                  kind,
+                  todoId: task.id,
+                  expectedRevision: 0,
+                  listId: other.id,
+                }
+              : {
+                  operationId: randomUUID(),
+                  kind,
+                  listId,
+                  expectedRevision: 0,
+                  policy: "keep",
+                },
+          ),
+        );
+        // The task is only on the first date; the block also continues on the next one.
+        expect(left.affectedDates).toEqual(["2026-11-18", "2026-11-19"]);
+        const block = await db.agendaActivity.findUniqueOrThrow({ where: { id: night.id } });
+        expect(block.revision).toBe(2);
+      }),
+  );
 });

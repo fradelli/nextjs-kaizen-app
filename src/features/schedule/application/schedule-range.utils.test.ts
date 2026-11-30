@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { scheduleForDate } from "./schedule-range.utils";
-import type { ScheduleRange } from "./schedule-range";
-const row: ScheduleRange["activities"][number] = {
+import type { ScheduleActivity } from "./schedule-range";
+const row: ScheduleActivity = {
   id: "a",
   title: "A",
   revision: 0,
@@ -23,9 +23,6 @@ describe("daily schedule clipping", () => {
       title: "Task",
       completed: false,
       parentActivityId: null,
-      parentTitle: null,
-      parentStartsAt: null,
-      parentEndsAt: null,
       colorKey: null,
     };
     const reservations = [

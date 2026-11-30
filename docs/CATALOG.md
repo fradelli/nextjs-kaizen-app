@@ -85,6 +85,7 @@ Navegação por finalidade. Este catálogo não replica estados de tarefas; cons
 | Documento | Caminho |
 | --- | --- |
 | [Agenda — desempenho e organização](evidence/agenda/AGENDA-PERFORMANCE-E-ORGANIZACAO.md) | `docs/evidence/agenda/AGENDA-PERFORMANCE-E-ORGANIZACAO.md` |
+| [Schedule gestures with persistence](evidence/agenda/KZ-E11-T03-GESTURE-PERSISTENCE.md) | `docs/evidence/agenda/KZ-E11-T03-GESTURE-PERSISTENCE.md` |
 | [E04-T07 — Evidência de prontidão do Design System](evidence/design-system/E04-T07-DESIGN-SYSTEM-READINESS.md) | `docs/evidence/design-system/E04-T07-DESIGN-SYSTEM-READINESS.md` |
 | [Análise do catálogo completo da Phosphor](evidence/design-system/PHOSPHOR-CATALOG-EXPORT-ANALYSIS.md) | `docs/evidence/design-system/PHOSPHOR-CATALOG-EXPORT-ANALYSIS.md` |
 | [Validação da integração visual e do registro de treino](evidence/design-system/TRAINING-PLAYER-VALIDATION-2026-10-28.md) | `docs/evidence/design-system/TRAINING-PLAYER-VALIDATION-2026-10-28.md` |

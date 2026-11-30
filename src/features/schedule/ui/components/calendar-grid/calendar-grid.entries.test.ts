@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { scheduleGridEntries } from "./calendar-grid.entries";
-import type { ScheduleRange } from "../../../application/schedule-range";
-const activity: ScheduleRange["activities"][number] = {
+import type { ScheduleActivity, ScheduleReservation } from "../../../application/schedule-range";
+const activity: ScheduleActivity = {
   id: "parent",
   title: "Work",
   revision: 0,
@@ -13,7 +13,7 @@ const activity: ScheduleRange["activities"][number] = {
   tagId: null,
   linkedCount: 0,
 };
-const reservation: ScheduleRange["reservations"][number] = {
+const reservation: ScheduleReservation = {
   id: "reservation",
   revision: 0,
   todoId: "todo",
@@ -23,9 +23,6 @@ const reservation: ScheduleRange["reservations"][number] = {
   startsAt: "2026-11-17T13:00:00Z",
   endsAt: "2026-11-17T14:00:00Z",
   parentActivityId: "parent",
-  parentTitle: "Work",
-  parentStartsAt: activity.startsAt,
-  parentEndsAt: activity.endsAt,
   colorKey: null,
 };
 describe("calendar interval membership", () => {
