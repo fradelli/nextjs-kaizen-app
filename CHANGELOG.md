@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-11-30 — Offline map (KZ-E14-T01)
+
+### Added
+
+- `docs/plans/pwa/OFFLINE-MAP.md` states what each route, action, and planned area does without a connection, the conflict rule of each write that can happen offline, the sync notices, and where the data stays until it is sent. The owner approved it on 2026-11-30. No application code changes.
+
+### Changed
+
+- Sem alterações nesta categoria.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-11-29 — Schedule gestures with persistence (KZ-E11-T03)
 
 - Drag on the schedule to select a period across days, move an activity, change its start or end, schedule a task, or move a task to another group. The change is saved on drop; only moving an activity with linked items asks whether to keep or shift their times.
