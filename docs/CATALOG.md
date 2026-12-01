@@ -74,6 +74,8 @@ Navegação por finalidade. Este catálogo não replica estados de tarefas; cons
 | [Planos por assunto](plans/README.md) | `docs/plans/README.md` |
 | [E08 — Publicação pessoal](plans/release/E08.md) | `docs/plans/release/E08.md` |
 | [Planos — Publicação](plans/release/README.md) | `docs/plans/release/README.md` |
+| [Kaizen offline map](plans/pwa/OFFLINE-MAP.md) | `docs/plans/pwa/OFFLINE-MAP.md` |
+| [Plans — Progressive web app](plans/pwa/README.md) | `docs/plans/pwa/README.md` |
 | [E06-T21 — Importação externa de planos de treino](plans/training/E06-T21-external-training-plan-import.md) | `docs/plans/training/E06-T21-external-training-plan-import.md` |
 | [Implementação de Planos de treino](plans/training/PLANOS-DE-TREINO.md) | `docs/plans/training/PLANOS-DE-TREINO.md` |
 | [Planos — Treino](plans/training/README.md) | `docs/plans/training/README.md` |

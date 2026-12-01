@@ -13,5 +13,6 @@ Comece pela [reconciliação geral](RECONCILIATION.md) ou pela [visão geral do 
 | Internacionalização | [Plano editorial](i18n/README.md) |
 | Alimentação | [Plano de alimentação](nutrition/README.md) |
 | Publicação | [Plano de publicação](release/README.md) |
+| Progressive web app | [Progressive web app plans](pwa/README.md) |
 
 [Documentação geral](../README.md) · [Catálogo completo](../CATALOG.md)
