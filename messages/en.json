@@ -384,5 +384,20 @@
     "todoAction": "Action",
     "moveGroup": "Move to group",
     "newBlock": "New independent block"
+  },
+  "routeStates": {
+    "notFound": {
+      "title": "Page not found",
+      "description": "This address does not match any page in Kaizen. Check the link or go back to the schedule.",
+      "action": "Go to the schedule"
+    },
+    "globalError": {
+      "title": "Kaizen could not load",
+      "description": "An unexpected failure stopped the app. Try again; if it continues, reload the page later.",
+      "retry": "Try again"
+    },
+    "loading": {
+      "label": "Loading the schedule"
+    }
   }
 }

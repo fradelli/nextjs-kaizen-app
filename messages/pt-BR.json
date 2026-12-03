@@ -384,5 +384,20 @@
     "todoAction": "Ação",
     "moveGroup": "Mover para grupo",
     "newBlock": "Novo bloco independente"
+  },
+  "routeStates": {
+    "notFound": {
+      "title": "Página não encontrada",
+      "description": "Este endereço não corresponde a nenhuma página do Kaizen. Confira o link ou volte para a agenda.",
+      "action": "Ir para a agenda"
+    },
+    "globalError": {
+      "title": "Não foi possível carregar o Kaizen",
+      "description": "Uma falha inesperada interrompeu o aplicativo. Tente novamente; se continuar, recarregue a página mais tarde.",
+      "retry": "Tentar novamente"
+    },
+    "loading": {
+      "label": "Carregando a agenda"
+    }
   }
 }

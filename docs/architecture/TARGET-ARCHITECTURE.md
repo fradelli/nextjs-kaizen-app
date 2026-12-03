@@ -459,6 +459,20 @@ Não há autenticação, sessão ou pareamento nesta fase. Qualquer pessoa que a
 URL pode usar as operações expostas; autenticação real é obrigatória antes de
 múltiplos usuários ou dados considerados sensíveis.
 
+### Security headers and trusted proxy
+
+`next.config.ts` sends these headers on every response:
+
+- a Content Security Policy limited to the application origin, with `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, and `frame-ancestors 'none'`;
+- `X-Frame-Options: DENY`, for browsers that ignore `frame-ancestors`;
+- `Referrer-Policy: same-origin`. `no-referrer` is not used because browsers then send `Origin: null` on Server Action requests, which the origin check rejects;
+- `Permissions-Policy`, turning off camera, microphone, geolocation, payment, USB, and topics;
+- `X-Content-Type-Options: nosniff`.
+
+The policy has no nonce. `script-src` keeps `'unsafe-inline'` for the inline scripts of Next.js, and `style-src` keeps it for the inline style attributes of the markup; development also allows `'unsafe-eval'`, which React uses to rebuild server error stacks. Removing `'unsafe-inline'` from `script-src` needs a nonce written per request by a `proxy.ts`, which is an owner decision.
+
+**Trusted proxy.** `src/lib/security/request-origin.ts` compares `Origin` with the first value of `x-forwarded-host`, or with `host` when that header is missing. This assumes a proxy that sets `x-forwarded-host` from the requested host and does not forward a value sent by the client. The Vercel deployment is assumed to behave this way: Vercel documents the header as identical to `host`, but does not state that it overwrites a client value. A browser cannot add the header to a cross-site form, but a proxy that forwards a client value lets the check compare `Origin` with a host the client chose. Before serving Kaizen through another proxy or exposing `next start` directly, configure that proxy to overwrite the header, or make the check use only `host`.
+
 ## Organização do Prisma e configuração de banco
 
 - `prisma/schema.prisma` contém somente generator e datasource. Modelos e enums ficam em `prisma/models/`, em arquivos por domínio; estruturas transversais ficam em `platform.prisma`. A configuração aponta para `prisma/`, sem criar namespaces de banco apenas para organizar arquivos.
@@ -526,6 +540,7 @@ SQLite, mocks do Prisma e snapshots visuais não substituem testes relacionais. 
 - Métricas não usam IDs pessoais, comentários ou descrições como labels.
 - Falha do banco mostra conteúdo público disponível quando seguro e bloqueia operações pessoais.
 - Backup/restore e deploy registram evidências separadas dos logs da aplicação.
+- A missing route, a failed route, and a failed root layout show translated screens without technical details: `src/app/not-found.tsx`, `src/app/workout/error.tsx`, and `src/app/global-error.tsx`. Routes that read the database show `loading.tsx` while they wait.
 
 ## Incrementos
 

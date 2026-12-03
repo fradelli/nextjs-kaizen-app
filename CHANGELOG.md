@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-03 — Security headers and route states (KZ-E12-T02)
+
+### Added
+
+- Every response carries a Content Security Policy limited to the application origin, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, a `Permissions-Policy` that turns off camera, microphone, geolocation, payment, USB, and topics, and `X-Content-Type-Options: nosniff`. Scripts and styles keep `'unsafe-inline'` because the policy has no nonce; development also allows `'unsafe-eval'`.
+- A nonexistent address shows a translated "Page not found" screen with a link to the schedule.
+- A failure in the root layout shows a translated global error screen, in the language of the browser, with a retry button.
+- The workout routes show a loading state while they read the database.
+- `docs/architecture/TARGET-ARCHITECTURE.md` records the headers and the trusted proxy assumption behind the `x-forwarded-host` origin check.
+
+### Changed
+
+- The root layout reads its fonts from `src/app/fonts.ts`, shared with the global error screen.
+
+### Fixed
+
+- `cross-spawn` resolves to 7.1.2 through an override in `pnpm-workspace.yaml`, which fixes the critical advisory [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) that reached the app through Prisma and ESLint and failed the dependency audit.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-11-30 — Offline map (KZ-E14-T01)
 
 ### Added
