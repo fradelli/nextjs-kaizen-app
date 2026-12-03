@@ -23,3 +23,5 @@ overrides:
   # GHSA-vfj7-8cjw-p6xm: fork interno com limite de profundidade; detalhes em vendor/braces/README.kaizen.md.
   "micromatch@4.0.8>braces": file:vendor/braces
   minimatch: 11.0.9
+  # GHSA-ghv9-86vm-4v8m: cross-spawn 7.0.x arrives through Prisma and ESLint; 7.1.2 is the patched release.
+  "cross-spawn@^7.0.0": 7.1.2

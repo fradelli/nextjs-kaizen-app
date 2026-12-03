@@ -16,7 +16,7 @@
 
 ### Fixed
 
-- Sem alterações nesta categoria.
+- `cross-spawn` resolves to 7.1.2 through an override in `pnpm-workspace.yaml`, which fixes the critical advisory [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) that reached the app through Prisma and ESLint and failed the dependency audit.
 
 ### Removed
 
