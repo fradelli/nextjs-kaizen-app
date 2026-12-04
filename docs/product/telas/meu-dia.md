@@ -60,6 +60,8 @@ A borda fina delimita cada atividade sobre o fundo da página. A data aparece no
 
 O card global de retomada aparece fora do detalhe do treino, acima da barra inferior no celular e no canto inferior direito no desktop. Ele recupera a data de origem, o nome disponível e o tempo ativo do rascunho. O descarte exige confirmação e é interrompido se o armazenamento falhar. Quando outra tela atualiza os dados durante a confirmação, o usuário precisa confirmar novamente.
 
+No celular, fora do app instalado e sem treino em andamento, um card de instalação ocupa o mesmo lugar acima da barra inferior. No Chrome do Android, ele aparece quando o navegador oferece a instalação, e o botão Instalar abre o diálogo nativo. No Safari do iPhone, ele mostra os passos Compartilhar e Adicionar à Tela de Início. Outros navegadores do iPhone e o desktop não mostram o card. Fechar o card ou recusar o diálogo o esconde por 30 dias.
+
 Para rascunhos antigos simultâneos, priorizar o que está em andamento e, em seguida, o início mais recente. Os demais rascunhos continuam armazenados. Na agenda, o menu de três pontos reúne mudar dia ou horário e excluir a ocorrência. Ele aparece nos cards com espaço suficiente e na lista do dia, acessível pelo cabeçalho. Durante uma execução, essas ações ficam bloqueadas. A posição da grade é recuperada por data na mesma sessão do navegador.
 
 Verificar se o usuário encontra como registrar o futevôlei, retomar a musculação e descartar somente a execução. Conferir se a rotina preparatória aparece como item independente e se a última ação da lista continua acessível com a barra inferior visível. Aplicar as [medidas comuns](medidas.md) e validar o retorno a partir da [execução existente](execucao.md).

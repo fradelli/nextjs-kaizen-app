@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-04 — Install hint on mobile (KZ-E13-T02)
+
+### Added
+
+- On a phone, a dismissible card invites the user to add Kaizen to the home screen. In Chrome on Android it appears when the browser offers installation, and its "Instalar" button opens the native dialog. In Safari on the iPhone it shows the Share and "Adicionar à Tela de Início" steps.
+- The card stays hidden on desktop, in other iOS browsers, inside the installed app, and while a workout is active. Closing it or refusing the native dialog hides it for 30 days; installing hides it.
+- An inline script in the root layout keeps the install event when Chrome fires it before the page hydrates.
+- The manifest declares `id`, `scope`, and `description`; the layout declares the theme color and the Apple web app metadata.
+- `docs/product/telas/meu-dia.md` describes the card.
+
+### Changed
+
+- Sem alterações nesta categoria.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-04 — Completion checkbox for external activities (KZ-E06-T27)
 
 ### Added

@@ -4,7 +4,15 @@
     "home": "Kaizen — home",
     "navigation": "Main navigation",
     "training": "Schedule",
-    "nutrition": "Nutrition"
+    "nutrition": "Nutrition",
+    "installHint": {
+      "title": "Get the app",
+      "androidDescription": "Open Kaizen from your home screen, without the browser bar.",
+      "install": "Install",
+      "iosShare": "Tap Share",
+      "iosAdd": "Choose “Add to Home Screen”",
+      "close": "Close"
+    }
   },
   "metadata": {
     "description": "Personal nutrition and training."
