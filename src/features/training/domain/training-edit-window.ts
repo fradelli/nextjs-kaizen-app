@@ -6,7 +6,7 @@ export function isTrainingAgendaDateEditable(civilDate: string): boolean {
 
 /** Execution is recorded on any date that has already started, never ahead of time. */
 export function isTrainingExecutionDateEditable(civilDate: string, now = new Date()): boolean {
-  return isCivilDate(civilDate) && civilDate <= trainingClock(now).civilDate;
+  return isCivilDate(civilDate) && civilDate <= readTrainingClock(now).civilDate;
 }
 
 /**
@@ -19,7 +19,7 @@ export function hasTrainingActivityStarted(
   now = new Date(),
 ): boolean {
   if (!isTrainingExecutionDateEditable(civilDate, now)) return false;
-  const clock = trainingClock(now);
+  const clock = readTrainingClock(now);
   return (
     civilDate < clock.civilDate || plannedStartMinute === null || plannedStartMinute <= clock.minute
   );
@@ -30,12 +30,13 @@ export function hasTrainingActivityStarted(
  * plan is newer, so a plan never fills weeks before it existed.
  */
 export function firstProjectedTrainingDate(activatedAt: Date, now = new Date()): string {
-  const yesterday = shiftCivilDate(trainingClock(now).civilDate, -1);
-  const activated = trainingClock(activatedAt).civilDate;
+  const yesterday = shiftCivilDate(readTrainingClock(now).civilDate, -1);
+  const activated = readTrainingClock(activatedAt).civilDate;
   return activated < yesterday ? activated : yesterday;
 }
 
-function trainingClock(now: Date): { civilDate: string; minute: number } {
+/** Civil date and minute of the day in the training time zone. */
+export function readTrainingClock(now: Date): Readonly<{ civilDate: string; minute: number }> {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: TRAINING_TIME_ZONE,
     year: "numeric",

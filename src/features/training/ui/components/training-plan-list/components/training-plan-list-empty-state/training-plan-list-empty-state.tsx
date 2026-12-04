@@ -1,7 +1,7 @@
 import { Card, CardDescription, CardHeader, CardTitle } from "@fradelli/ui/card";
 import { useTranslations } from "next-intl";
 
-export function TrainingPlanEmptyState() {
+export function TrainingPlanListEmptyState() {
   const t = useTranslations("plans");
 
   return (

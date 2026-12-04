@@ -108,3 +108,20 @@ export type DeleteTrainingActivityCommand = Readonly<{
   activityId: string;
   expectedRevision: number;
 }>;
+
+export type StartTrainingWorkoutCommand = Readonly<{
+  workspaceId: string;
+  environment: AddTrainingActivityCommand["environment"];
+  civilDate: CivilDate;
+  /** Minute of the day, in the training time zone, when the start was requested. */
+  currentMinute: number;
+  sessionId: string;
+  /** `undefined` suggests the compatible warm-up, `null` removes it. */
+  preparationSessionId?: string | null;
+  /** Generated once per start dialog; it becomes the ID of the added activity. */
+  requestId: string;
+}>;
+
+export type StartTrainingWorkoutResult =
+  | Readonly<{ status: "started"; activityId: string; civilDate: CivilDate; created: boolean }>
+  | Exclude<TrainingMutationResult, Readonly<{ status: "saved" }>>;

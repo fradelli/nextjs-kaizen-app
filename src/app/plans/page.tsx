@@ -1,12 +1,12 @@
 import { connection } from "next/server";
 
-import { queryPublicTrainingPlan } from "@/features/training/data/training-queries";
-import { TrainingPlanView } from "@/features/training/ui/components/training-plan-view/training-plan-view";
+import { queryTrainingPlanList } from "@/features/training/data/training-queries";
+import { TrainingPlanList } from "@/features/training/ui/components/training-plan-list/training-plan-list";
 
 export default async function PlansPage() {
-  // The active plan is workspace data: render per request so the build never reads the database.
+  // Plans are workspace data: render per request so the build never reads the database.
   await connection();
-  const plan = await queryPublicTrainingPlan();
+  const plans = await queryTrainingPlanList();
 
-  return <TrainingPlanView plan={plan} />;
+  return <TrainingPlanList plans={plans} />;
 }

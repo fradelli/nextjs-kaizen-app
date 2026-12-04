@@ -1,4 +1,7 @@
-import type { TrainingMutationResult } from "../application/training-mutation.types";
+import type {
+  StartTrainingWorkoutResult,
+  TrainingMutationResult,
+} from "../application/training-mutation.types";
 
 export type TrainingActionState = TrainingMutationResult | Readonly<{ status: "idle" }>;
 export type TrainingFormAction = (
@@ -13,3 +16,9 @@ export type TrainingDayFormActions = Readonly<{
   saveActivityExercise: TrainingFormAction;
   deleteActivity: TrainingFormAction;
 }>;
+
+export type TrainingWorkoutStartState = StartTrainingWorkoutResult | Readonly<{ status: "idle" }>;
+export type TrainingWorkoutStartAction = (
+  previousState: TrainingWorkoutStartState,
+  formData: FormData,
+) => Promise<TrainingWorkoutStartState>;

@@ -87,6 +87,14 @@ export type TrainingPlanSnapshot = Readonly<{
   sessions: readonly TrainingSessionSnapshot[];
 }>;
 
+export type TrainingPlanSummarySnapshot = Readonly<{
+  databaseId: string;
+  planId: string;
+  version: string;
+  workoutCount: number;
+  active: boolean;
+}>;
+
 export type TrainingSetExecutionSnapshot = Readonly<{
   setNumber: number;
   kind?: "warmup" | "work";

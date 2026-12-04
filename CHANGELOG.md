@@ -1,19 +1,22 @@
 # Changelog
 
-## 2026-12-04 — Plans page for the active plan (KZ-E06-T28)
+## 2026-12-04 — Plans pages and workout start (KZ-E06-T28)
 
 ### Added
 
 - The main navigation has a third item, "Planos", that opens `/plans` and is marked as current on that page and its subpaths. The mobile bottom bar shows the three items on one row.
-- `/plans` shows the active imported plan: its id and version, then each workout in plan order with its duration, intensity, notes, and a warm-up label for preparation sessions. Each workout lists its exercises in order with block, sets, prescribed dose, rest, and notes.
-- Without an active plan, `/plans` shows an empty state that explains there is no active plan.
-- The page is read-only: it has no button, form, or link that changes a plan. It is rendered per request, so the build does not read the database.
-- `docs/architecture/TARGET-ARCHITECTURE.md` lists the route, and `docs/plans/training/PLANOS-DE-TREINO.md` records the read page.
+- `/plans` lists every imported training plan version, the active one first, with its ID, version, workout count, state ("Ativo" or "Disponível"), and "Abrir". Without any plan it shows an empty state and no create action.
+- `/plans/[planId]` shows a plan version read-only. Each workout is a card with its duration, intensity, notes, and exercises in order; main workouts come first and warm-ups after them, each group by ID, because the plan order is not stored. The whole card opens `/plans/[planId]/[sessionId]`, which shows every exercise with block, sets, prescribed text, rest, and notes. Unknown IDs show the not-found page.
+- Main workouts of the active plan offer "Iniciar treino". When the workout is on today's schedule and not finished, it opens that workout in the executor. Otherwise a dialog shows the suggested warm-up, the other warm-ups, and "Sem aquecimento"; "Iniciar" adds the workout to today at the nearest quarter hour (10:07 becomes 10:00, 10:08 becomes 10:15, and a start near midnight stays on the same date), with the end at the workout duration rounded up, and opens the executor with the clock running. Warm-ups and plans that are not active offer no start.
+- Starting is idempotent: the dialog sends one request ID per opening, the server uses it as the new activity's ID, and a retry after a lost response returns the same workout. Closing the dialog adds nothing, and a failed request shows the usual save error.
+- `docs/architecture/TARGET-ARCHITECTURE.md` lists the routes, and `docs/plans/training/PLANOS-DE-TREINO.md` records the pages.
 
 ### Changed
 
 - Each navigation item declares its own label key and icon, instead of a choice based on `/workout`.
-- The executor and the Plans page share the formatter that turns technical prescription text, such as `8_each_side`, into readable words.
+- The executor and the Plans pages share the formatter that turns technical prescription text, such as `8_each_side`, into readable words.
+- A structured workout added through the add-activity path accepts an explicit warm-up choice, or none, instead of always taking the first compatible warm-up. The schedule form still sends no choice, so its behavior is unchanged.
+- The executor starts the local clock once when its address carries `start=1`, then removes the parameter.
 
 ### Fixed
 
