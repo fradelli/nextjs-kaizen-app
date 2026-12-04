@@ -12,7 +12,7 @@ export type TrainingActivityCompletionDialogProps = Readonly<{
   snapshot: TrainingActivityExecutionDraft | null;
   completionRequestedAt: string | null;
   executionChanged: boolean;
-  triggerRef: RefObject<HTMLButtonElement | null>;
+  triggerRef: RefObject<HTMLElement | null>;
   onClose: () => void;
   onSaved: (cacheCleared: boolean) => void;
 }>;

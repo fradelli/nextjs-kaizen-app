@@ -120,7 +120,7 @@ describe("useTrainingActivityDraft", () => {
     expect(result.current.draft?.intervals[0]?.endedAt).toBeTruthy();
   });
 
-  it("starts without modifying a running draft outside the editable window", async () => {
+  it("asks to pause a running draft from an older date before starting", async () => {
     const oldDate = "2026-09-15";
     const oldActivityId = "22222222-2222-4222-8222-222222222222";
     const oldKey = trainingActivityDraftKey(oldDate, oldActivityId);
@@ -135,12 +135,12 @@ describe("useTrainingActivityDraft", () => {
       exercises: {},
     });
     window.localStorage.setItem(oldKey, storedDraft);
-    const confirmation = vi.spyOn(window, "confirm");
+    const confirmation = vi.spyOn(window, "confirm").mockReturnValue(true);
     const current = renderHook(() => useTrainingActivityDraft({ activity, civilDate }));
     await waitFor(() => expect(current.result.current.ready).toBe(true));
     act(() => expect(current.result.current.start()).toBe(true));
-    expect(window.localStorage.getItem(oldKey)).toBe(storedDraft);
-    expect(confirmation).not.toHaveBeenCalled();
+    expect(confirmation).toHaveBeenCalledOnce();
+    expect(JSON.parse(window.localStorage.getItem(oldKey)!)).toMatchObject({ status: "paused" });
   });
 
   it("does not let a malformed unrelated draft prevent starting", async () => {

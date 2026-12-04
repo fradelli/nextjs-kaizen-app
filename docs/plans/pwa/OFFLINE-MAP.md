@@ -136,6 +136,7 @@ Open tasks with no screen or write of their own: KZ-E07-T01 and T05; KZ-E09-T01,
 Approved on 2026-11-30.
 
 1. **Late sync of a workout.** The server accepts an execution only for today or yesterday, although a draft may start up to 7 days before. A workout finished offline on Friday and synced on Sunday is rejected. For queued writes, the server checks the window against `completionRequestedAt`, with the 7-day limit.
+   - Since KZ-E06-T27 (2026-12-04), the server accepts an execution on any date up to today, so a late sync is no longer rejected by its date. The 7-day limit on a draft start remains.
 2. **Route Handler for the queue.** The exception to the architecture rule is accepted, for the queue only.
 3. **First release.** Workout completion, retrospective record, new task, and task checkbox are the only built writes that work offline.
 4. **How much is kept.** The last calendar range seen, plus the full workouts of today and tomorrow.

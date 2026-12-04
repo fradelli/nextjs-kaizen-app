@@ -53,6 +53,44 @@ describe("readScheduledTrainingDay", () => {
     expect(new Set(first?.activities.map((item) => item.id)).size).toBe(2);
     expect(create).not.toHaveBeenCalled();
   });
+
+  it("projects past dates from the plan activation, never weeks before it", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-10T15:00:00Z"));
+    const client = {
+      dailyTrainingAssignment: { findUnique: async () => null },
+      trainingDayActivity: { findMany: async () => [] },
+      planActivation: {
+        findFirst: async () => ({
+          activatedAt: new Date("2026-10-20T12:00:00Z"),
+          trainingPlan: {
+            id: "plan",
+            trainingSessionDefinition_plan: [],
+            weeklySchedule: {
+              schema_version: "2.0.0",
+              entries: [
+                {
+                  day: "tuesday",
+                  type: "sport_practice",
+                  name: "Vôlei",
+                  start_time: "12:00",
+                  end_time: "13:00",
+                },
+              ],
+            },
+          },
+        }),
+      },
+    } as unknown as Prisma.TransactionClient;
+    const read = (civilDate: string) =>
+      readScheduledTrainingDay(client, {
+        workspaceId: "workspace",
+        civilDate: parseCivilDate(civilDate),
+        environment: "local",
+      });
+    expect((await read("2026-10-27"))?.activities).toHaveLength(1);
+    expect(await read("2026-10-13")).toBeUndefined();
+  });
 });
 
 describe("weekly projection validation", () => {

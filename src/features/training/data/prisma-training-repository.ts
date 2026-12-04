@@ -12,6 +12,7 @@ import "server-only";
 
 import { isSameTrainingSport } from "../domain/training-sport.rules";
 import { supportsRetrospectiveTrainingRecord } from "../domain/training-retrospective-record.rules";
+import { hasTrainingActivityStarted } from "../domain/training-edit-window";
 
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import {
@@ -424,7 +425,7 @@ export class PrismaTrainingRepository implements TrainingRepository {
       runTrainingMutationTransaction(this.client, async (transaction) => {
         if (input.action === "record_completed") {
           await materializeProjectedActivity(transaction, input, this.environment);
-          return recordCompletedExternalActivity(transaction, input);
+          return recordCompletedExternalActivity(transaction, input, new Date());
         }
         if (input.action === "complete") {
           if (!input.executionDraft) {
@@ -622,10 +623,11 @@ async function findActiveTrainingPlanRow(
 async function recordCompletedExternalActivity(
   transaction: Prisma.TransactionClient,
   input: ControlTrainingActivityCommand,
+  now: Date,
 ): Promise<TrainingMutationResult> {
   const activity = await transaction.trainingDayActivity.findFirst({
     where: activityMutationWhere(input),
-    select: { type: true, status: true, role: true, startedAt: true },
+    select: { type: true, status: true, role: true, startedAt: true, plannedStartMinute: true },
   });
   if (!activity) return conflictOrMissingActivity(transaction, input);
   if (!supportsRetrospectiveTrainingRecord(activity.type) || activity.role !== "primary") {
@@ -637,6 +639,9 @@ async function recordCompletedExternalActivity(
     return invalid(
       "O registro retrospectivo exige uma atividade ainda não iniciada, sem rascunho.",
     );
+  }
+  if (!hasTrainingActivityStarted(input.civilDate, activity.plannedStartMinute, now)) {
+    return invalid("Só é possível registrar a atividade depois do horário de início.");
   }
   if (!input.intensity || !input.energy) {
     return invalid("Informe a intensidade e a disposição para registrar.");

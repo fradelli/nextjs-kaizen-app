@@ -36,7 +36,6 @@
     "dayTimeline": "Grade de horários da Agenda",
     "withoutTimeRange": "Sem intervalo definido ({count})",
     "outsidePlan": "Fora do plano",
-    "registerTraining": "Registrar treino",
     "training": "Treino",
     "invalidDateDescription": "A data informada não é válida.",
     "loadFailed": "Não foi possível carregar o treino",
@@ -111,7 +110,6 @@
     "energized": "Disposto",
     "comment": "Nota",
     "correctFeedback": "Corrigir avaliação",
-    "recordPerformedActivity": "Registrar atividade realizada",
     "pauseActivity": "Pausar atividade",
     "resumeActivity": "Retomar atividade",
     "executionDateUnavailable": "Esta data está fora do período de execução.",
@@ -231,7 +229,10 @@
     "addSet": "Adicionar série",
     "workSetType": "Série válida",
     "warmupSetType": "Aquecimento",
-    "daysView": "{count} dias"
+    "daysView": "{count} dias",
+    "completeNamedActivity": "Marcar como feito: {name}",
+    "completedNamedActivity": "Feito: {name}",
+    "completionNotYetAvailable": "Disponível a partir do horário do treino"
   },
   "feedback": {
     "rescheduleStarted": "Só é possível mudar a data de atividades ainda não iniciadas, incluindo o aquecimento.",
@@ -279,7 +280,7 @@
     "prescriptionViolation": "A gravação não atende às regras da prescrição atual.",
     "newDateOutOfRange": "A nova data deve ficar entre ontem e quatro dias no futuro.",
     "agendaDateOutOfRange": "Só é possível organizar atividades de ontem até quatro dias no futuro.",
-    "executionDateOutOfRange": "Só é possível registrar uma execução de hoje ou ontem.",
+    "executionDateOutOfRange": "Não é possível registrar uma execução futura.",
     "serverWorkspaceOnly": "O workspace é resolvido exclusivamente pelo servidor.",
     "reviewFields": "Revise os campos informados e tente novamente.",
     "originMissing": "A origem da solicitação não pôde ser validada.",
@@ -289,7 +290,8 @@
     "activityNotFound": "A atividade não foi encontrada.",
     "invalidDate": "A data informada é inválida.",
     "futureDateLimit": "Só é possível alterar a programação até {date}.",
-    "unknown": "Não foi possível salvar. Revise os campos e recarregue a agenda antes de tentar novamente."
+    "unknown": "Não foi possível salvar. Revise os campos e recarregue a agenda antes de tentar novamente.",
+    "activityNotStartedYet": "Só é possível registrar a atividade depois do horário de início."
   },
   "common": {
     "initialStructure": "Estrutura inicial"

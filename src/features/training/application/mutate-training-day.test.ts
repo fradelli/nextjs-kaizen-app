@@ -23,7 +23,7 @@ function dependencies() {
   };
 }
 describe("training mutation date boundary", () => {
-  it.each(["2026-09-25", "2026-09-26"])(
+  it.each(["2026-08-27", "2026-09-19", "2026-09-25", "2026-09-26"])(
     "records retrospectively on %s using the fixed workspace",
     async (civilDate) => {
       const d = dependencies();
@@ -45,8 +45,8 @@ describe("training mutation date boundary", () => {
       );
     },
   );
-  it.each(["2026-09-24", "2026-09-27", "2026-09-30", "2026-10-01"])(
-    "allows agenda mutations but rejects execution outside execution dates: %s",
+  it.each(["2026-09-27", "2026-09-30", "2026-10-01"])(
+    "allows agenda mutations but rejects execution ahead of time: %s",
     async (civilDate) => {
       const d = dependencies();
       const expected = { status: "invalid", field: "civilDate" };
