@@ -36,7 +36,6 @@
     "dayTimeline": "Schedule timeline",
     "withoutTimeRange": "No time range ({count})",
     "outsidePlan": "Outside the plan",
-    "registerTraining": "Record workout",
     "training": "Training",
     "invalidDateDescription": "The specified date is invalid.",
     "loadFailed": "Unable to load training",
@@ -111,7 +110,6 @@
     "energized": "Energized",
     "comment": "Note",
     "correctFeedback": "Correct feedback",
-    "recordPerformedActivity": "Record completed activity",
     "pauseActivity": "Pause activity",
     "resumeActivity": "Resume activity",
     "executionDateUnavailable": "This date is outside the workout execution window.",
@@ -231,7 +229,10 @@
     "addSet": "Add set",
     "workSetType": "Work set",
     "warmupSetType": "Warm-up",
-    "daysView": "{count} days"
+    "daysView": "{count} days",
+    "completeNamedActivity": "Mark as done: {name}",
+    "completedNamedActivity": "Done: {name}",
+    "completionNotYetAvailable": "Available once the activity starts"
   },
   "feedback": {
     "rescheduleStarted": "Only activities that have not started, including warm-up, can be moved to another date.",
@@ -279,7 +280,7 @@
     "prescriptionViolation": "The record does not meet the current prescription rules.",
     "newDateOutOfRange": "The new date must be between yesterday and four days in the future.",
     "agendaDateOutOfRange": "Activities can only be organized from yesterday to four days in the future.",
-    "executionDateOutOfRange": "Sessions can only be recorded for today or yesterday.",
+    "executionDateOutOfRange": "Sessions cannot be recorded ahead of time.",
     "serverWorkspaceOnly": "The workspace is resolved exclusively by the server.",
     "reviewFields": "Review the fields and try again.",
     "originMissing": "The request origin could not be validated.",
@@ -289,7 +290,8 @@
     "activityNotFound": "The activity was not found.",
     "invalidDate": "The specified date is invalid.",
     "futureDateLimit": "The schedule can only be changed up to {date}.",
-    "unknown": "Unable to save. Check the fields and reload the schedule before trying again."
+    "unknown": "Unable to save. Check the fields and reload the schedule before trying again.",
+    "activityNotStartedYet": "The activity can only be recorded after its start time."
   },
   "common": {
     "initialStructure": "Initial structure"

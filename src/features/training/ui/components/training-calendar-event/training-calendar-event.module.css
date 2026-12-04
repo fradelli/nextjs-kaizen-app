@@ -117,3 +117,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.eventCheckbox {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  z-index: 1;
+  display: flex;
+}
+/* The default input border disappears on the card colors. */
+.eventCheckbox [data-slot="checkbox"]:not([data-checked]) {
+  border-color: var(--event-color);
+  background: var(--fd-color-background);
+}
+.eventCheckbox + .eventLink {
+  padding-left: 28px;
+}

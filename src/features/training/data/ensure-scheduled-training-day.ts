@@ -1,7 +1,7 @@
 import { roundUpToQuarterHour } from "../domain/training-schedule-time";
 import "server-only";
 import { createHash } from "node:crypto";
-import { isTrainingExecutionDateEditable } from "../domain/training-edit-window";
+import { firstProjectedTrainingDate } from "../domain/training-edit-window";
 
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { z } from "zod";
@@ -65,18 +65,13 @@ export async function ensureScheduledTrainingDay(
   now: Date = new Date(),
 ): Promise<void> {
   const dateResolution = resolveTrainingDayDate({ rawDate: input.civilDate, now });
-  if (
-    dateResolution.status !== "valid" ||
-    input.civilDate > dateResolution.maximumFutureDate ||
-    (input.civilDate < dateResolution.todayDate &&
-      !isTrainingExecutionDateEditable(input.civilDate, now))
-  )
+  if (dateResolution.status !== "valid" || input.civilDate > dateResolution.maximumFutureDate)
     return;
 
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       await client.$transaction(
-        (transaction) => ensureScheduledTrainingDayInTransaction(transaction, input),
+        (transaction) => ensureScheduledTrainingDayInTransaction(transaction, input, now),
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
       return;
@@ -93,19 +88,13 @@ export async function readScheduledTrainingDay(
   now: Date = new Date(),
   activePlan?: ActiveTrainingPlan | null,
 ) {
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
-  if (input.civilDate < today && !isTrainingExecutionDateEditable(input.civilDate, now)) return;
-  return loadScheduledTrainingDay(transaction, input, activePlan);
+  return loadScheduledTrainingDay(transaction, input, now, activePlan);
 }
 
 async function loadScheduledTrainingDay(
   transaction: Prisma.TransactionClient,
   input: FindTrainingDayInput,
+  now: Date,
   activePlan?: ActiveTrainingPlan | null,
 ) {
   const civilDate = toCivilDateDatabaseValue(input.civilDate);
@@ -120,6 +109,7 @@ async function loadScheduledTrainingDay(
       ? await loadActiveTrainingPlanForSchedule(transaction, input.environment)
       : activePlan;
   if (!plan) return;
+  if (input.civilDate < firstProjectedTrainingDate(plan.activatedAt, now)) return;
   if (!plan.weeklySchedule) return;
 
   const parsed = persistedScheduleSchema.safeParse(plan.weeklySchedule);
@@ -202,13 +192,14 @@ async function loadScheduledTrainingDay(
 export async function ensureScheduledTrainingDayInTransaction(
   transaction: Prisma.TransactionClient,
   input: FindTrainingDayInput,
+  now: Date = new Date(),
 ): Promise<void> {
   const existing = await transaction.trainingDayActivity.findFirst({
     where: { workspaceId: input.workspaceId, civilDate: toCivilDateDatabaseValue(input.civilDate) },
     select: { id: true },
   });
   if (existing) return;
-  const schedule = await loadScheduledTrainingDay(transaction, input);
+  const schedule = await loadScheduledTrainingDay(transaction, input, now);
   if (!schedule) return;
   await transaction.dailyTrainingAssignment.create({ data: schedule.assignment });
   for (const data of schedule.activities) {
@@ -245,7 +236,8 @@ export async function loadActiveTrainingPlanForSchedule(
     orderBy: { activatedAt: "desc" },
     include: { trainingPlan: { include: trainingPlanInclude } },
   });
-  return activation?.trainingPlan ?? null;
+  if (!activation?.trainingPlan) return null;
+  return { ...activation.trainingPlan, activatedAt: activation.activatedAt };
 }
 
 function buildPlannedActivity(

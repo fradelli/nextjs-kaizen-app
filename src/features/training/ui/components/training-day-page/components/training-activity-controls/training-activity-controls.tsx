@@ -12,6 +12,7 @@ import { supportsRetrospectiveTrainingRecord } from "@/features/training/domain/
 import { isTrainingExecutionDateEditable } from "@/features/training/domain/training-edit-window";
 import type { TrainingActivityExecutionDraft } from "@/features/training/ui/hooks/use-training-activity-draft/use-training-activity-draft.types";
 import { TrainingActivityCompletionDialog } from "../training-activity-completion-dialog/training-activity-completion-dialog";
+import { TrainingCompletionCheckbox } from "../../../training-completion-checkbox/training-completion-checkbox";
 import type { TrainingActivityControlsProps } from "./training-activity-controls.types";
 
 export function TrainingActivityControls({
@@ -32,6 +33,7 @@ export function TrainingActivityControls({
 
   const router = useRouter();
   const trigger = useRef<HTMLButtonElement>(null);
+  const checkbox = useRef<HTMLElement>(null);
   const [completion, setCompletion] = useState<{
     draft: TrainingActivityExecutionDraft | null;
     completionRequestedAt: string | null;
@@ -43,7 +45,7 @@ export function TrainingActivityControls({
   const status = draft?.status ?? activity.status;
   const editable = isTrainingExecutionDateEditable(civilDate);
   const showStart = showLabel && activity.type === "structured_training" && status === "scheduled";
-  if ((!editable && !showStart) || activity.status === "skipped") return null;
+  if (activity.status === "skipped" || (!editable && !showStart && !direct)) return null;
   function openCompletion() {
     if (completed || direct) setCompletion({ draft: null, completionRequestedAt: null });
     else {
@@ -53,26 +55,31 @@ export function TrainingActivityControls({
   }
   return (
     <>
-      {completed ? (
+      {direct ? (
+        <>
+          <TrainingCompletionCheckbox
+            ref={checkbox}
+            civilDate={civilDate}
+            activity={activity}
+            disabled={!ready}
+            onRequestCompletion={openCompletion}
+          />
+          {completed ? (
+            <Button
+              ref={trigger}
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={openCompletion}
+            >
+              {t("correctFeedback")}
+            </Button>
+          ) : null}
+        </>
+      ) : completed ? (
         <Button ref={trigger} type="button" variant="outline" size="sm" onClick={openCompletion}>
           {t("correctFeedback")}
         </Button>
-      ) : direct ? (
-        <ControlTooltip label={t("recordPerformedActivity")}>
-          <Button
-            ref={trigger}
-            type="button"
-            variant="ghost"
-            size={showLabel ? "default" : "icon"}
-            tone="start"
-            disabled={!ready}
-            aria-label={t("finishNamedActivity", { name: activity.name })}
-            onClick={openCompletion}
-          >
-            <CircleCheck size={20} aria-hidden="true" focusable="false" />
-            {showLabel ? t("registerTraining") : null}
-          </Button>
-        </ControlTooltip>
       ) : showStart && !editable ? (
         <Popover.Root>
           <Popover.Trigger asChild>
@@ -162,7 +169,7 @@ export function TrainingActivityControls({
           executionChanged={
             completion.draft !== null && JSON.stringify(draft) !== JSON.stringify(completion.draft)
           }
-          triggerRef={trigger}
+          triggerRef={direct && !completed ? checkbox : trigger}
           onClose={() => setCompletion(null)}
           onSaved={(cacheCleared) => {
             if (!completed) onFinalized?.();

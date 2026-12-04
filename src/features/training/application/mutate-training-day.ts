@@ -110,6 +110,6 @@ function executionDateLocked(): Promise<TrainingMutationResult> {
   return Promise.resolve({
     status: "invalid",
     field: "civilDate",
-    message: "Só é possível registrar uma execução de hoje ou ontem.",
+    message: "Não é possível registrar uma execução futura.",
   });
 }

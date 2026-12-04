@@ -261,9 +261,11 @@ describe("TrainingActivityCard", () => {
       currentIntervalStartedAt: null,
     });
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: /^Finalizar atividade:/ })).toBeEnabled(),
+      expect(screen.getByRole("checkbox", { name: /^Marcar como feito:/ })).not.toHaveAttribute(
+        "data-disabled",
+      ),
     );
-    fireEvent.click(screen.getByRole("button", { name: /^Finalizar atividade:/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /^Marcar como feito:/ }));
     await waitFor(() => expect(screen.getByLabelText("Intensidade")).toBeEnabled());
     fireEvent.change(screen.getByLabelText("Intensidade"), { target: { value: "low" } });
     fireEvent.change(screen.getByLabelText(/Disposi/), { target: { value: "normal" } });
@@ -300,9 +302,11 @@ describe("TrainingActivityCard", () => {
       expect(screen.queryByLabelText("Tempo ativo")).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: /^Jogo de futevôlei/ }));
       await waitFor(() =>
-        expect(screen.getByRole("button", { name: /^Finalizar atividade:/ })).toBeEnabled(),
+        expect(screen.getByRole("checkbox", { name: /^Marcar como feito:/ })).not.toHaveAttribute(
+          "data-disabled",
+        ),
       );
-      fireEvent.click(screen.getByRole("button", { name: /^Finalizar atividade:/ }));
+      fireEvent.click(screen.getByRole("checkbox", { name: /^Marcar como feito:/ }));
       const registration = screen.getByRole("dialog", { name: "Finalizar atividade" });
       expect(registration).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Fechar formulário" }));
@@ -312,7 +316,7 @@ describe("TrainingActivityCard", () => {
       expect(screen.getByText("Aquecimento de Jogo de futevôlei")).toBeInTheDocument();
       expect(screen.getByText(/Esta preparação é opcional/)).toBeInTheDocument();
       expect(screen.queryByLabelText("Tempo ativo")).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: /^Finalizar atividade:/ }));
+      fireEvent.click(screen.getByRole("checkbox", { name: /^Marcar como feito:/ }));
       await waitFor(() => expect(screen.getByLabelText("Intensidade")).toBeEnabled());
       fireEvent.change(screen.getByLabelText("Intensidade"), { target: { value: "high" } });
       fireEvent.change(screen.getByLabelText("Disposição durante a atividade"), {

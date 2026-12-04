@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-04 — Completion checkbox for external activities (KZ-E06-T27)
+
+### Added
+
+- Sport practices and specific workouts show a checkbox on the grid card, in the day list, and on the activity card. Checking it opens the completion dialog; saving marks the activity done, and closing without saving leaves it unchecked. A saved activity stays checked.
+- "Corrigir avaliação" opens from the grid editor for a completed sport practice or specific workout.
+
+### Changed
+
+- Execution and retrospective records accept today and any past date, for every activity type. Future dates stay blocked.
+- A sport practice or specific workout of today can be marked done only after its planned start; before that, the checkbox is disabled with a tooltip, and the server refuses the record.
+- Past dates show the active plan from the day it was activated, or from yesterday when the plan is newer.
+- `docs/product/telas/meu-dia.md` and `docs/plans/pwa/OFFLINE-MAP.md` describe the new window.
+
+### Fixed
+
+- A timed sport practice or specific workout without a warm-up can be recorded again; since the schedule grid replaced the daily page, no screen reached the record action.
+
+### Removed
+
+- The "Registrar treino" button.
+
 ## 2026-12-03 — Security headers and route states (KZ-E12-T02)
 
 ### Added

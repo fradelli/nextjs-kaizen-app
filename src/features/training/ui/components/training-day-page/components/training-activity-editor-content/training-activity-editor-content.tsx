@@ -14,6 +14,8 @@ import {
 import { TrainingActivityModal } from "../training-activity-modal/training-activity-modal";
 import { TrainingActivityForm } from "../training-activity-form/training-activity-form";
 import { TrainingActivityDeleteForm } from "../training-activity-delete-form/training-activity-delete-form";
+import { TrainingActivityCompletionDialog } from "../training-activity-completion-dialog/training-activity-completion-dialog";
+import { supportsRetrospectiveTrainingRecord } from "@/features/training/domain/training-retrospective-record.rules";
 import type { TrainingActivityEditorContentProps } from "./training-activity-editor-content.types";
 
 export function TrainingActivityEditorContent({
@@ -78,6 +80,12 @@ export function TrainingActivityEditorContent({
     setConfirmingDelete(next);
   }, []);
   const requireReload = useCallback(() => setNeedsReload(true), []);
+  const [correcting, setCorrecting] = useState(false);
+  const correctionTrigger = useRef<HTMLButtonElement>(null);
+  const correctable =
+    activity?.status === "completed" &&
+    supportsRetrospectiveTrainingRecord(activity.type) &&
+    !activity.startedAt;
   function requestClose() {
     if (!busy.current && !confirmation.current) onClose();
   }
@@ -147,6 +155,34 @@ export function TrainingActivityEditorContent({
           onNeedsReload: requireReload,
         }}
       />
+      {correctable ? (
+        <Button
+          ref={correctionTrigger}
+          type="button"
+          variant="outline"
+          disabled={lock || blocked}
+          onClick={() => setCorrecting(true)}
+        >
+          {t("correctFeedback")}
+        </Button>
+      ) : null}
+      {correcting && activity ? (
+        <TrainingActivityCompletionDialog
+          civilDate={civilDate}
+          activity={activity}
+          action={actions.controlActivity}
+          mode="update_feedback"
+          snapshot={null}
+          completionRequestedAt={null}
+          executionChanged={false}
+          triggerRef={correctionTrigger}
+          onClose={() => setCorrecting(false)}
+          onSaved={() => {
+            setCorrecting(false);
+            onCommitted(civilDate);
+          }}
+        />
+      ) : null}
       {activity?.structured ? (
         <Button variant="outline" asChild>
           <Link href={`/workout/activity/${encodeURIComponent(activity.id)}?date=${civilDate}`}>

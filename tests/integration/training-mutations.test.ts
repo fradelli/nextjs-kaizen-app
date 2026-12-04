@@ -4,6 +4,7 @@ vi.mock("server-only", () => ({}));
 
 import { PrismaTrainingRepository } from "@/features/training/data/prisma-training-repository";
 import { ensureScheduledTrainingDay } from "@/features/training/data/ensure-scheduled-training-day";
+import { controlTrainingActivity } from "@/features/training/application/mutate-training-day";
 import type { CivilDate } from "@/features/training/domain/training-day.types";
 import { createDatabaseFixture } from "./fixtures/database.fixture";
 import { withImportDatabase } from "./fixtures/import-database.fixture";
@@ -333,6 +334,69 @@ describe("training mutations with PostgreSQL", () => {
         ).resolves.toMatchObject({ startedAt: null, completedAt: null, comment: "Corrigido." });
       }),
   );
+
+  it("records an external activity from any past date and refuses one that has not started", () =>
+    withImportDatabase(async (client) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      // 12:00 in São Paulo.
+      vi.setSystemTime(new Date("2026-09-16T15:00:00Z"));
+      const fixture = await client.$transaction(createDatabaseFixture);
+      const repository = new PrismaTrainingRepository(client);
+      const dependencies = {
+        repository,
+        resolveWorkspace: () => ({ workspaceId: fixture.workspace.id }),
+        now: () => new Date(),
+      };
+      async function createPractice(civilDate: string, plannedStartMinute: number) {
+        return client.trainingDayActivity.create({
+          data: {
+            workspaceId: fixture.workspace.id,
+            civilDate: new Date(`${civilDate}T00:00:00Z`),
+            type: "sport_practice",
+            name: "Futevôlei",
+            plannedStartMinute,
+            plannedEndMinute: plannedStartMinute + 90,
+          },
+        });
+      }
+      function record(civilDate: string, activityId: string) {
+        return controlTrainingActivity(dependencies, {
+          civilDate,
+          activityId,
+          expectedRevision: 0,
+          action: "record_completed",
+          intensity: "moderate",
+          energy: "normal",
+          comment: null,
+        });
+      }
+
+      const lastWeek = await createPractice("2026-09-09", 720);
+      await expect(record("2026-09-09", lastWeek.id)).resolves.toEqual({
+        status: "saved",
+        revision: 1,
+      });
+      const tomorrow = await createPractice("2026-09-17", 720);
+      await expect(record("2026-09-17", tomorrow.id)).resolves.toMatchObject({
+        status: "invalid",
+        field: "civilDate",
+      });
+      const laterToday = await createPractice("2026-09-16", 18 * 60);
+      await expect(record("2026-09-16", laterToday.id)).resolves.toEqual({
+        status: "invalid",
+        message: "Só é possível registrar a atividade depois do horário de início.",
+      });
+      const earlierToday = await createPractice("2026-09-16", 12 * 60);
+      await expect(record("2026-09-16", earlierToday.id)).resolves.toMatchObject({
+        status: "saved",
+      });
+      await expect(
+        client.trainingDayActivity.findMany({
+          where: { id: { in: [tomorrow.id, laterToday.id] } },
+          select: { status: true },
+        }),
+      ).resolves.toEqual([{ status: "scheduled" }, { status: "scheduled" }]);
+    }));
 
   it("rejects retrospective recording for guided activities and persisted timers", () =>
     withImportDatabase(async (client) => {
