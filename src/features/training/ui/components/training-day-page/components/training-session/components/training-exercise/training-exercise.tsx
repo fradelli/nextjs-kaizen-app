@@ -17,7 +17,7 @@ import { Switch } from "@fradelli/ui/switch";
 
 import { trainingExerciseStyles } from "./training-exercise.styles";
 import type { TrainingExerciseProps } from "./training-exercise.types";
-import { formatTrainingDisplayText } from "./training-exercise.utils";
+import { formatTrainingDisplayText } from "@/features/training/ui/lib/training-display-text/training-display-text";
 import { TrainingWarmupToggle } from "../../../training-warmup-toggle/training-warmup-toggle";
 import { ExercisePriorityIndicator } from "./components/exercise-priority-indicator/exercise-priority-indicator";
 import { TrainingCompletedExerciseCorrection } from "./components/training-completed-exercise-correction/training-completed-exercise-correction";

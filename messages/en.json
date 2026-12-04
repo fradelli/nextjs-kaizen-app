@@ -5,6 +5,7 @@
     "navigation": "Main navigation",
     "training": "Schedule",
     "nutrition": "Nutrition",
+    "plans": "Plans",
     "installHint": {
       "title": "Get the app",
       "androidDescription": "Open Kaizen from your home screen, without the browser bar.",
@@ -241,6 +242,16 @@
     "completeNamedActivity": "Mark as done: {name}",
     "completedNamedActivity": "Done: {name}",
     "completionNotYetAvailable": "Available once the activity starts"
+  },
+  "plans": {
+    "title": "Plans",
+    "activePlan": "Active plan: {planId} · version {version}",
+    "exercises": "Exercises",
+    "intensityValue": "Intensity: {intensity}",
+    "block": "Block",
+    "notes": "Notes",
+    "emptyTitle": "No active plan",
+    "emptyDescription": "There is no active training plan yet. When a plan is imported and activated, its workouts and exercises will appear here."
   },
   "feedback": {
     "rescheduleStarted": "Only activities that have not started, including warm-up, can be moved to another date.",

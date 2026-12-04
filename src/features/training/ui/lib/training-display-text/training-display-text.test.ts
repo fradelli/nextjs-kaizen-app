@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { formatTrainingDisplayText } from "./training-exercise.utils";
+import { formatTrainingDisplayText } from "./training-display-text";
 
-describe("training exercise presentation", () => {
+describe("formatTrainingDisplayText", () => {
   it("turns technical separators into readable words", () => {
     expect(formatTrainingDisplayText("Knee-to-wall")).toBe("Knee to wall");
     expect(formatTrainingDisplayText("8_each_side")).toBe("8 each side");

@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-04 — Plans page for the active plan (KZ-E06-T28)
+
+### Added
+
+- The main navigation has a third item, "Planos", that opens `/plans` and is marked as current on that page and its subpaths. The mobile bottom bar shows the three items on one row.
+- `/plans` shows the active imported plan: its id and version, then each workout in plan order with its duration, intensity, notes, and a warm-up label for preparation sessions. Each workout lists its exercises in order with block, sets, prescribed dose, rest, and notes.
+- Without an active plan, `/plans` shows an empty state that explains there is no active plan.
+- The page is read-only: it has no button, form, or link that changes a plan. It is rendered per request, so the build does not read the database.
+- `docs/architecture/TARGET-ARCHITECTURE.md` lists the route, and `docs/plans/training/PLANOS-DE-TREINO.md` records the read page.
+
+### Changed
+
+- Each navigation item declares its own label key and icon, instead of a choice based on `/workout`.
+- The executor and the Plans page share the formatter that turns technical prescription text, such as `8_each_side`, into readable words.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-04 — Install hint on mobile (KZ-E13-T02)
 
 ### Added

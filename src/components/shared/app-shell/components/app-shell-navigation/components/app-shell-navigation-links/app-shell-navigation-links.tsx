@@ -1,6 +1,5 @@
 import { ControlTooltip } from "@/components/shared/control-tooltip/control-tooltip";
 import { useTranslations } from "next-intl";
-import { CalendarDays, Utensils } from "lucide-react";
 import { NavigationItem } from "@fradelli/ui/navigation-item";
 import Link from "next/link";
 import styles from "./app-shell-navigation-links.module.css";
@@ -10,20 +9,16 @@ export function AppShellNavigationLinks({ items }: AppShellNavigationLinksProps)
   return (
     <nav className={styles.navigation} aria-label={t("navigation")}>
       <ul className={styles.navigationList}>
-        {items.map((item) => (
-          <li key={item.href}>
+        {items.map(({ href, labelKey, icon: Icon, destination, isActive }) => (
+          <li key={href}>
             <NavigationItem asChild size="icon">
-              <ControlTooltip label={t(item.href === "/workout" ? "training" : "nutrition")}>
+              <ControlTooltip label={t(labelKey)}>
                 <Link
-                  href={item.destination}
-                  aria-label={t(item.href === "/workout" ? "training" : "nutrition")}
-                  aria-current={item.isActive ? "page" : undefined}
+                  href={destination}
+                  aria-label={t(labelKey)}
+                  aria-current={isActive ? "page" : undefined}
                 >
-                  {item.href === "/workout" ? (
-                    <CalendarDays size={14} aria-hidden="true" focusable="false" />
-                  ) : (
-                    <Utensils size={14} aria-hidden="true" focusable="false" />
-                  )}
+                  <Icon size={14} aria-hidden="true" focusable="false" />
                 </Link>
               </ControlTooltip>
             </NavigationItem>

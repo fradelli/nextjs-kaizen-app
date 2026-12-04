@@ -39,6 +39,10 @@ describe("AppShellNavigation", () => {
       "href",
       "/nutrition?date=2026-09-28",
     );
+    expect(screen.getByRole("link", { name: "Planos" })).toHaveAttribute(
+      "href",
+      "/plans?date=2026-09-28",
+    );
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
   });
   it("renderiza somente os destinos primários e marca a rota atual", () => {
@@ -47,7 +51,11 @@ describe("AppShellNavigation", () => {
     const navigation = screen.getByRole("navigation", { name: "Navegação principal" });
     const links = within(navigation).getAllByRole("link");
 
-    expect(links).toHaveLength(2);
+    expect(links.map((link) => link.getAttribute("aria-label"))).toEqual([
+      "Alimentação",
+      "Agenda",
+      "Planos",
+    ]);
     expect(within(navigation).getByRole("link", { name: "Alimentação" })).toHaveAttribute(
       "href",
       "/nutrition",
@@ -60,6 +68,13 @@ describe("AppShellNavigation", () => {
       "href",
       "/workout",
     );
+    expect(within(navigation).getByRole("link", { name: "Planos" })).toHaveAttribute(
+      "href",
+      "/plans",
+    );
+    expect(within(navigation).getByRole("link", { name: "Planos" })).not.toHaveAttribute(
+      "aria-current",
+    );
   });
 
   it("marca a área atual inclusive em uma subrota", () => {
@@ -68,6 +83,16 @@ describe("AppShellNavigation", () => {
     render(<AppShellNavigation />);
 
     expect(screen.getByRole("link", { name: "Agenda" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Alimentação" })).not.toHaveAttribute("aria-current");
+  });
+
+  it.each(["/plans", "/plans/training_2026_09_v1"])("marca Planos como atual em %s", (pathname) => {
+    vi.mocked(usePathname).mockReturnValue(pathname);
+
+    render(<AppShellNavigation />);
+
+    expect(screen.getByRole("link", { name: "Planos" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Agenda" })).not.toHaveAttribute("aria-current");
     expect(screen.getByRole("link", { name: "Alimentação" })).not.toHaveAttribute("aria-current");
   });
 });
