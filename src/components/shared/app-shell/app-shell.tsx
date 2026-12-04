@@ -3,6 +3,7 @@ import Link from "next/link";
 import styles from "./app-shell.module.css";
 import type { AppShellProps } from "./app-shell.types";
 import { AppShellNavigation } from "./components/app-shell-navigation/app-shell-navigation";
+import { InstallHint } from "./components/install-hint/install-hint";
 import { KaizenLogo } from "./components/kaizen-logo/kaizen-logo";
 import { ActiveTrainingBar } from "@/features/training/ui/components/active-training-bar/active-training-bar";
 
@@ -36,6 +37,7 @@ export function AppShell({ children }: AppShellProps) {
         {children}
       </main>
       <ActiveTrainingBar />
+      <InstallHint />
     </div>
   );
 }

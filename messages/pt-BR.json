@@ -4,7 +4,15 @@
     "home": "Kaizen — início",
     "navigation": "Navegação principal",
     "training": "Agenda",
-    "nutrition": "Alimentação"
+    "nutrition": "Alimentação",
+    "installHint": {
+      "title": "Baixar o app",
+      "androidDescription": "Abra o Kaizen pela tela de início, sem a barra do navegador.",
+      "install": "Instalar",
+      "iosShare": "Toque em Compartilhar",
+      "iosAdd": "Escolha “Adicionar à Tela de Início”",
+      "close": "Fechar"
+    }
   },
   "metadata": {
     "description": "Dieta e treino pessoal."
