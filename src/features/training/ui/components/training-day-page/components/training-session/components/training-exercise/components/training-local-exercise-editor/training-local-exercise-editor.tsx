@@ -258,7 +258,7 @@ export function TrainingLocalExerciseEditor({
         {t("addSet")}
       </Button>
       <Dialog open={adding} onOpenChange={setAdding}>
-        <DialogContent>
+        <DialogContent closeLabel={t("closeForm")}>
           <DialogTitle>{t("addSet")}</DialogTitle>
           <div className="flex gap-2">
             <Button

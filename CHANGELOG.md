@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-10 — `@fradelli/ui` 0.9.0 from public npm (KZ-E10-T10)
+
+### Added
+
+- The workout duration dialog and the add set dialog name their close button in the interface language ("Fechar duração do treino" and "Fechar formulário"), as `@fradelli/ui` 0.8.0 requires.
+
+### Changed
+
+- `@fradelli/ui` is pinned to `0.9.0` from public npm instead of the local tarball whose `dist/` matched `0.7.0`. Installing it needs no registry token.
+- CI installs dependencies without the GitHub Packages registry, `packages: read`, or `NODE_AUTH_TOKEN`.
+- The Kaizen logo reads the package color tokens without hex fallbacks. The static motion reset, the 10px calendar labels, and the dedicated workout card background stay, each with a comment that names the package contract they lack.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- `vendor/fradelli-ui-mira-table-progress.tgz` and the `@fradelli` scope mapping in `.npmrc`.
+
 ## 2026-12-10 — Manual input templates removed (KZ-E00-T26)
 
 ### Added

@@ -4,9 +4,9 @@
 - **Área:** Design system.
 - **Tarefas relacionadas:** [E10-T09](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E10-portfolio-visual-alignment/T09-complete-mira-adoption.md).
 
-The package in use is recorded in the manifest and the lockfile as
-`vendor/fradelli-ui-mira-table-progress.tgz`. Os nomes de outras prévias
-abaixo identificam etapas históricas da migração.
+The package in use is `@fradelli/ui` `0.9.0` from public npm, pinned in the
+manifest and the lockfile. Os nomes de outras prévias abaixo identificam etapas
+históricas da migração.
 
 
 > Plano de adoção, não segunda fonte de regras visuais. O [guia](guia-de-estilo.md) define a direção local. Inventários de exports e “uso atual” são checkpoints: reconfirme-os na versão instalada. Propostas de base ou expansão não viram decisões globais aprovadas por este inventário.

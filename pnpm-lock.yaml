@@ -25,8 +25,8 @@ importers:
         specifier: 0.5.3
         version: 0.5.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fradelli/ui':
-        specifier: file:vendor/fradelli-ui-mira-table-progress.tgz
-        version: file:vendor/fradelli-ui-mira-table-progress.tgz(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        specifier: 0.9.0
+        version: 0.9.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@prisma/adapter-pg':
         specifier: 7.10.1
         version: 7.10.1
@@ -582,17 +582,13 @@ packages:
   '@formatjs/intl-localematcher@0.8.14':
     resolution: {integrity: sha512-8O7V38QmbB11+ryJ3KM/znrzXtiqgpXzqNoqDsndHZZ5/zDKTTL+cf5F0mzXkQEwhx8IlWnqYvEovf2S5EwLTw==}
 
-  '@fradelli/ui@file:vendor/fradelli-ui-mira-table-progress.tgz':
-    resolution: {integrity: sha512-9jGT7FP8KSfUdA2M1SzpoUZBa5ezCDlvA+FRymKxJk5Lw1C08byyfrO5WBYX+VZ78QvzEcvNDLz6h8KssAHJgQ==, tarball: file:vendor/fradelli-ui-mira-table-progress.tgz}
-    version: 0.6.0
+  '@fradelli/ui@0.9.0':
+    resolution: {integrity: sha512-pRH4MzAZROezlPAVjlOdeJNTcuJxCWq1v8RywKEE270looNLvCl6C92mAJRYQYCWmTagBb/44I6kOp84EOx1qQ==}
     engines: {node: '>=24.20.0 <25'}
     peerDependencies:
       react: '>=19.2.7 <20'
       react-dom: '>=19.2.7 <20'
       tailwindcss: '>=4.3.0 <5'
-    peerDependenciesMeta:
-      tailwindcss:
-        optional: true
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -4222,7 +4218,7 @@ snapshots:
     dependencies:
       '@formatjs/fast-memoize': 3.1.7
 
-  '@fradelli/ui@file:vendor/fradelli-ui-mira-table-progress.tgz(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@fradelli/ui@0.9.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       '@base-ui/react': 1.9.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@phosphor-icons/react': 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -4232,7 +4228,6 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       tailwind-merge: 3.6.0
-    optionalDependencies:
       tailwindcss: 4.3.5
     transitivePeerDependencies:
       - '@date-fns/tz'

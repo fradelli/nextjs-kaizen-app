@@ -44,7 +44,7 @@ export function FoundationsControlsExample() {
         </DropdownMenu>
         <Dialog>
           <DialogTrigger render={<Button tone="general" />}>Abrir diálogo</DialogTrigger>
-          <DialogContent>
+          <DialogContent closeLabel="Fechar diálogo">
             <DialogHeader>
               <DialogTitle>Diálogo compartilhado</DialogTitle>
             </DialogHeader>
