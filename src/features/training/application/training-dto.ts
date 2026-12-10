@@ -203,3 +203,25 @@ export type TrainingDayPageQueryResult =
       status: "invalid_data";
       reason: "definition_invalid" | "reference_invalid";
     }>;
+
+export type TrainingPlanListItemDto = Readonly<{
+  id: string;
+  planId: string;
+  version: string;
+  workoutCount: number;
+  active: boolean;
+}>;
+
+export type TrainingPlanDetailDto = Readonly<{
+  id: string;
+  planId: string;
+  version: string;
+  active: boolean;
+  /** Main workouts first, then warm-ups, each group by session ID. */
+  sessions: readonly PublicTrainingSessionDto[];
+}>;
+
+/** Today's unfinished occurrence of a plan workout, keyed by session ID. */
+export type ScheduledTrainingStartsDto = Readonly<
+  Record<string, Readonly<{ activityId: string; civilDate: CivilDate }>>
+>;

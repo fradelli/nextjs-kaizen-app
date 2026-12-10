@@ -16,18 +16,22 @@ import { hasTrainingActivityStarted } from "../domain/training-edit-window";
 
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import {
+  parseCivilDate,
   parseDirectionValues,
   parseNormalizedTrainingDose,
   readNullableStringProperty,
   readStringArrayProperty,
   toCivilDateDatabaseValue,
+  toCivilDateString,
 } from "../domain/training-day.rules";
+import { formatPlannedClock, planTrainingStartToday } from "../domain/training-schedule-time";
 import type {
   CivilDate,
   TrainingActivitySnapshot,
   TrainingDaySnapshot,
   TrainingEnvironment,
   TrainingPlanSnapshot,
+  TrainingPlanSummarySnapshot,
   TrainingSessionSnapshot,
   NormalizedTrainingDose,
 } from "../domain/training-day.types";
@@ -38,10 +42,17 @@ import type {
   TrainingActivityExecutionInput,
   DeleteTrainingActivityCommand,
   SaveTrainingActivityExerciseCommand,
+  StartTrainingWorkoutCommand,
+  StartTrainingWorkoutResult,
   UpdateTrainingActivityCommand,
 } from "../application/training-mutation.types";
 import { TrainingProjectionError } from "../domain/training-projection.error";
-import type { FindTrainingDayInput, TrainingRepository } from "../application/training-repository";
+import type {
+  FindTrainingDayInput,
+  TrainingPlanCatalogRepository,
+  TrainingRepository,
+  TrainingWorkoutStartRepository,
+} from "../application/training-repository";
 import { mapPrismaTrainingAssignment, mapPrismaTrainingPlan } from "./prisma-training.mapper";
 import { trainingAssignmentInclude, trainingPlanInclude } from "./prisma-training-repository.types";
 import { ensureScheduledTrainingDay } from "./ensure-scheduled-training-day";
@@ -62,7 +73,9 @@ type TrainingDayActivityRow = Prisma.TrainingDayActivityGetPayload<{
   };
 }>;
 
-export class PrismaTrainingRepository implements TrainingRepository {
+export class PrismaTrainingRepository
+  implements TrainingRepository, TrainingPlanCatalogRepository, TrainingWorkoutStartRepository
+{
   constructor(
     private readonly client: PrismaClient,
     private readonly environment: TrainingEnvironment = "local",
@@ -261,39 +274,74 @@ export class PrismaTrainingRepository implements TrainingRepository {
       return runTrainingMutationTransaction(this.client, async (transaction) => {
         const definition = await resolveActivityDefinition(transaction, input);
         if ("status" in definition) return definition;
-        const activity = await transaction.trainingDayActivity.create({
-          data: {
-            workspaceId: input.workspaceId,
-            civilDate: toCivilDateDatabaseValue(input.civilDate),
-            source: "manual",
-            ...activityData,
-            ...definition,
-          },
-        });
-        if (
-          input.type !== "mobility" &&
-          input.type !== "structured_training" &&
-          !definition.preparationSessionDefinitionId &&
-          input.preparationSessionId === undefined
-        ) {
-          const preparationEnd = activityData.plannedStartMinute;
-          await transaction.trainingDayActivity.create({
-            data: {
-              workspaceId: input.workspaceId,
-              civilDate: toCivilDateDatabaseValue(input.civilDate),
-              type: "mobility",
-              role: "preparation",
-              parentActivityId: activity.id,
-              name: input.sport ? `Aquecimento de ${input.sport}` : "Mobilidade pré-treino",
-              sport: input.sport,
-              plannedStartMinute: Math.max(0, preparationEnd - 10),
-              plannedEndMinute: preparationEnd,
-            },
-          });
-        }
+        const activity = await createManualTrainingActivity(
+          transaction,
+          input,
+          activityData,
+          definition,
+        );
         return saved(activity.revision);
       });
     });
+  }
+
+  async listTrainingPlans(
+    environment: TrainingEnvironment,
+  ): Promise<readonly TrainingPlanSummarySnapshot[]> {
+    const activePlan = await findActiveTrainingPlanRow(this.client, environment);
+    const plans = await this.client.trainingPlanVersion.findMany({
+      orderBy: [{ planId: "asc" }, { version: "asc" }],
+      select: {
+        id: true,
+        planId: true,
+        version: true,
+        _count: {
+          select: { trainingSessionDefinition_plan: { where: { assignmentRole: "main" } } },
+        },
+      },
+    });
+    return Object.freeze(
+      plans.map((plan) =>
+        Object.freeze({
+          databaseId: plan.id,
+          planId: plan.planId,
+          version: plan.version,
+          workoutCount: plan._count.trainingSessionDefinition_plan,
+          active: plan.id === activePlan?.id,
+        }),
+      ),
+    );
+  }
+
+  async findTrainingPlanVersion(
+    planVersionId: string,
+    environment: TrainingEnvironment,
+  ): Promise<Readonly<{ plan: TrainingPlanSnapshot; active: boolean }> | null> {
+    const plan = await this.client.trainingPlanVersion.findUnique({
+      where: { id: planVersionId },
+      include: trainingPlanInclude,
+    });
+    if (!plan) return null;
+    const activePlan = await findActiveTrainingPlanRow(this.client, environment);
+    return Object.freeze({ plan: mapPrismaTrainingPlan(plan), active: plan.id === activePlan?.id });
+  }
+
+  async startTrainingWorkout(
+    input: StartTrainingWorkoutCommand,
+  ): Promise<StartTrainingWorkoutResult> {
+    // The request ID becomes the activity ID, so a replay finds the first attempt instead of adding.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.client.$transaction(
+          (transaction) => startTrainingWorkoutInTransaction(transaction, input),
+          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
+      } catch (error) {
+        const code = readErrorCode(error);
+        if (code !== "P2002" && code !== "P2034") throw error;
+        if (attempt >= 2) return conflict();
+      }
+    }
   }
 
   async updateTrainingActivity(
@@ -618,6 +666,156 @@ async function findActiveTrainingPlanRow(
     include: { trainingPlan: { include: trainingPlanInclude } },
   });
   return activation?.trainingPlan ?? null;
+}
+
+/**
+ * Warm-up of a structured workout: the first compatible warm-up when no choice is sent (or the
+ * editor keeps the current one), none for `null`, or the chosen warm-up of the active plan.
+ */
+function resolveStructuredPreparation(
+  plan: NonNullable<Awaited<ReturnType<typeof findActiveTrainingPlanRow>>>,
+  session: NonNullable<
+    Awaited<ReturnType<typeof findActiveTrainingPlanRow>>
+  >["trainingSessionDefinition_plan"][number],
+  choice: string | null | undefined,
+) {
+  if (choice === null) return null;
+  const preparations = plan.trainingSessionDefinition_plan.filter(
+    (candidate) => candidate.assignmentRole === "preparation",
+  );
+  if (choice === undefined || choice === "keep") {
+    const compatibleIds = readStringIds(session.compatiblePreparationSessionIds);
+    return preparations.find((candidate) => compatibleIds.includes(candidate.sessionId)) ?? null;
+  }
+  return preparations.find((candidate) => candidate.sessionId === choice) ?? "invalid";
+}
+
+async function createManualTrainingActivity(
+  transaction: Prisma.TransactionClient,
+  input: AddTrainingActivityCommand,
+  activityData: Exclude<ReturnType<typeof validateActivitySchedule>, ReturnType<typeof invalid>>,
+  definition: Exclude<
+    Awaited<ReturnType<typeof resolveActivityDefinition>>,
+    ReturnType<typeof invalid>
+  >,
+  activityId?: string,
+) {
+  const activity = await transaction.trainingDayActivity.create({
+    data: {
+      ...(activityId ? { id: activityId } : {}),
+      workspaceId: input.workspaceId,
+      civilDate: toCivilDateDatabaseValue(input.civilDate),
+      source: "manual",
+      ...activityData,
+      ...definition,
+    },
+  });
+  if (
+    input.type !== "mobility" &&
+    input.type !== "structured_training" &&
+    !definition.preparationSessionDefinitionId &&
+    input.preparationSessionId === undefined
+  ) {
+    const preparationEnd = activityData.plannedStartMinute;
+    await transaction.trainingDayActivity.create({
+      data: {
+        workspaceId: input.workspaceId,
+        civilDate: toCivilDateDatabaseValue(input.civilDate),
+        type: "mobility",
+        role: "preparation",
+        parentActivityId: activity.id,
+        name: input.sport ? `Aquecimento de ${input.sport}` : "Mobilidade pré-treino",
+        sport: input.sport,
+        plannedStartMinute: Math.max(0, preparationEnd - 10),
+        plannedEndMinute: preparationEnd,
+      },
+    });
+  }
+  return activity;
+}
+
+/**
+ * Start a plan workout today: replay the same request, open the workout already scheduled today
+ * and not finished, or add it at the nearest quarter hour through the add-activity path.
+ */
+async function startTrainingWorkoutInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: StartTrainingWorkoutCommand,
+): Promise<StartTrainingWorkoutResult> {
+  const civilDate = toCivilDateDatabaseValue(input.civilDate);
+  const replay = await transaction.trainingDayActivity.findFirst({
+    where: { id: input.requestId, workspaceId: input.workspaceId },
+    select: { civilDate: true, deletedAt: true },
+  });
+  if (replay) {
+    return replay.deletedAt
+      ? notFound("Este treino foi removido da agenda.")
+      : started(input.requestId, toCivilDateString(replay.civilDate), false);
+  }
+  const plan = await findActiveTrainingPlanRow(transaction, input.environment);
+  const session = plan?.trainingSessionDefinition_plan.find(
+    (candidate) => candidate.sessionId === input.sessionId && candidate.assignmentRole === "main",
+  );
+  if (!plan || !session) {
+    return invalid("O treino selecionado não pertence ao plano ativo.", "sessionId");
+  }
+  const scheduled = await transaction.trainingDayActivity.findFirst({
+    where: {
+      workspaceId: input.workspaceId,
+      civilDate,
+      role: "primary",
+      type: "structured_training",
+      deletedAt: null,
+      status: { notIn: ["completed", "skipped"] },
+      session: { sessionId: input.sessionId },
+    },
+    orderBy: [{ plannedStartMinute: "asc" }, { createdAt: "asc" }],
+    select: { id: true },
+  });
+  if (scheduled) return started(scheduled.id, input.civilDate, false);
+  const schedule = await readScheduledTrainingDay(transaction, input);
+  const projected = schedule?.activities.find(
+    (activity) =>
+      activity.type === "structured_training" &&
+      schedule.plan.trainingSessionDefinition_plan.find(
+        (candidate) => candidate.id === activity.sessionDefinitionId,
+      )?.sessionId === input.sessionId,
+  );
+  if (projected?.id) return started(projected.id, input.civilDate, false);
+
+  const interval = planTrainingStartToday(input.currentMinute, session.targetDurationMinutes);
+  const command: AddTrainingActivityCommand = {
+    workspaceId: input.workspaceId,
+    environment: input.environment,
+    civilDate: input.civilDate,
+    type: "structured_training",
+    name: session.name,
+    sport: null,
+    sessionId: input.sessionId,
+    preparationSessionId: input.preparationSessionId,
+    plannedStartTime: formatPlannedClock(interval.plannedStartMinute),
+    plannedEndTime: formatPlannedClock(interval.plannedEndMinute),
+  };
+  const activityData = validateActivitySchedule(command);
+  if ("status" in activityData) return activityData;
+  const definition = await resolveActivityDefinition(transaction, command);
+  if ("status" in definition) return definition;
+  await createManualTrainingActivity(
+    transaction,
+    command,
+    activityData,
+    definition,
+    input.requestId,
+  );
+  return started(input.requestId, input.civilDate, true);
+}
+
+function started(
+  activityId: string,
+  civilDate: string,
+  created: boolean,
+): StartTrainingWorkoutResult {
+  return { status: "started", activityId, civilDate: parseCivilDate(civilDate), created };
 }
 
 async function recordCompletedExternalActivity(
@@ -1321,7 +1519,7 @@ function validateActivitySchedule(
       plannedStartMinute: number;
       plannedEndMinute: number;
     }>
-  | TrainingMutationResult {
+  | ReturnType<typeof invalid> {
   const name = input.name.trim();
   const sport = normalizeComment(input.sport);
   if (!name || name.length > 120) {
@@ -1358,7 +1556,7 @@ async function resolveActivityDefinition(
       sessionDefinitionId: string | null;
       preparationSessionDefinitionId: string | null;
     }>
-  | TrainingMutationResult
+  | ReturnType<typeof invalid>
 > {
   if (input.type !== "structured_training") {
     const sportName = input.sport;
@@ -1440,12 +1638,10 @@ async function resolveActivityDefinition(
   if (!plan || !session) {
     return invalid("O treino selecionado não pertence ao plano ativo.", "sessionId");
   }
-  const compatiblePreparationIds = readStringIds(session.compatiblePreparationSessionIds);
-  const preparation = plan.trainingSessionDefinition_plan.find(
-    (candidate) =>
-      candidate.assignmentRole === "preparation" &&
-      compatiblePreparationIds.includes(candidate.sessionId),
-  );
+  const preparation = resolveStructuredPreparation(plan, session, input.preparationSessionId);
+  if (preparation === "invalid") {
+    return invalid("Selecione um aquecimento válido do plano ativo.", "preparationSessionId");
+  }
   return {
     name: session.name,
     trainingPlanVersionId: plan.id,
@@ -1548,18 +1744,21 @@ function hasSetExecutionMeasurement(set: {
 function saved(revision: number): TrainingMutationResult {
   return { status: "saved", revision };
 }
-function conflict(): TrainingMutationResult {
+function conflict(): Extract<TrainingMutationResult, { status: "conflict" }> {
   return {
     status: "conflict",
     message: "Este registro foi alterado em outra aba. Recarregue antes de tentar novamente.",
   };
 }
-function invalid(message: string, field?: string): TrainingMutationResult {
+function invalid(
+  message: string,
+  field?: string,
+): Extract<TrainingMutationResult, { status: "invalid" }> {
   return { status: "invalid", message, ...(field ? { field } : {}) };
 }
 function notFound(
   message = "A programação desta data não foi encontrada.",
-): TrainingMutationResult {
+): Extract<TrainingMutationResult, { status: "not_found" }> {
   return { status: "not_found", message };
 }
 

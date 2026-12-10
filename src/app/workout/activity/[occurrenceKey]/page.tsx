@@ -17,9 +17,9 @@ export default async function TrainingDetailPage({
   searchParams,
 }: {
   params: Promise<{ occurrenceKey: string }>;
-  searchParams: Promise<{ date?: string | string[] }>;
+  searchParams: Promise<{ date?: string | string[]; start?: string | string[] }>;
 }) {
-  const [{ occurrenceKey }, { date }] = await Promise.all([params, searchParams]);
+  const [{ occurrenceKey }, { date, start }] = await Promise.all([params, searchParams]);
   const resolution = resolveTrainingDayDate({ rawDate: date });
   if (resolution.status !== "valid") notFound();
   const result = await queryFixedWorkspaceTrainingDayPage(resolution.civilDate);
@@ -33,6 +33,7 @@ export default async function TrainingDetailPage({
         <section className="mx-auto max-w-3xl space-y-6 p-4">
           <TrainingInlineActivityCard
             dedicated
+            autoStart={start === "1"}
             activity={activity}
             civilDate={resolution.civilDate}
             availablePlan={"availablePlan" in result.day ? result.day.availablePlan : null}

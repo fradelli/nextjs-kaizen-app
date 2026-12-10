@@ -4,12 +4,18 @@ import { getDatabaseClient } from "@/lib/db/client";
 import { getServerEnvironment } from "@/lib/env/server";
 import { resolveFixedWorkspace } from "@/lib/security/workspace";
 import { getPublicTrainingPlan } from "../application/get-public-training-plan";
+import { getTrainingPlan } from "../application/get-training-plan";
+import { listTrainingPlans } from "../application/list-training-plans";
+import { getTodayScheduledTrainingStarts } from "../application/resolve-scheduled-training-starts";
 import { getTrainingDay } from "../application/get-training-day";
 import { getTrainingWeek } from "../application/get-training-week";
 import type {
   PublicTrainingPlanDto,
+  ScheduledTrainingStartsDto,
   TrainingDayDto,
   TrainingDayPageQueryResult,
+  TrainingPlanDetailDto,
+  TrainingPlanListItemDto,
 } from "../application/training-dto";
 import { TrainingProjectionError } from "../domain/training-projection.error";
 import { PrismaTrainingRepository } from "./prisma-training-repository";
@@ -21,6 +27,48 @@ export async function queryPublicTrainingPlan(): Promise<PublicTrainingPlanDto> 
     repository: new PrismaTrainingRepository(getDatabaseClient()),
     environment: environment.APP_ENV,
   });
+}
+
+export async function queryTrainingPlanList(): Promise<readonly TrainingPlanListItemDto[]> {
+  const environment = getServerEnvironment();
+
+  return listTrainingPlans({
+    repository: new PrismaTrainingRepository(getDatabaseClient()),
+    environment: environment.APP_ENV,
+  });
+}
+
+export async function queryTrainingPlan(
+  planVersionId: string,
+): Promise<TrainingPlanDetailDto | null> {
+  const environment = getServerEnvironment();
+
+  return getTrainingPlan(
+    {
+      repository: new PrismaTrainingRepository(getDatabaseClient()),
+      environment: environment.APP_ENV,
+    },
+    { planVersionId },
+  );
+}
+
+/**
+ * Today's scheduled plan workouts. A schedule that cannot be projected offers none, and starting
+ * then adds the workout instead of opening it.
+ */
+export async function queryTodayScheduledTrainingStarts(): Promise<ScheduledTrainingStartsDto> {
+  const environment = getServerEnvironment();
+
+  try {
+    return await getTodayScheduledTrainingStarts({
+      repository: new PrismaTrainingRepository(getDatabaseClient(), environment.APP_ENV),
+      environment: environment.APP_ENV,
+      resolveWorkspace: resolveFixedWorkspace,
+    });
+  } catch (error) {
+    if (error instanceof TrainingProjectionError) return {};
+    throw error;
+  }
 }
 
 export async function queryFixedWorkspaceTrainingDay(civilDate: string): Promise<TrainingDayDto> {

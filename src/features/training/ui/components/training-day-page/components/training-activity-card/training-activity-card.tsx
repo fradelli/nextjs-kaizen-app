@@ -14,7 +14,7 @@ import { Button } from "@fradelli/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@fradelli/ui/card";
 import { Collapsible, CollapsibleContent } from "@fradelli/ui/collapsible";
 import type { TrainingDaySessionDto } from "@/features/training/application/training-dto";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useEffectEvent, useRef, useState } from "react";
 import { TrainingWorkoutOverlayContext } from "../../../training-workout-overlay/training-workout-overlay.context";
 import {
   isTrainingAgendaDateEditable,
@@ -68,7 +68,8 @@ export function TrainingInlineActivityCard({
   activity,
   actions,
   availablePlan = null,
-}: TrainingActivityCardProps & { dedicated?: boolean }) {
+  autoStart = false,
+}: TrainingActivityCardProps & { dedicated?: boolean; autoStart?: boolean }) {
   const t = useTranslations("training");
   const closeOverlay = useContext(TrainingWorkoutOverlayContext);
 
@@ -112,6 +113,23 @@ export function TrainingInlineActivityCard({
     setPhase(preparationOnly || (hasPreparation && !dedicated) ? "preparation" : "main");
     setExpandedOverride(null);
   }
+
+  // A start from the Plans page arrives with `start=1`: start once, then drop the parameter so a
+  // reload or a later visit does not start the workout again.
+  const autoStartHandled = useRef(false);
+  const startFromPlans = useEffectEvent(() => {
+    if (autoStartHandled.current) return;
+    autoStartHandled.current = true;
+    startActivity();
+    const url = new URL(window.location.href);
+    url.searchParams.delete("start");
+    window.history.replaceState(window.history.state, "", url);
+  });
+  useEffect(() => {
+    if (!autoStart || !execution.ready) return;
+    const timeout = window.setTimeout(startFromPlans, 0);
+    return () => window.clearTimeout(timeout);
+  }, [autoStart, execution.ready]);
 
   function renderSession(session: TrainingDaySessionDto) {
     return (

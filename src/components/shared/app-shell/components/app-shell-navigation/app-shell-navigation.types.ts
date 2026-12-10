@@ -1,6 +1,9 @@
+import type { LucideIcon } from "lucide-react";
+
 export type AppShellNavigationItem = Readonly<{
   href: `/${string}`;
-  label: string;
+  labelKey: "nutrition" | "training" | "plans";
+  icon: LucideIcon;
 }>;
 
 export type AppShellNavigationViewItem = AppShellNavigationItem &

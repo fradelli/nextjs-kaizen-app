@@ -3,6 +3,7 @@ import type {
   TrainingDaySnapshot,
   TrainingEnvironment,
   TrainingPlanSnapshot,
+  TrainingPlanSummarySnapshot,
 } from "../domain/training-day.types";
 import type {
   TrainingMutationResult,
@@ -10,6 +11,8 @@ import type {
   ControlTrainingActivityCommand,
   DeleteTrainingActivityCommand,
   SaveTrainingActivityExerciseCommand,
+  StartTrainingWorkoutCommand,
+  StartTrainingWorkoutResult,
   UpdateTrainingActivityCommand,
 } from "./training-mutation.types";
 
@@ -33,4 +36,18 @@ export interface TrainingMutationRepository {
   saveTrainingActivityExercise(
     input: SaveTrainingActivityExerciseCommand,
   ): Promise<TrainingMutationResult>;
+}
+
+export interface TrainingPlanCatalogRepository {
+  listTrainingPlans(
+    environment: TrainingEnvironment,
+  ): Promise<readonly TrainingPlanSummarySnapshot[]>;
+  findTrainingPlanVersion(
+    planVersionId: string,
+    environment: TrainingEnvironment,
+  ): Promise<Readonly<{ plan: TrainingPlanSnapshot; active: boolean }> | null>;
+}
+
+export interface TrainingWorkoutStartRepository {
+  startTrainingWorkout(input: StartTrainingWorkoutCommand): Promise<StartTrainingWorkoutResult>;
 }

@@ -58,6 +58,42 @@ describe("TrainingActivityCard", () => {
     expect(action).not.toHaveBeenCalled();
   });
 
+  it("starts once when it arrives from the Plans page and drops the start parameter", async () => {
+    const activity = createStructuredActivity();
+    window.history.replaceState(
+      null,
+      "",
+      `/workout/activity/${activity.id}?date=2026-09-17&start=1`,
+    );
+    const view = render(
+      <TrainingInlineActivityCard
+        dedicated
+        autoStart
+        civilDate="2026-09-17"
+        activity={activity}
+        actions={actions}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(localStorage.getItem(trainingActivityDraftKey("2026-09-17", activity.id))).toContain(
+        '"status":"in_progress"',
+      ),
+    );
+    expect(window.location.search).toBe("?date=2026-09-17");
+    view.rerender(
+      <TrainingInlineActivityCard
+        dedicated
+        autoStart
+        civilDate="2026-09-17"
+        activity={activity}
+        actions={actions}
+      />,
+    );
+    expect(action).not.toHaveBeenCalled();
+    window.history.replaceState(null, "", "/");
+  });
+
   it("uses a collapsible warmup alongside the main session without losing the main prescription", () => {
     render(
       <TrainingInlineActivityCard

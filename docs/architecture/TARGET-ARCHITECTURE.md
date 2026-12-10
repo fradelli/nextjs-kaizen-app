@@ -320,9 +320,12 @@ Rotas verificadas na árvore atual; idioma não altera URLs.
 | `/workout` | Agenda/consulta semanal; Server Component e ilhas de interação |
 | `/workout/activity/[occurrenceKey]` | Detalhe direto; interceptado por `@workout/(.)workout/activity/[occurrenceKey]` na navegação |
 | `/nutrition` | Placeholder traduzido; jornada alimentar ainda não implementada |
+| `/plans` | List of the workspace's training plans, the active one first; Server Component rendered per request |
+| `/plans/[planId]` | Read-only plan version (database ID): main workouts, then warm-ups, as cards that open the workout page; "Iniciar treino" on main workouts of the active plan |
+| `/plans/[planId]/[sessionId]` | Read-only workout with its full prescription and "Iniciar treino"; the start Server Action opens today's unfinished occurrence or adds one at the nearest quarter hour, then leads to `/workout/activity/[occurrenceKey]?start=1` |
 | `/foundations` | Galeria técnica do design system |
 
-`/dieta`, `/treino` e `/api/health` pertencem ao desenho inicial e não existem nesta árvore. Planos e rotinas do [mapa de telas](../product/telas/README.md) são escopo para detalhamento, não endpoints entregues.
+`/dieta`, `/treino` e `/api/health` pertencem ao desenho inicial e não existem nesta árvore. Rotinas do [mapa de telas](../product/telas/README.md) são escopo para detalhamento, não endpoints entregues. Of Planos, the list, the read pages, and the workout start exist; creating and editing plans are not delivered.
 
 Data selecionada: query string ISO `YYYY-MM-DD`; visão: `view=day|week`. O servidor interpreta datas civis em `America/Sao_Paulo` e rejeita formato inválido.
 
