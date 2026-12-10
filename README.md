@@ -229,7 +229,6 @@ comando de validação do projeto; `pnpm ci` é reservado à instalação congel
 | `prisma/`             | Modelo do banco e migrations.                                          |
 | `scripts/` e `tests/` | Operação, verificações e cenários de teste.                            |
 | `docs/`               | Produto, arquitetura, decisões e guias.                                |
-| `templates/`          | Modelos de entrada usados pelos guias de atualização dos planos.       |
 | `vendor/braces/`      | Código versionado de uma correção de dependência; deve ser preservado. |
 
 `node_modules/` contém dependências instaladas; `src/generated/prisma/` guarda o
