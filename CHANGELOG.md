@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-10 — Manual input templates removed (KZ-E00-T26)
+
+### Added
+
+- Sem alterações nesta categoria.
+
+### Changed
+
+- `docs/guides/UPDATING-TRAINING-DATA.md` asks to keep the coach workout, the schedule change, and the weekly check-in in private storage, instead of copying a template.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- The root `templates/` folder (weekly check-in, schedule change, and new coach workout), which no code, script, or CI job used. The README organization table no longer lists it, and Git history keeps the forms.
+
 ## 2026-12-04 — Plans pages and workout start (KZ-E06-T28)
 
 ### Added

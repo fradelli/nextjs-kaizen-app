@@ -15,7 +15,7 @@ Este guia descreve o fluxo operacional do Kaizen. Os dados canônicos prevalecem
 
 ## Novo treino do coach
 
-1. Copie o [template privado de entrada](../../templates/NOVO-TREINO-DO-COACH.md) para fora do repositório.
+1. Guarde o treino recebido em armazenamento privado, fora do repositório.
 2. Preserve nomes, ordem, dose e observações exatamente como recebidos.
 3. Registre a origem privada, o hash e `DO_NOT_PUBLISH` no manifesto.
 4. Produza uma revisão separada, classificando relevância, redundância, dosagem e substituições.
@@ -29,7 +29,7 @@ Exemplo operacional, não canônico:
 
 ## Mudança de agenda
 
-1. Preencha uma cópia privada de [MUDANCA-DE-HORARIOS.md](../../templates/MUDANCA-DE-HORARIOS.md).
+1. Registre a mudança em armazenamento privado, fora do repositório.
 2. Atualize os fatos completos somente no armazenamento privado.
 3. No repositório público, mantenha dias e horários nulos e publique apenas regras agregadas aprovadas.
 4. Reorganize força, potência, superiores, mobilidade e descanso sem trocar exercícios sem necessidade.
@@ -37,7 +37,7 @@ Exemplo operacional, não canônico:
 
 ## Check-in semanal
 
-1. Preencha uma cópia privada de [CHECK-IN-SEMANAL.md](../../templates/CHECK-IN-SEMANAL.md).
+1. Registre o check-in em armazenamento privado, fora do repositório.
 2. Procure tendências em mais de uma sessão; um dia ruim isolado não exige mudança automática.
 3. Diante de sinal de alerta, priorize segurança e avaliação profissional.
 4. Versione somente mudanças de regras ou plano, nunca a resposta pessoal preenchida.
