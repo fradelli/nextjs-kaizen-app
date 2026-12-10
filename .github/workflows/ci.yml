@@ -21,8 +21,7 @@ concurrency:
 
 # Dependency cache stays disabled (package-manager-cache: false), decided in E00-T16:
 # installs take 10-14 s per job and jobs run in parallel, so a cache would save about
-# 10 s of wall time. A fresh frozen install avoids reusing a store across PR branches
-# and keeps the private @fradelli tarballs out of the Actions cache.
+# 10 s of wall time. A fresh frozen install avoids reusing a store across PR branches.
 env:
   NODE_VERSION: 24.20.0
   PNPM_VERSION: 11.25.0
