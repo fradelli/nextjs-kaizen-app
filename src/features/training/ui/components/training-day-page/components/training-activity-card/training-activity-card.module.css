@@ -55,6 +55,7 @@
   }
 }
 
+/* Kept: @fradelli/ui Card has no surface that matches the page background. */
 .dedicated [data-slot="card"] {
   background: var(--fd-color-background);
 }

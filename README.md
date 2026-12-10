@@ -93,11 +93,8 @@ corepack enable
 pnpm install --frozen-lockfile
 ```
 
-O pacote visual `@fradelli/ui` vem do GitHub Packages. A instalação depende de
-acesso de leitura a esse registry; mantenha credenciais fora do repositório.
-
-Configure o acesso ao GitHub Packages no ambiente ou na configuração privada do
-gerenciador, conforme o registry de [.npmrc](.npmrc); nunca versione tokens.
+The `@fradelli/ui` visual package comes from public npm at an exact version, so
+the installation needs no registry token.
 
 Se ainda não houver um `.env`, copie o exemplo sem sobrescrever uma configuração existente:
 

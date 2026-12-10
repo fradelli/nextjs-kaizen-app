@@ -7,6 +7,7 @@ a[href] {
   cursor: default;
 }
 
+/* Kept: @fradelli/ui has no opt-in static motion attribute; it reduces motion only under prefers-reduced-motion. */
 /* As camadas solares respeitam a preferência de movimento no CSS do logo. */
 html.kaizen-static-motion,
 html.kaizen-static-motion

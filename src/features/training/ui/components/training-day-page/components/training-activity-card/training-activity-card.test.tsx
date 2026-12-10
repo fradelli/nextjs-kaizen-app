@@ -551,6 +551,36 @@ describe("TrainingActivityCard", () => {
     expect(action).not.toHaveBeenCalled();
   });
 
+  it("names the close buttons of the duration and add set dialogs in the interface language", async () => {
+    const planned = createStructuredActivity({ status: "scheduled" });
+    const exercise = createExercise("main", "Agachamento", "8 reps", "pending");
+    renderCard({
+      ...planned,
+      structured: {
+        ...planned.structured!,
+        main: { ...planned.structured!.main, exercises: [exercise] },
+      },
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Iniciar treino" })).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Iniciar treino" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ir para o treino" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Duração do treino" }));
+    const durationDialog = screen.getByRole("dialog");
+    fireEvent.click(
+      within(durationDialog).getByRole("button", { name: "Fechar duração do treino" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar série" }));
+    const addSetDialog = screen.getByRole("dialog");
+    expect(
+      within(addSetDialog).getByRole("button", { name: "Fechar formulário" }),
+    ).toBeInTheDocument();
+  });
+
   it("reopens a previously persisted exercise locally without losing its measurements", async () => {
     renderCard(createStructuredActivity({ status: "paused", revision: 3 }));
     await waitFor(() =>

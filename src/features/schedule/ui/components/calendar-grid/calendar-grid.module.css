@@ -61,6 +61,7 @@
   gap: 3px;
   min-height: 2rem;
   font-family: inherit;
+  /* Kept: @fradelli/ui has no font size token below xs (12px); this is 10px. */
   font-size: calc(var(--fd-font-size-xs) * 5 / 6);
   line-height: var(--fd-font-line-height-xs);
   font-weight: 400;
@@ -111,6 +112,7 @@
   inset-inline-end: var(--fd-space-1);
   font-variant-numeric: tabular-nums;
   transform: translateY(-50%);
+  /* Kept: @fradelli/ui has no font size token below xs (12px); this is 10px. */
   font-size: calc(var(--fd-font-size-xs) * 5 / 6);
   line-height: var(--fd-font-line-height-xs);
   color: var(--fd-color-muted-foreground);

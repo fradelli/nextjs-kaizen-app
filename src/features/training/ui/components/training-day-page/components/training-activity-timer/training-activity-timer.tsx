@@ -39,7 +39,7 @@ export function TrainingActivityTimer({
         </time>
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent closeLabel={t("closeDurationDetails")}>
           <DialogTitle>{t("durationDetails")}</DialogTitle>
           <div className="flex justify-between gap-4">
             <span>{t("activeTime")}</span>

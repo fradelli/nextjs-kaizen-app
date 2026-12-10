@@ -232,6 +232,7 @@
     "volume": "Volume",
     "performedSets": "Séries",
     "durationDetails": "Duração do treino",
+    "closeDurationDetails": "Fechar duração do treino",
     "startedAtLabel": "Início",
     "volumeKg": "{value, number} kg",
     "finishTraining": "Finalizar treino",
