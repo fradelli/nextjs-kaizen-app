@@ -168,6 +168,11 @@ A aplicação usa Next.js com React e TypeScript. Os planos ficam em JSON
 versionado; atribuições e execuções ficam em PostgreSQL, com Prisma. A interface
 consome o Fradelli Design System.
 
+Install dependencies with `pnpm install --frozen-lockfile` in each Git worktree
+to activate the pre-commit hook. It runs ESLint and Prettier on staged files,
+then runs the project-wide `pnpm typecheck`. Follow the
+[Git and validation rules](CLAUDE.md#git-and-validation) when committing.
+
 | Comando                 | Finalidade                                                                                                         |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `pnpm dev`              | Iniciar o ambiente de desenvolvimento.                                                                             |
