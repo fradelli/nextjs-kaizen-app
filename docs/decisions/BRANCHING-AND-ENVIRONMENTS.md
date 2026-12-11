@@ -10,6 +10,8 @@
 
 > Update approved on 2026-11-24 (KZ-E00-T17): task IDs come from the playbook, so branches follow `claude/KZ-<ID>-short-description` and titles `[KZ-<ID>] type(scope): summary`. Directions and merge methods are unchanged.
 
+> Update approved on 2026-11-29 (KZ-E00-T24): the prefix identifies the agent that creates the task branch. Claude Code uses `claude/` and Codex uses `codex/`. The [pull request standard](../delivery/PULL-REQUEST-STANDARD.md#task-ids) defines the branch and task ID formats.
+
 ## Status
 
 - Data: 2026-08-30

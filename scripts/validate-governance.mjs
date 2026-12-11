@@ -10,7 +10,7 @@ export const playbookIndexUrl =
   "https://raw.githubusercontent.com/fradelli/playbook/main/projects/kaizen/README.md";
 
 const taskId = "KZ-E\\d{2}-T\\d{2}";
-const taskBranchPattern = new RegExp(`^claude/(${taskId})-[a-z0-9]+(?:-[a-z0-9]+)*$`);
+const taskBranchPattern = new RegExp(`^(?:claude|codex)/(${taskId})-[a-z0-9]+(?:-[a-z0-9]+)*$`);
 const taskTitlePattern = new RegExp(
   `^\\[(${taskId})\\] (?:build|chore|ci|docs|feat|fix|perf|refactor|style|test)\\([a-z0-9-]+\\): .+$`,
 );
@@ -190,7 +190,9 @@ export function validateGovernance({ event, tasks }) {
   const titleMatch = title.match(taskTitlePattern);
 
   if (!branchMatch) {
-    errors.push("A task branch must follow claude/KZ-E00-T00-short-description.");
+    errors.push(
+      "A task branch must follow claude/KZ-E00-T00-short-description or codex/KZ-E00-T00-short-description.",
+    );
   }
 
   if (!titleMatch) {

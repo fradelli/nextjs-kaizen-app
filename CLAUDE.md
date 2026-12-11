@@ -51,7 +51,7 @@ Task Inputs list `docs/architecture/TARGET-ARCHITECTURE.md` with the sections th
 
 ## Git and validation
 
-- Start new work from `developer` on `claude/KZ-<ID>-short-description`. Do not recreate a branch or undo work in progress.
+- Start new work from `developer`. Claude Code uses `claude/KZ-<ID>-short-description` and Codex uses `codex/KZ-<ID>-short-description`. See the [Kaizen pull request standard](docs/delivery/PULL-REQUEST-STANDARD.md). Do not recreate a branch or undo work in progress.
 - Follow the playbook [pull request standard](https://github.com/fradelli/playbook/blob/main/standards/general/pull-requests.md) for titles, bodies, and merge methods, with the Kaizen details in `docs/delivery/PULL-REQUEST-STANDARD.md`.
 - Always run `git diff --check` and check for secrets. Documentation: links and IDs. Data: schema, pointers, and references. Code: the gates in `package.json`.
 - `pnpm run ci` runs the local gates; `pnpm ci` is a frozen install.
