@@ -1,3 +1,5 @@
 # Agent instructions
 
-Claude Code is the only supported agent. Read [`CLAUDE.md`](CLAUDE.md) for the repository rules and its `Playbook` section for the roadmap: the selected task lives in the playbook at [`projects/kaizen/ACTIVE.md`](https://github.com/fradelli/playbook/blob/main/projects/kaizen/ACTIVE.md).
+Claude Code and Codex are supported. Read [CLAUDE.md](CLAUDE.md) for the repository rules and its [Playbook section](CLAUDE.md#playbook) to locate the shared clone.
+
+In Codex, delegate directly to the native `fradelli` agent in [its repository definition](.codex/agents/fradelli.toml). Include the request, Kaizen checkout path, stopping point, decisions, and authorization. In Claude Code, use the native Fradelli agent described in [CLAUDE.md](CLAUDE.md#agent-and-local-skills).

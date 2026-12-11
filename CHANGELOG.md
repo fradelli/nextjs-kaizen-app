@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Native Fradelli delivery entry points (KZ-E00-T27)
+
+### Added
+
+- Start Fradelli directly from a Kaizen session in Claude Code or Codex. The repository map supplies Kaizen's delivery base, validation commands, and rules.
+
 ## 2026-12-11 — Codex task branches (KZ-E00-T24)
 
 ### Changed

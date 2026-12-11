@@ -1,0 +1,239 @@
+{
+  "repository": "fradelli/nextjs-kaizen-app",
+  "project": "kaizen",
+  "prefix": "KZ",
+  "kind": "app",
+  "baseBranch": "developer",
+  "install": "pnpm install --frozen-lockfile",
+  "gates": [
+    {
+      "name": "application-ci",
+      "command": "pnpm run ci",
+      "classes": [
+        "feature",
+        "fix",
+        "refactor"
+      ],
+      "requires": [
+        "Frozen pnpm install",
+        "Disposable PostgreSQL test database with TEST_DATABASE_URL and TEST_DIRECT_URL",
+        "npm registry for the dependency audit"
+      ]
+    },
+    {
+      "name": "tooling-tests",
+      "command": "pnpm test:ci-scripts",
+      "classes": [
+        "tooling"
+      ],
+      "requires": [
+        "Frozen pnpm install"
+      ]
+    },
+    {
+      "name": "tooling-format",
+      "command": "pnpm format:check",
+      "classes": [
+        "tooling"
+      ],
+      "requires": [
+        "Frozen pnpm install"
+      ]
+    },
+    {
+      "name": "documentation",
+      "command": "pnpm docs:check",
+      "classes": [
+        "tooling",
+        "documentation"
+      ],
+      "requires": [
+        "Frozen pnpm install"
+      ]
+    },
+    {
+      "name": "versioned-data",
+      "command": "pnpm data:check",
+      "classes": [
+        "feature",
+        "fix",
+        "refactor"
+      ],
+      "requires": [
+        "Frozen pnpm install"
+      ]
+    },
+    {
+      "name": "whitespace",
+      "command": "git diff --check",
+      "classes": [
+        "feature",
+        "fix",
+        "refactor",
+        "tooling",
+        "documentation"
+      ]
+    }
+  ],
+  "changeTypes": [
+    {
+      "name": "application",
+      "paths": [
+        "src/**",
+        "tests/**"
+      ],
+      "rules": [
+        {
+          "path": "docs/architecture/TARGET-ARCHITECTURE.md",
+          "sections": [
+            "Semântica e legibilidade do código",
+            "Boundaries",
+            "Estratégia de testes"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "react-ui",
+      "paths": [
+        "src/app/**",
+        "src/components/**",
+        "src/features/**/ui/**"
+      ],
+      "rules": [
+        {
+          "path": "docs/architecture/TARGET-ARCHITECTURE.md",
+          "sections": [
+            "Organização dos componentes React",
+            "Server Components",
+            "Client Components"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "server-writes",
+      "paths": [
+        "src/app/**/*-actions.ts"
+      ],
+      "rules": [
+        {
+          "path": "docs/architecture/TARGET-ARCHITECTURE.md",
+          "sections": [
+            "Server Actions",
+            "Segurança",
+            "Transações e concorrência"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "data",
+      "paths": [
+        "prisma/**",
+        "data/**"
+      ],
+      "rules": [
+        {
+          "path": "docs/architecture/TARGET-ARCHITECTURE.md",
+          "sections": [
+            "Organização do Prisma e configuração de banco",
+            "Migrations"
+          ]
+        },
+        {
+          "path": "data/CLAUDE.md"
+        }
+      ]
+    },
+    {
+      "name": "tooling",
+      "paths": [
+        "scripts/**",
+        ".github/**",
+        "package.json",
+        "pnpm-lock.yaml",
+        ".gitignore",
+        ".codex/**",
+        ".claude/**",
+        "docs/agents/repository-map.json"
+      ],
+      "rules": [
+        {
+          "path": "CLAUDE.md",
+          "sections": [
+            "Git and validation",
+            "Agent and local skills"
+          ]
+        },
+        {
+          "path": "docs/delivery/PULL-REQUEST-STANDARD.md",
+          "sections": [
+            "Validation commands"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "documentation",
+      "paths": [
+        "docs/**/*.md",
+        "README.md",
+        "CLAUDE.md",
+        "AGENTS.md",
+        "CHANGELOG.md"
+      ],
+      "rules": [
+        {
+          "path": "docs/DOCUMENTATION-STANDARD.md",
+          "sections": [
+            "Cabeçalho comum",
+            "Manutenção e verificação"
+          ]
+        }
+      ]
+    }
+  ],
+  "changelog": {
+    "kind": "file",
+    "path": "CHANGELOG.md",
+    "classes": [
+      "feature",
+      "fix",
+      "refactor",
+      "tooling",
+      "documentation"
+    ]
+  },
+  "humanReview": [
+    {
+      "paths": [
+        "prisma/migrations/**"
+      ],
+      "reason": "Check migration compatibility, idempotence and rollback with the task's database evidence."
+    },
+    {
+      "paths": [
+        ".claude/agents/**",
+        ".codex/agents/**"
+      ],
+      "reason": "Verify discovery and dispatch in fresh host sessions when changing native agent routing."
+    }
+  ],
+  "generated": [
+    {
+      "paths": [
+        "src/generated/prisma/**"
+      ],
+      "command": "pnpm db:generate"
+    }
+  ],
+  "neverRead": [
+    ".env",
+    ".env.*",
+    ".vercel/**",
+    ".claude/settings.local.json",
+    ".claude/skills/**",
+    ".azul-engai/**"
+  ]
+}
