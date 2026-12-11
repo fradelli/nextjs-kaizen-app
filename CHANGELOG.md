@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Pre-commit code gate (KZ-E00-T25)
+
+### Added
+
+- Install the pre-commit hook with pnpm in each worktree. The hook runs ESLint and Prettier on staged files and requires the TypeScript check to pass.
+
 ## 2026-12-11 — Native Fradelli delivery entry points (KZ-E00-T27)
 
 ### Added

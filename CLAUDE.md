@@ -53,6 +53,7 @@ Task Inputs list `docs/architecture/TARGET-ARCHITECTURE.md` with the sections th
 
 - Start new work from `developer`. Claude Code uses `claude/KZ-<ID>-short-description` and Codex uses `codex/KZ-<ID>-short-description`. See the [Kaizen pull request standard](docs/delivery/PULL-REQUEST-STANDARD.md). Do not recreate a branch or undo work in progress.
 - Follow the playbook [pull request standard](https://github.com/fradelli/playbook/blob/main/standards/general/pull-requests.md) for titles, bodies, and merge methods, with the Kaizen details in `docs/delivery/PULL-REQUEST-STANDARD.md`.
+- Install the [pre-commit hook](README.md#para-quem-desenvolve) in each worktree. Fix hook failures before committing. Never use `git commit --no-verify`.
 - Always run `git diff --check` and check for secrets. Documentation: links and IDs. Data: schema, pointers, and references. Code: the gates in `package.json`.
 - `pnpm run ci` runs the local gates; `pnpm ci` is a frozen install.
 - `pnpm governance <event.json>` validates a pull request event against the playbook index; set `PLAYBOOK_INDEX_PATH=../../playbook/projects/kaizen/README.md` to use the local clone.
