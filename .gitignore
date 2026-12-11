@@ -27,3 +27,6 @@ pnpm-debug.log*
 
 # External tool configuration
 /.azul-engai/
+
+# Local task delivery evidence.
+/.delivery/

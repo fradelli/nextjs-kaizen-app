@@ -4,7 +4,7 @@ Rules for working in `fradelli/nextjs-kaizen-app`. Kaizen combines public versio
 
 ## Playbook
 
-The roadmap and the shared standards live in [`fradelli/playbook`](https://github.com/fradelli/playbook), cloned locally at `../../playbook`. Tasks of this repository use the `KZ-` prefix.
+The roadmap and the shared standards live in [`fradelli/playbook`](https://github.com/fradelli/playbook), cloned locally at `../../playbook` relative to the main Kaizen worktree. In a linked worktree, resolve the main worktree with `git worktree list` before resolving that path. Tasks of this repository use the `KZ-` prefix.
 
 - Before implementing, read the playbook [`CLAUDE.md`](https://github.com/fradelli/playbook/blob/main/CLAUDE.md), then [`projects/kaizen/ACTIVE.md`](https://github.com/fradelli/playbook/blob/main/projects/kaizen/ACTIVE.md), then only the selected task and its Inputs.
 - Follow the standards the task cites, and always the [writing](https://github.com/fradelli/playbook/blob/main/standards/general/writing.md) and [pull request](https://github.com/fradelli/playbook/blob/main/standards/general/pull-requests.md) standards.
@@ -61,6 +61,6 @@ Task Inputs list `docs/architecture/TARGET-ARCHITECTURE.md` with the sections th
 
 ## Agent and local skills
 
-- Claude Code is the only supported development agent.
+- Develop with Claude Code or Codex. In Claude Code, invoke the native `fradelli` agent directly. In Codex, delegate to the native agent as described in [AGENTS.md](AGENTS.md).
 - `.claude/skills/` holds local installations, such as the Prisma skills, ignored by Git. Use only the reference that matches the installed version and the task; a skill on disk is not proof that it was loaded.
 - `.claude/settings.local.json` is personal and not versioned. Add the playbook clone there as described in the integration standard.
