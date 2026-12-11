@@ -108,17 +108,18 @@ describe("validateGovernance", () => {
     assert.deepEqual(validate(taskPullRequest()), []);
   });
 
-  test("rejects branches without the claude/KZ- prefix", () => {
-    for (const ref of [
-      "codex/KZ-E04-T05-configure-minimal-ci",
-      "claude/E04-T05-configure-minimal-ci",
-      "feature/KZ-E04-T05-configure-minimal-ci",
-    ]) {
-      const errors = validate(taskPullRequest({ head: { ref } }));
+  for (const ref of ["claude/KZ-E04-T05-x", "codex/KZ-E04-T05-x"]) {
+    test(`accepts task branch ${ref}`, () => {
+      assert.deepEqual(validate(taskPullRequest({ head: { ref } })), []);
+    });
+  }
 
-      assert.ok(errors.some((error) => error.includes("claude/KZ-E00-T00-short-description")));
-    }
-  });
+  for (const ref of ["feature/KZ-E04-T05-x", "claude/E04-T05-x", "codex/E04-T05-x"]) {
+    test(`rejects invalid task branch ${ref}`, () => {
+      const errors = validate(taskPullRequest({ head: { ref } }));
+      assert.ok(errors.some((error) => error.includes("A task branch must follow")));
+    });
+  }
 
   test("rejects the legacy title format without the KZ- prefix", () => {
     const errors = validate(

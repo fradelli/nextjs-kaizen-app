@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Codex task branches (KZ-E00-T24)
+
+### Changed
+
+- Pull request governance accepts `codex/KZ-<ID>-short-description` alongside `claude/KZ-<ID>-short-description`. Use the prefix of the agent that creates the branch.
+
 ## 2026-12-10 — `@fradelli/ui` 0.9.0 from public npm (KZ-E10-T10)
 
 ### Added

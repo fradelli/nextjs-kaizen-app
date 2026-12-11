@@ -11,7 +11,7 @@ Kaizen follows the playbook [pull request standard](https://github.com/fradelli/
 - Titles and branches use `KZ-` IDs: `[KZ-E00-T17] docs(governance): point the repository to the playbook` on `claude/KZ-E00-T17-point-repository-to-playbook`.
 - The ID must exist in the public [Kaizen index](https://github.com/fradelli/playbook/blob/main/projects/kaizen/README.md) and must not be `CANCELLED`. CI reads the index from GitHub; locally, set `PLAYBOOK_INDEX_PATH` to the clone.
 - The body declares the same ID under `Notes` as ``- Main task: `KZ-E00-T17` ``.
-- Legacy formats (`[E00-T01]`, `codex/` branches) are rejected; they stay only in history.
+- Task branches use `claude/KZ-<ID>-short-description` for Claude Code or `codex/KZ-<ID>-short-description` for Codex. The validator rejects other prefixes and IDs without `KZ-`.
 
 ## Direction and merge
 
