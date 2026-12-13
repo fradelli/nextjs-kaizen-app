@@ -4,7 +4,7 @@ Rules for working in `fradelli/nextjs-kaizen-app`. Kaizen combines public versio
 
 ## Playbook
 
-The roadmap and the shared standards live in [`fradelli/playbook`](https://github.com/fradelli/playbook), cloned locally at `../../playbook` relative to the main Kaizen worktree. In a linked worktree, resolve the main worktree with `git worktree list` before resolving that path. Tasks of this repository use the `KZ-` prefix.
+The roadmap and the shared standards live in [`fradelli/playbook`](https://github.com/fradelli/playbook), cloned locally at `../../pb/playbook` relative to the main Kaizen worktree. In a linked worktree, resolve the main worktree with `git worktree list` before resolving that path. Tasks of this repository use the `KZ-` prefix.
 
 - Before implementing, read the playbook [`CLAUDE.md`](https://github.com/fradelli/playbook/blob/main/CLAUDE.md), then [`projects/kaizen/ACTIVE.md`](https://github.com/fradelli/playbook/blob/main/projects/kaizen/ACTIVE.md), then only the selected task and its Inputs.
 - Follow the standards the task cites, and always the [writing](https://github.com/fradelli/playbook/blob/main/standards/general/writing.md) and [pull request](https://github.com/fradelli/playbook/blob/main/standards/general/pull-requests.md) standards.
@@ -56,7 +56,7 @@ Task Inputs list `docs/architecture/TARGET-ARCHITECTURE.md` with the sections th
 - Install the [pre-commit hook](README.md#para-quem-desenvolve) in each worktree. Fix hook failures before committing. Never use `git commit --no-verify`.
 - Always run `git diff --check` and check for secrets. Documentation: links and IDs. Data: schema, pointers, and references. Code: the gates in `package.json`.
 - `pnpm run ci` runs the local gates; `pnpm ci` is a frozen install.
-- `pnpm governance <event.json>` validates a pull request event against the playbook index; set `PLAYBOOK_INDEX_PATH=../../playbook/projects/kaizen/README.md` to use the local clone.
+- `pnpm governance <event.json>` validates a pull request event against the playbook index; set `PLAYBOOK_INDEX_PATH=../../pb/playbook/projects/kaizen/README.md` to use the local clone.
 - `pnpm data:check` validates data, `pnpm docs:check` validates the documentation catalog and links, and `pnpm test:ci-scripts` tests the scripts.
 - When a task finishes, record it in `CHANGELOG.md`.
 
