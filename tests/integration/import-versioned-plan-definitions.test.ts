@@ -10,6 +10,7 @@ import type {
 } from "@/features/plan-definition-import/domain/plan-definition-import.types";
 import type { TrainingPlan } from "@/features/plan-definition-import/domain/plan-definition-source.types";
 import { findPlanDefinitionSourceByPath } from "@/features/plan-definition-import/domain/plan-definition-source.utils";
+import { PrismaTrainingPlanCatalogRepository } from "@/features/training/data/prisma-training-plan-catalog-repository";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { withImportDatabase } from "./fixtures/import-database.fixture";
 import { createDatabaseFixture } from "./fixtures/database.fixture";
@@ -105,7 +106,9 @@ describe("importação canônica em PostgreSQL real", () => {
       const snapshot = await readPlanDefinitionsFromGit(process.cwd());
       const first = await run(client, snapshot);
       expect(first.result).toBe("imported");
-      expect(first.activationsChanged).toBe(2);
+      // Only nutrition follows its pointer; the active training plan is chosen in the app.
+      expect(first.activationsChanged).toBe(1);
+      expect(await client.planActivation.count({ where: { domain: "training" } })).toBe(0);
       const expectedTraining = canonicalTrainingCounts(snapshot);
       expect(first.created.exercises).toBe(expectedTraining.exercises);
       expect(first.created.trainingPlans).toBe(expectedTraining.trainingPlans);
@@ -234,7 +237,7 @@ describe("importação canônica em PostgreSQL real", () => {
         canonicalTrainingCounts(snapshot).trainingPlans,
       );
     }));
-  it("troca e reativação preservam versões e dados operacionais", () =>
+  it("a changed training pointer keeps the plan chosen in the app and the operational data", () =>
     withImportDatabase(async (client) => {
       const snapshot = await readPlanDefinitionsFromGit(process.cwd());
       await run(client, snapshot);
@@ -242,6 +245,16 @@ describe("importação canônica em PostgreSQL real", () => {
       const execution = await client.trainingExecution.findUniqueOrThrow({
         where: { id: fixture.execution.id },
       });
+      const chosen = await client.trainingPlanVersion.findFirstOrThrow({
+        where: { planId: { not: "test_training" } },
+        orderBy: { planId: "asc" },
+      });
+      await expect(
+        new PrismaTrainingPlanCatalogRepository(client).activateTrainingPlanVersion({
+          environment: "local",
+          planVersionId: chosen.id,
+        }),
+      ).resolves.toEqual({ status: "saved" });
       const versionPath = snapshot.sources.find(
         (source) => source.kind === "training_plan" && source.path.endsWith("-v1.json"),
       )!.path;
@@ -266,14 +279,17 @@ describe("importação canônica em PostgreSQL real", () => {
             : source,
       );
       const report = await run(client, changed);
-      expect(report.activationsChanged).toBe(1);
-      expect((await run(client, changed)).result).toBe("no-op");
-      expect((await run(client, snapshot)).activationsChanged).toBe(1);
-      expect(
-        await client.planActivation.count({
-          where: { logicalEnvironment: "local", domain: "training" },
-        }),
-      ).toBe(3);
+      expect(report.activationsChanged).toBe(0);
+      expect((await run(client, snapshot)).activationsChanged).toBe(0);
+      const training = await client.planActivation.findMany({
+        where: { logicalEnvironment: "local", domain: "training" },
+      });
+      expect(training).toHaveLength(1);
+      expect(training[0]).toMatchObject({
+        trainingPlanVersionId: chosen.id,
+        pointerImportBatchId: null,
+        supersededAt: null,
+      });
       expect(
         await client.trainingExecution.findUniqueOrThrow({ where: { id: fixture.execution.id } }),
       ).toEqual(execution);

@@ -5,6 +5,12 @@ import { importVersionedPlanDefinitions } from "../../plan-definition-import/app
 import { PrismaPlanDefinitionImportRepository } from "../../plan-definition-import/data/prisma-plan-definition-import-repository";
 import { readPlanDefinitionsFromGit } from "../../plan-definition-import/data/read-plan-definitions-from-git";
 import { validatePlanDefinitionSnapshot } from "../../plan-definition-import/data/validate-plan-definition-snapshot";
+import type { PlanDefinitionSnapshot } from "../../plan-definition-import/domain/plan-definition-import.types";
+import {
+  findPlanDefinitionSource,
+  findPlanDefinitionSourceByPath,
+} from "../../plan-definition-import/domain/plan-definition-source.utils";
+import { PrismaTrainingPlanCatalogRepository } from "../../training/data/prisma-training-plan-catalog-repository";
 import { validatePersistedData } from "../../persisted-data-integrity/application/validate-persisted-data";
 import { readPersistedDefinitionSnapshot } from "../../persisted-data-integrity/data/prisma-persisted-data-reader";
 import { PrismaClient } from "@/generated/prisma/client";
@@ -91,7 +97,38 @@ export async function importCanonicalRecoverySource(
     },
     "local",
   );
+  await activateRecoveryTrainingPlan(client, snapshot);
   return snapshot.commit;
+}
+
+/**
+ * The import no longer activates a training plan, because the person chooses it in the app. The
+ * recovery source chooses the plan named by the training pointer through the same repository.
+ */
+async function activateRecoveryTrainingPlan(
+  client: PrismaClient,
+  snapshot: PlanDefinitionSnapshot,
+): Promise<void> {
+  const pointer = findPlanDefinitionSource(snapshot.sources, "training_pointer");
+  const plan = pointer
+    ? findPlanDefinitionSourceByPath(
+        snapshot.sources,
+        "training_plan",
+        pointer.document.active_plan_path,
+      )
+    : undefined;
+  if (!plan) throw new BackupRestoreValidationError("SOURCE_PREPARATION_FAILED");
+  const version = await client.trainingPlanVersion.findUnique({
+    where: { planId_version: { planId: plan.document.plan_id, version: plan.document.version } },
+    select: { id: true },
+  });
+  if (!version) throw new BackupRestoreValidationError("SOURCE_PREPARATION_FAILED");
+  const result = await new PrismaTrainingPlanCatalogRepository(client).activateTrainingPlanVersion({
+    environment: "local",
+    planVersionId: version.id,
+  });
+  if (result.status !== "saved" && result.status !== "unchanged")
+    throw new BackupRestoreValidationError("SOURCE_PREPARATION_FAILED");
 }
 
 export async function createRecoveryCanary(client: PrismaClient): Promise<RecoveryCanaryIdentity> {

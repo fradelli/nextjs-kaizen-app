@@ -1,7 +1,14 @@
 import type {
+  ActivateTrainingPlanVersionCommand,
+  RenameTrainingPlanCommand,
+  RenameTrainingWorkoutCommand,
+  TrainingPlanManagementResult,
+} from "./training-plan-management.types";
+import type {
   CivilDate,
   TrainingDaySnapshot,
   TrainingEnvironment,
+  TrainingExerciseHistory,
   TrainingPlanSnapshot,
   TrainingPlanSummarySnapshot,
 } from "../domain/training-day.types";
@@ -39,13 +46,33 @@ export interface TrainingMutationRepository {
 }
 
 export interface TrainingPlanCatalogRepository {
+  /** Every plan version, with the name the workspace gave its plan. */
   listTrainingPlans(
     environment: TrainingEnvironment,
+    workspaceId: string,
   ): Promise<readonly TrainingPlanSummarySnapshot[]>;
+  /** One plan version, with the names the workspace gave its workouts. */
   findTrainingPlanVersion(
     planVersionId: string,
     environment: TrainingEnvironment,
+    workspaceId: string,
   ): Promise<Readonly<{ plan: TrainingPlanSnapshot; active: boolean }> | null>;
+}
+
+export interface TrainingExerciseHistoryRepository {
+  /** Main sets the workspace recorded for these exercises in completed activities, newest first. */
+  listTrainingExerciseHistory(
+    workspaceId: string,
+    exerciseIds: readonly string[],
+  ): Promise<readonly TrainingExerciseHistory[]>;
+}
+
+export interface TrainingPlanManagementRepository {
+  renameTrainingPlan(input: RenameTrainingPlanCommand): Promise<TrainingPlanManagementResult>;
+  renameTrainingWorkout(input: RenameTrainingWorkoutCommand): Promise<TrainingPlanManagementResult>;
+  activateTrainingPlanVersion(
+    input: ActivateTrainingPlanVersionCommand,
+  ): Promise<TrainingPlanManagementResult>;
 }
 
 export interface TrainingWorkoutStartRepository {

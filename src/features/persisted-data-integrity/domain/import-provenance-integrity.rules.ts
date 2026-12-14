@@ -52,45 +52,77 @@ export function validateImportProvenance(
         field: "completionProvenance",
       });
   }
-  for (const domain of ["training", "nutrition"] as const) {
-    const pointer = findPlanDefinitionSource(source.sources, `${domain}_pointer`);
-    if (!pointer) continue;
-    const planSource = findPlanDefinitionSourceByPath(
-      source.sources,
-      `${domain}_plan`,
-      pointer.document.active_plan_path,
-    );
-    if (!planSource) continue;
-    const batch = findSourceBatch(persisted.batches, planSource.path, planSource.sha256);
-    const versions = domain === "training" ? persisted.trainingPlans : persisted.nutritionPlans;
-    const version = versions.find((entry) => entry.importBatchId === batch?.id);
-    const active = persisted.activations.filter(
-      (entry) =>
-        entry.domain === domain &&
-        entry.logicalEnvironment === environment &&
-        entry.supersededAt === null,
-    );
-    const activeVersion = active[0]?.[`${domain}PlanVersionId`];
-    // O importador reutiliza a ativação quando a versão não muda: o lote do ponteiro
-    // pode ser anterior, mas precisa documentar exatamente a mesma seleção.
-    const pointerBatch = persisted.batches.find(
-      (entry) => entry.id === active[0]?.pointerImportBatchId,
-    );
-    const selected = readPersistedPlanSelection(pointerBatch?.sourceDocument);
-    if (
-      active.length !== 1 ||
-      !version ||
-      activeVersion !== version.id ||
-      pointerBatch?.sourceKind !== `${domain}_pointer` ||
-      pointerBatch.result !== "completed" ||
-      selected?.active_plan_path !== planSource.path ||
-      selected.active_plan_id !== planSource.document.plan_id
-    )
-      issues.push({
-        code: "ACTIVE_PLAN_MISMATCH",
-        sourcePath: pointer.path,
-        entity: "activations",
-        field: "selectedVersion",
-      });
-  }
+  validateTrainingActivation(persisted, environment, issues);
+  // The training plan is chosen in the app; only nutrition still follows its imported pointer.
+  validateNutritionActivation(source, persisted, environment, issues);
+}
+
+function validateNutritionActivation(
+  source: PlanDefinitionSnapshot,
+  persisted: PersistedDefinitionSnapshot,
+  environment: PlanDefinitionImportEnvironment,
+  issues: IntegrityIssue[],
+): void {
+  const pointer = findPlanDefinitionSource(source.sources, "nutrition_pointer");
+  if (!pointer) return;
+  const planSource = findPlanDefinitionSourceByPath(
+    source.sources,
+    "nutrition_plan",
+    pointer.document.active_plan_path,
+  );
+  if (!planSource) return;
+  const batch = findSourceBatch(persisted.batches, planSource.path, planSource.sha256);
+  const version = persisted.nutritionPlans.find((entry) => entry.importBatchId === batch?.id);
+  const active = persisted.activations.filter(
+    (entry) =>
+      entry.domain === "nutrition" &&
+      entry.logicalEnvironment === environment &&
+      entry.supersededAt === null,
+  );
+  // O importador reutiliza a ativação quando a versão não muda: o lote do ponteiro
+  // pode ser anterior, mas precisa documentar exatamente a mesma seleção.
+  const pointerBatch = persisted.batches.find(
+    (entry) => entry.id === active[0]?.pointerImportBatchId,
+  );
+  const selected = readPersistedPlanSelection(pointerBatch?.sourceDocument);
+  if (
+    active.length !== 1 ||
+    !version ||
+    active[0]?.nutritionPlanVersionId !== version.id ||
+    pointerBatch?.sourceKind !== "nutrition_pointer" ||
+    pointerBatch.result !== "completed" ||
+    selected?.active_plan_path !== planSource.path ||
+    selected.active_plan_id !== planSource.document.plan_id
+  )
+    issues.push({
+      code: "ACTIVE_PLAN_MISMATCH",
+      sourcePath: pointer.path,
+      entity: "activations",
+      field: "selectedVersion",
+    });
+}
+
+/** At most one current training activation, pointing to an imported version. */
+function validateTrainingActivation(
+  persisted: PersistedDefinitionSnapshot,
+  environment: PlanDefinitionImportEnvironment,
+  issues: IntegrityIssue[],
+): void {
+  const active = persisted.activations.filter(
+    (entry) =>
+      entry.domain === "training" &&
+      entry.logicalEnvironment === environment &&
+      entry.supersededAt === null,
+  );
+  const versionId = active[0]?.trainingPlanVersionId;
+  if (
+    active.length > 1 ||
+    (active.length === 1 && !persisted.trainingPlans.some((version) => version.id === versionId))
+  )
+    issues.push({
+      code: "ACTIVE_PLAN_MISMATCH",
+      sourcePath: "data/active.json",
+      entity: "activations",
+      field: "selectedVersion",
+    });
 }

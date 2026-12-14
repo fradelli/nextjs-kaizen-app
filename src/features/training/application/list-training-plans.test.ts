@@ -3,43 +3,64 @@ import { describe, expect, it, vi } from "vitest";
 import type { TrainingPlanSummarySnapshot } from "../domain/training-day.types";
 import { listTrainingPlans } from "./list-training-plans";
 
-const summary = (planId: string, version: string, active = false): TrainingPlanSummarySnapshot => ({
+const workspaceId = "00000000-0000-4000-8000-000000000001";
+const resolveWorkspace = () => ({ workspaceId });
+
+const summary = (
+  planId: string,
+  version: string,
+  active = false,
+  name: string | null = null,
+): TrainingPlanSummarySnapshot => ({
   databaseId: `${planId}@${version}`,
   planId,
+  name,
   version,
   workoutCount: 3,
   active,
 });
 
+function repositoryWith(versions: readonly TrainingPlanSummarySnapshot[]) {
+  return { listTrainingPlans: vi.fn(async () => versions), findTrainingPlanVersion: vi.fn() };
+}
+
 describe("listTrainingPlans", () => {
-  it("lists the active plan first and then the newest plans and versions", async () => {
-    const repository = {
-      listTrainingPlans: vi.fn(async () => [
-        summary("performance_2026_08_v1", "1.0.0"),
-        summary("training_2026_09_v1", "1.0.0"),
-        summary("performance_2026_08_v2", "2.1.0", true),
-        summary("training_2026_09_v1", "1.10.0"),
-        summary("training_2026_09_v1", "1.9.0"),
-      ]),
-      findTrainingPlanVersion: vi.fn(),
-    };
+  it("shows each plan once, through its active or newest version, active first", async () => {
+    const repository = repositoryWith([
+      summary("performance_2026_08_v1", "1.0.0"),
+      summary("training_2026_09_v1", "1.0.0", false, "Treino de força"),
+      summary("performance_2026_08_v2", "2.1.0", true),
+      summary("training_2026_09_v1", "1.10.0", false, "Treino de força"),
+      summary("training_2026_09_v1", "1.9.0", false, "Treino de força"),
+    ]);
 
-    const plans = await listTrainingPlans({ repository, environment: "local" });
+    const plans = await listTrainingPlans({ repository, environment: "local", resolveWorkspace });
 
-    expect(repository.listTrainingPlans).toHaveBeenCalledWith("local");
+    expect(repository.listTrainingPlans).toHaveBeenCalledWith("local", workspaceId);
     expect(plans.map((plan) => `${plan.planId}@${plan.version}:${plan.active}`)).toEqual([
       "performance_2026_08_v2@2.1.0:true",
       "training_2026_09_v1@1.10.0:false",
-      "training_2026_09_v1@1.9.0:false",
-      "training_2026_09_v1@1.0.0:false",
       "performance_2026_08_v1@1.0.0:false",
     ]);
-    expect(plans[0]).toEqual({
-      id: "performance_2026_08_v2@2.1.0",
-      planId: "performance_2026_08_v2",
-      version: "2.1.0",
+    expect(plans[1]).toEqual({
+      id: "training_2026_09_v1@1.10.0",
+      planId: "training_2026_09_v1",
+      name: "Treino de força",
+      version: "1.10.0",
       workoutCount: 3,
-      active: true,
+      active: false,
     });
+  });
+
+  it("shows the active version of a plan even when a newer version exists", async () => {
+    const repository = repositoryWith([
+      summary("training_2026_09_v1", "1.0.0", true),
+      summary("training_2026_09_v1", "1.1.0"),
+    ]);
+
+    const plans = await listTrainingPlans({ repository, environment: "local", resolveWorkspace });
+
+    expect(plans).toHaveLength(1);
+    expect(plans[0]).toMatchObject({ version: "1.0.0", active: true, name: null });
   });
 });

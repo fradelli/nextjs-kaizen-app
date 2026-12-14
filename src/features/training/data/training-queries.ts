@@ -5,11 +5,13 @@ import { getServerEnvironment } from "@/lib/env/server";
 import { resolveFixedWorkspace } from "@/lib/security/workspace";
 import { getPublicTrainingPlan } from "../application/get-public-training-plan";
 import { getTrainingPlan } from "../application/get-training-plan";
+import { getTrainingPlanWorkout } from "../application/get-training-plan-workout";
 import { listTrainingPlans } from "../application/list-training-plans";
 import { getTodayScheduledTrainingStarts } from "../application/resolve-scheduled-training-starts";
 import { getTrainingDay } from "../application/get-training-day";
 import { getTrainingWeek } from "../application/get-training-week";
 import type {
+  TrainingPlanWorkoutDto,
   PublicTrainingPlanDto,
   ScheduledTrainingStartsDto,
   TrainingDayDto,
@@ -18,6 +20,7 @@ import type {
   TrainingPlanListItemDto,
 } from "../application/training-dto";
 import { TrainingProjectionError } from "../domain/training-projection.error";
+import { PrismaTrainingPlanCatalogRepository } from "./prisma-training-plan-catalog-repository";
 import { PrismaTrainingRepository } from "./prisma-training-repository";
 
 export async function queryPublicTrainingPlan(): Promise<PublicTrainingPlanDto> {
@@ -33,8 +36,9 @@ export async function queryTrainingPlanList(): Promise<readonly TrainingPlanList
   const environment = getServerEnvironment();
 
   return listTrainingPlans({
-    repository: new PrismaTrainingRepository(getDatabaseClient()),
+    repository: new PrismaTrainingPlanCatalogRepository(getDatabaseClient()),
     environment: environment.APP_ENV,
+    resolveWorkspace: resolveFixedWorkspace,
   });
 }
 
@@ -45,10 +49,28 @@ export async function queryTrainingPlan(
 
   return getTrainingPlan(
     {
-      repository: new PrismaTrainingRepository(getDatabaseClient()),
+      repository: new PrismaTrainingPlanCatalogRepository(getDatabaseClient()),
       environment: environment.APP_ENV,
+      resolveWorkspace: resolveFixedWorkspace,
     },
     { planVersionId },
+  );
+}
+
+export async function queryTrainingPlanWorkout(
+  planVersionId: string,
+  sessionId: string,
+): Promise<TrainingPlanWorkoutDto | null> {
+  const repository = new PrismaTrainingPlanCatalogRepository(getDatabaseClient());
+
+  return getTrainingPlanWorkout(
+    {
+      repository,
+      history: repository,
+      environment: getServerEnvironment().APP_ENV,
+      resolveWorkspace: resolveFixedWorkspace,
+    },
+    { planVersionId, sessionId },
   );
 }
 

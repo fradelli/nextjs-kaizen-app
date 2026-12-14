@@ -126,7 +126,8 @@ export type PersistedPlanActivation = Readonly<{
   logicalEnvironment: "local" | "preview" | "staging" | "production";
   trainingPlanVersionId: string | null;
   nutritionPlanVersionId: string | null;
-  pointerImportBatchId: string;
+  /** Null when the plan was chosen in the app. */
+  pointerImportBatchId: string | null;
   supersededAt: string | null;
 }>;
 

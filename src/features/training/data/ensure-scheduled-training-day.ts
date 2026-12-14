@@ -1,4 +1,5 @@
 import { roundUpToQuarterHour } from "../domain/training-schedule-time";
+import { readTrainingSessionNames, withTrainingSessionNames } from "./training-session-names";
 import "server-only";
 import { createHash } from "node:crypto";
 import { firstProjectedTrainingDate } from "../domain/training-edit-window";
@@ -106,7 +107,7 @@ async function loadScheduledTrainingDay(
 
   const plan =
     activePlan === undefined
-      ? await loadActiveTrainingPlanForSchedule(transaction, input.environment)
+      ? await loadActiveTrainingPlanForSchedule(transaction, input.environment, input.workspaceId)
       : activePlan;
   if (!plan) return;
   if (input.civilDate < firstProjectedTrainingDate(plan.activatedAt, now)) return;
@@ -227,9 +228,11 @@ export async function ensureScheduledTrainingDayInTransaction(
   }
 }
 
+/** The active plan, with the workout names the person gave in the workspace. */
 export async function loadActiveTrainingPlanForSchedule(
   client: Prisma.TransactionClient,
   environment: FindTrainingDayInput["environment"],
+  workspaceId: string,
 ) {
   const activation = await client.planActivation.findFirst({
     where: { domain: "training", logicalEnvironment: environment, supersededAt: null },
@@ -237,7 +240,11 @@ export async function loadActiveTrainingPlanForSchedule(
     include: { trainingPlan: { include: trainingPlanInclude } },
   });
   if (!activation?.trainingPlan) return null;
-  return { ...activation.trainingPlan, activatedAt: activation.activatedAt };
+  const names = await readTrainingSessionNames(client, workspaceId);
+  return {
+    ...withTrainingSessionNames(names, activation.trainingPlan),
+    activatedAt: activation.activatedAt,
+  };
 }
 
 function buildPlannedActivity(

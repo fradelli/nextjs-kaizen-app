@@ -1,6 +1,8 @@
+import { projectPlanWorkoutSession } from "@/features/training/application/get-training-plan-workout";
 import type {
   PublicTrainingExerciseDto,
   TrainingPlanDetailDto,
+  TrainingPlanWorkoutDto,
 } from "@/features/training/application/training-dto";
 
 function exercise(
@@ -42,8 +44,11 @@ export function trainingPlanDetailFixture(
   return {
     id: "8f0c2a61-6b1e-4c3d-9a57-2f4b1d0e9c11",
     planId: "training_2026_09_v1",
+    name: null,
     version: "1.1.0",
     active: true,
+    versions: [{ id: "8f0c2a61-6b1e-4c3d-9a57-2f4b1d0e9c11", version: "1.1.0", active: true }],
+    activePlan: { id: "8f0c2a61-6b1e-4c3d-9a57-2f4b1d0e9c11", name: null },
     sessions: [
       {
         sessionId: "t1",
@@ -118,5 +123,24 @@ export function trainingPlanDetailFixture(
       },
     ],
     ...overrides,
+  };
+}
+
+/** A workout of the plan fixture as the workout page reads it before it starts. */
+export function trainingPlanWorkoutFixture(
+  sessionId = "t1",
+  plan: TrainingPlanDetailDto = trainingPlanDetailFixture(),
+): TrainingPlanWorkoutDto {
+  const session = plan.sessions.find((candidate) => candidate.sessionId === sessionId)!;
+  const warmup =
+    session.assignmentRole === "main"
+      ? plan.sessions.find((candidate) =>
+          session.compatiblePreparationSessionIds.includes(candidate.sessionId),
+        )
+      : undefined;
+  return {
+    plan,
+    workout: projectPlanWorkoutSession(session, []),
+    warmup: warmup ? projectPlanWorkoutSession(warmup, []) : null,
   };
 }

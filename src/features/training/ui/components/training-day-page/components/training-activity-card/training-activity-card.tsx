@@ -1,7 +1,7 @@
 "use client";
-import { ControlTooltip } from "@/components/shared/control-tooltip/control-tooltip";
+import { BackButton } from "@/components/shared/back-button/back-button";
 
-import { ChevronUp, ChevronDown, ArrowLeft } from "lucide-react";
+import { ChevronUp, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { WorkoutTotals } from "./components/workout-totals/workout-totals";
 import styles from "./training-activity-card.module.css";
@@ -202,22 +202,17 @@ export function TrainingInlineActivityCard({
         <div className={dedicated ? styles.detailTop : trainingActivityCardStyles.top}>
           <div className="min-w-0 flex-1">
             {dedicated ? (
-              <Button tone="general" variant="default" size="icon" className={styles.back} asChild>
-                <ControlTooltip label={closeOverlay ? t("backToPreviousPage") : t("backToDay")}>
-                  <Link
-                    href={`/workout?date=${encodeURIComponent(civilDate)}`}
-                    onClick={(event) => {
-                      if (closeOverlay) {
-                        event.preventDefault();
-                        closeOverlay();
-                      }
-                    }}
-                    aria-label={closeOverlay ? t("backToPreviousPage") : t("backToDay")}
-                  >
-                    <ArrowLeft size={20} aria-hidden="true" focusable="false" />
-                  </Link>
-                </ControlTooltip>
-              </Button>
+              <BackButton
+                href={`/workout?date=${encodeURIComponent(civilDate)}`}
+                label={closeOverlay ? t("backToPreviousPage") : t("backToDay")}
+                className={styles.back}
+                onClick={(event) => {
+                  if (closeOverlay) {
+                    event.preventDefault();
+                    closeOverlay();
+                  }
+                }}
+              />
             ) : null}
             {!dedicated && (
               <h2 className={trainingActivityCardStyles.title}>

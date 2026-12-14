@@ -1,59 +1,74 @@
 import type { CivilDate } from "@/features/training/domain/training-day.types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { trainingPlanDetailFixture } from "../../../../../../tests/unit/fixtures/training-plan-detail.fixture";
-import { cleanup, render, screen, within } from "../../../../../../tests/support/render-localized";
+import {
+  trainingPlanDetailFixture,
+  trainingPlanWorkoutFixture,
+} from "../../../../../../tests/unit/fixtures/training-plan-detail.fixture";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "../../../../../../tests/support/render-localized";
 import { TrainingPlanWorkout } from "./training-plan-workout";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 afterEach(cleanup);
 
 const startAction = vi.fn(async () => ({ status: "idle" as const }));
-const plan = trainingPlanDetailFixture();
 
 describe("TrainingPlanWorkout", () => {
-  it("shows the workout with each exercise's block, sets, prescribed text, rest, and notes", () => {
+  it("shows the workout screen read only, with one empty set per prescribed set", () => {
     render(
       <TrainingPlanWorkout
-        plan={plan}
-        session={plan.sessions[0]!}
+        workout={trainingPlanWorkoutFixture()}
         scheduledStart={null}
         startAction={startAction}
       />,
     );
 
-    expect(screen.getByRole("heading", { level: 1, name: "Push Workout" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Voltar ao plano" })).toHaveAttribute(
       "href",
-      `/plans/${plan.id}`,
+      "/plans/8f0c2a61-6b1e-4c3d-9a57-2f4b1d0e9c11",
     );
-    expect(
-      screen.getByText(
-        "training_2026_09_v1 · versão 1.1.0 · 40 min planejados · Intensidade: moderate",
-      ),
-    ).toBeVisible();
-    expect(screen.getByText("Target duration includes warmup.")).toBeVisible();
-    expect(
-      screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent),
-    ).toEqual(["Parallel bar dip", "Decline push up"]);
+    expect(screen.getByRole("heading", { level: 2, name: "Push Workout" })).toBeVisible();
+    expect(screen.getByText("0/5")).toBeVisible();
+    expect(screen.getByText("Inicie o treino para registrar as séries.")).toBeVisible();
 
     const dip = screen.getByRole("article", { name: "Parallel bar dip" });
     expect(within(dip).getByText("3 séries")).toBeVisible();
-    expect(within(dip).getByText("10-12 repetitions")).toBeVisible();
     expect(within(dip).getByText("Descanso: 120s")).toBeVisible();
-    expect(within(dip).getByText("Approximately 2 repetitions in reserve.")).toBeVisible();
-    const decline = screen.getByRole("article", { name: "Decline push up" });
-    expect(within(decline).getByText("Bloco 1B")).toBeVisible();
-    expect(within(decline).getByText("Descanso: 90s")).toBeVisible();
+    const inputs = [...dip.querySelectorAll("input")];
+    expect(inputs.length).toBeGreaterThan(0);
+    for (const input of inputs) expect(input).toBeDisabled();
+    expect(within(dip).getByRole("button", { name: "Adicionar série" })).toBeDisabled();
+    expect(within(dip).queryByRole("switch")).toBeNull();
+    expect(within(dip).queryByRole("button", { name: "Nota" })).toBeNull();
+    expect(within(dip).getByRole("button", { name: "Histórico" })).toBeEnabled();
 
     expect(screen.getByRole("button", { name: "Iniciar treino" })).toBeVisible();
   });
 
-  it("opens today's scheduled occurrence instead of the dialog", () => {
+  it("shows the suggested warm-up on demand", () => {
     render(
       <TrainingPlanWorkout
-        plan={plan}
-        session={plan.sessions[0]!}
+        workout={trainingPlanWorkoutFixture()}
+        scheduledStart={null}
+        startAction={startAction}
+      />,
+    );
+
+    expect(screen.queryByRole("article", { name: "Arm circles" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Aquecimento" }));
+    expect(screen.getByRole("article", { name: "Arm circles" })).toBeVisible();
+  });
+
+  it("opens today's scheduled occurrence to start it", () => {
+    render(
+      <TrainingPlanWorkout
+        workout={trainingPlanWorkoutFixture()}
         scheduledStart={{ activityId: "a b", civilDate: "2026-12-04" as CivilDate }}
         startAction={startAction}
       />,
@@ -63,23 +78,25 @@ describe("TrainingPlanWorkout", () => {
       "href",
       "/workout/activity/a%20b?date=2026-12-04&start=1",
     );
-    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it.each([
-    ["a warm-up of the active plan", plan, plan.sessions[3]!],
-    ["a workout of a plan that is not active", { ...plan, active: false }, plan.sessions[0]!],
-  ])("offers no start on %s", (_case, value, session) => {
+    [
+      "a workout of a plan that is not active",
+      trainingPlanWorkoutFixture("t1", trainingPlanDetailFixture({ active: false })),
+      "Só o plano ativo permite iniciar um treino.",
+    ],
+    [
+      "a warm-up",
+      trainingPlanWorkoutFixture("pre_fv"),
+      "O aquecimento começa junto com um treino do plano.",
+    ],
+  ])("offers no start on %s", (_case, workout, notice) => {
     render(
-      <TrainingPlanWorkout
-        plan={value}
-        session={session}
-        scheduledStart={null}
-        startAction={startAction}
-      />,
+      <TrainingPlanWorkout workout={workout} scheduledStart={null} startAction={startAction} />,
     );
 
-    expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByText("Iniciar treino")).toBeNull();
+    expect(screen.getByText(notice)).toBeVisible();
   });
 });

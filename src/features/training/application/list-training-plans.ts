@@ -8,24 +8,62 @@ import type { TrainingPlanCatalogRepository } from "./training-repository";
 export type ListTrainingPlansDependencies = Readonly<{
   repository: TrainingPlanCatalogRepository;
   environment: TrainingEnvironment;
+  resolveWorkspace: () => Readonly<{ workspaceId: string }>;
 }>;
 
-/** Every plan version of the workspace: the active one first, then the newest plans. */
+/**
+ * One entry per plan, shown through its active version, or its newest version when it is not
+ * active: the active plan first, then the newest plans.
+ */
 export async function listTrainingPlans(
   dependencies: ListTrainingPlansDependencies,
 ): Promise<readonly TrainingPlanListItemDto[]> {
-  const plans = await dependencies.repository.listTrainingPlans(dependencies.environment);
-  return Object.freeze(
-    [...plans].sort(compareTrainingPlansForList).map((plan) =>
-      Object.freeze({
-        id: plan.databaseId,
-        planId: plan.planId,
-        version: plan.version,
-        workoutCount: plan.workoutCount,
-        active: plan.active,
-      }),
-    ),
+  const { workspaceId } = dependencies.resolveWorkspace();
+  const versions = await dependencies.repository.listTrainingPlans(
+    dependencies.environment,
+    workspaceId,
   );
+  return Object.freeze(
+    groupTrainingPlanVersions(versions)
+      .map((group) => pickDisplayedVersion(group))
+      .sort(compareTrainingPlansForList)
+      .map((plan) =>
+        Object.freeze({
+          id: plan.databaseId,
+          planId: plan.planId,
+          name: plan.name,
+          version: plan.version,
+          workoutCount: plan.workoutCount,
+          active: plan.active,
+        }),
+      ),
+  );
+}
+
+/** Versions grouped by plan, each group sorted from the newest version. */
+export function groupTrainingPlanVersions(
+  versions: readonly TrainingPlanSummarySnapshot[],
+): readonly (readonly TrainingPlanSummarySnapshot[])[] {
+  const groups = new Map<string, TrainingPlanSummarySnapshot[]>();
+  for (const version of versions) {
+    const group = groups.get(version.planId) ?? [];
+    group.push(version);
+    groups.set(version.planId, group);
+  }
+  return [...groups.values()].map((group) => group.sort(compareVersionsFromNewest));
+}
+
+function pickDisplayedVersion(
+  group: readonly TrainingPlanSummarySnapshot[],
+): TrainingPlanSummarySnapshot {
+  return group.find((version) => version.active) ?? group[0]!;
+}
+
+export function compareVersionsFromNewest(
+  left: Readonly<{ version: string }>,
+  right: Readonly<{ version: string }>,
+): number {
+  return right.version.localeCompare(left.version, undefined, { numeric: true });
 }
 
 function compareTrainingPlansForList(
@@ -35,6 +73,6 @@ function compareTrainingPlansForList(
   return (
     Number(right.active) - Number(left.active) ||
     right.planId.localeCompare(left.planId) ||
-    right.version.localeCompare(left.version, undefined, { numeric: true })
+    compareVersionsFromNewest(left, right)
   );
 }

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { getTrainingPlan } from "@/features/training/application/get-training-plan";
 import { listTrainingPlans } from "@/features/training/application/list-training-plans";
+import { PrismaTrainingPlanCatalogRepository } from "@/features/training/data/prisma-training-plan-catalog-repository";
 import { PrismaTrainingRepository } from "@/features/training/data/prisma-training-repository";
 import type { CivilDate } from "@/features/training/domain/training-day.types";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
@@ -68,36 +69,116 @@ function primaryActivities(client: PrismaClient, workspaceId: string) {
 }
 
 describe("plans and workout start with PostgreSQL", () => {
-  it("lists every plan version with the active one first and reads one version by ID", () =>
+  it("lists each plan once through its active version and reads every version by ID", () =>
     withImportDatabase(async (client) => {
       const fixture = await activePlanFixture(client);
-      const repository = new PrismaTrainingRepository(client);
+      const repository = new PrismaTrainingPlanCatalogRepository(client);
+      const dependencies = {
+        repository,
+        environment: "local" as const,
+        resolveWorkspace: () => ({ workspaceId: fixture.workspace.id }),
+      };
 
-      const plans = await listTrainingPlans({ repository, environment: "local" });
+      const plans = await listTrainingPlans(dependencies);
       expect(plans.map((plan) => [plan.version, plan.active, plan.workoutCount])).toEqual([
         ["1", true, 1],
-        ["2", false, 0],
       ]);
 
-      const plan = await getTrainingPlan(
-        { repository, environment: "local" },
-        { planVersionId: fixture.trainingPlan.id },
-      );
-      expect(plan).toMatchObject({ id: fixture.trainingPlan.id, active: true });
+      const plan = await getTrainingPlan(dependencies, { planVersionId: fixture.trainingPlan.id });
+      expect(plan).toMatchObject({
+        id: fixture.trainingPlan.id,
+        active: true,
+        versions: [
+          { id: fixture.otherTrainingPlan.id, version: "2", active: false },
+          { id: fixture.trainingPlan.id, version: "1", active: true },
+        ],
+      });
       expect(plan?.sessions.map((session) => session.sessionId)).toEqual([
         "test_main",
         "test_preparation",
         "test_preparation_b",
       ]);
       await expect(
-        getTrainingPlan(
-          { repository, environment: "local" },
-          { planVersionId: fixture.otherTrainingPlan.id },
-        ),
+        getTrainingPlan(dependencies, { planVersionId: fixture.otherTrainingPlan.id }),
       ).resolves.toMatchObject({ active: false });
       await expect(
-        getTrainingPlan({ repository, environment: "local" }, { planVersionId: randomUUID() }),
+        getTrainingPlan(dependencies, { planVersionId: randomUUID() }),
       ).resolves.toBeNull();
+    }));
+
+  it("shows a renamed workout everywhere, finished workouts included, keeping the imported name", () =>
+    withImportDatabase(async (client) => {
+      const fixture = await activePlanFixture(client);
+      const repository = new PrismaTrainingRepository(client);
+      const catalog = new PrismaTrainingPlanCatalogRepository(client);
+      await repository.addTrainingActivity({
+        workspaceId: fixture.workspace.id,
+        environment: "local",
+        civilDate: today,
+        type: "structured_training",
+        name: "Treino do plano",
+        sport: null,
+        sessionId: fixture.mainSession.sessionId,
+        plannedStartTime: "18:00",
+        plannedEndTime: "18:30",
+      });
+      const [recorded] = await primaryActivities(client, fixture.workspace.id);
+      await client.trainingDayActivity.update({ where: { id: recorded!.id }, data: completed() });
+      const rename = (sessionId: string, name: string) =>
+        catalog.renameTrainingWorkout({
+          workspaceId: fixture.workspace.id,
+          planVersionId: fixture.trainingPlan.id,
+          sessionId,
+          name,
+        });
+
+      await expect(rename(fixture.mainSession.sessionId, "Treino A")).resolves.toEqual({
+        status: "saved",
+      });
+      await expect(rename(fixture.mainSession.sessionId, "Treino A")).resolves.toEqual({
+        status: "unchanged",
+      });
+      await expect(rename("test_preparation", "Aquecimento")).resolves.toEqual({
+        status: "not_found",
+      });
+      await expect(rename("unknown", "Treino B")).resolves.toEqual({ status: "not_found" });
+
+      const day = await repository.findTrainingDay({
+        workspaceId: fixture.workspace.id,
+        civilDate: today,
+        environment: "local",
+      });
+      expect(day.activities.map((activity) => [activity.name, activity.session?.name])).toEqual([
+        ["Treino A", "Treino A"],
+      ]);
+      expect(
+        day.activePlan?.sessions.find((session) => session.sessionId === "test_main")?.name,
+      ).toBe("Treino A");
+      const sessionName = async (workspaceId: string) =>
+        (
+          await getTrainingPlan(
+            {
+              repository: catalog,
+              environment: "local",
+              resolveWorkspace: () => ({ workspaceId }),
+            },
+            { planVersionId: fixture.trainingPlan.id },
+          )
+        )?.sessions.find((session) => session.sessionId === "test_main")?.name;
+      expect(await sessionName(fixture.workspace.id)).toBe("Treino A");
+      expect(await sessionName(fixture.anotherWorkspace.id)).toBe("Sessão sintética");
+      // The records keep the names they were saved with.
+      expect((await primaryActivities(client, fixture.workspace.id))[0]!.name).toBe(recorded!.name);
+      await expect(
+        client.trainingSessionName.create({
+          data: {
+            workspaceId: fixture.workspace.id,
+            planId: "other",
+            sessionId: "test_main",
+            name: " Treino",
+          },
+        }),
+      ).rejects.toThrow();
     }));
 
   it("adds a workout to today at the nearest quarter hour with the chosen warm-up", () =>

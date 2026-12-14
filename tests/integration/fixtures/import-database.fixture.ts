@@ -115,6 +115,15 @@ export async function withImportDatabase(
         "utf8",
       ),
     );
+    await admin.query(
+      readFileSync(
+        "prisma/migrations/20261214040757_training_plan_names_and_app_activation/migration.sql",
+        "utf8",
+      ),
+    );
+    await admin.query(
+      readFileSync("prisma/migrations/20261214160000_training_workout_names/migration.sql", "utf8"),
+    );
     client = createConnection();
     await run(client, { schema, createConnection });
   } finally {

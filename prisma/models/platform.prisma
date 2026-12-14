@@ -32,6 +32,8 @@ model Workspace {
   agendaTodoReservation      TodoReservation[]
 
   workoutPlans                                WorkoutPlan[]
+  trainingPlanNames                           TrainingPlanName[]
+  trainingSessionNames                        TrainingSessionName[]
   equipmentGroups                             EquipmentGroup[]
   id                                          String                              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   createdAt                                   DateTime                            @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -80,13 +82,14 @@ model PlanActivation {
   logicalEnvironment     LogicalEnvironment    @map("logical_environment")
   trainingPlanVersionId  String?               @map("training_plan_version_id") @db.Uuid
   nutritionPlanVersionId String?               @map("nutrition_plan_version_id") @db.Uuid
-  pointerImportBatchId   String                @map("pointer_import_batch_id") @db.Uuid
+  /// Null when the plan was chosen in the app instead of by an imported pointer.
+  pointerImportBatchId   String?               @map("pointer_import_batch_id") @db.Uuid
   activatedAt            DateTime              @map("activated_at") @db.Timestamptz(6)
   supersededAt           DateTime?             @map("superseded_at") @db.Timestamptz(6)
   createdAt              DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   trainingPlan           TrainingPlanVersion?  @relation("PlanActivation_trainingPlan", fields: [trainingPlanVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "plan_activation_training_plan_fk")
   nutritionPlan          NutritionPlanVersion? @relation("PlanActivation_nutritionPlan", fields: [nutritionPlanVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "plan_activation_nutrition_plan_fk")
-  pointerBatch           ImportBatch           @relation("PlanActivation_pointerBatch", fields: [pointerImportBatchId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "plan_activation_pointer_batch_fk")
+  pointerBatch           ImportBatch?          @relation("PlanActivation_pointerBatch", fields: [pointerImportBatchId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "plan_activation_pointer_batch_fk")
 
   @@index([logicalEnvironment, domain, activatedAt], map: "plan_activation_i1")
   @@index([trainingPlanVersionId], map: "plan_activation_i2")

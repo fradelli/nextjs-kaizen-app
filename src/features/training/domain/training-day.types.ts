@@ -90,6 +90,8 @@ export type TrainingPlanSnapshot = Readonly<{
 export type TrainingPlanSummarySnapshot = Readonly<{
   databaseId: string;
   planId: string;
+  /** Name the workspace gave the plan, or `null` until it is renamed. */
+  name: string | null;
   version: string;
   workoutCount: number;
   active: boolean;
