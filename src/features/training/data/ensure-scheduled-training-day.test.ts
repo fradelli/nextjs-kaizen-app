@@ -20,6 +20,7 @@ describe("readScheduledTrainingDay", () => {
     const client = {
       dailyTrainingAssignment: { findUnique: async () => null, create },
       trainingDayActivity: { findMany: async () => [], create },
+      trainingSessionName: { findMany: async () => [] },
       planActivation: {
         findFirst: async () => ({
           trainingPlan: {
@@ -60,6 +61,7 @@ describe("readScheduledTrainingDay", () => {
     const client = {
       dailyTrainingAssignment: { findUnique: async () => null },
       trainingDayActivity: { findMany: async () => [] },
+      trainingSessionName: { findMany: async () => [] },
       planActivation: {
         findFirst: async () => ({
           activatedAt: new Date("2026-10-20T12:00:00Z"),
@@ -113,6 +115,7 @@ describe("weekly projection validation", () => {
     return {
       dailyTrainingAssignment: { findUnique: vi.fn().mockResolvedValue(null) },
       trainingDayActivity: { findMany: vi.fn().mockResolvedValue([]) },
+      trainingSessionName: { findMany: async () => [] },
       planActivation: {
         findFirst: vi.fn().mockResolvedValue({
           trainingPlan: {
@@ -223,6 +226,7 @@ describe("legacy schedule compatibility", () => {
     return {
       dailyTrainingAssignment: { findUnique: vi.fn().mockResolvedValue(null) },
       trainingDayActivity: { findMany: vi.fn().mockResolvedValue([]) },
+      trainingSessionName: { findMany: async () => [] },
       planActivation: {
         findFirst: vi.fn().mockResolvedValue({
           trainingPlan: {
@@ -313,6 +317,7 @@ describe("materialization idempotency", () => {
     const transaction = {
       trainingDayActivity: { findFirst: vi.fn().mockResolvedValue(null), create },
       dailyTrainingAssignment: { findUnique: vi.fn().mockResolvedValue(null), create },
+      trainingSessionName: { findMany: async () => [] },
       planActivation: { findFirst: vi.fn().mockResolvedValue(null) },
     } as unknown as Prisma.TransactionClient;
     await ensureScheduledTrainingDayInTransaction(transaction, {

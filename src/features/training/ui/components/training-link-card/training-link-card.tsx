@@ -9,6 +9,7 @@ import {
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
+import { EditableText } from "@/components/shared/editable-text/editable-text";
 import { trainingLinkCardStyles } from "./training-link-card.styles";
 import type { TrainingLinkCardProps } from "./training-link-card.types";
 
@@ -16,12 +17,27 @@ import type { TrainingLinkCardProps } from "./training-link-card.types";
 export function TrainingLinkCard({
   href,
   title,
-  titleMuted = false,
+  editTitle,
   titleExtras,
   marker,
   markerTone = "accent",
   description,
 }: TrainingLinkCardProps) {
+  function renderLink(text: string | null) {
+    return (
+      <Link
+        href={href}
+        className={
+          text
+            ? trainingLinkCardStyles.link
+            : `${trainingLinkCardStyles.link} ${trainingLinkCardStyles.muted}`
+        }
+      >
+        {text ?? editTitle?.placeholder}
+      </Link>
+    );
+  }
+
   return (
     <Item variant="outline" className={trainingLinkCardStyles.root}>
       <ItemMedia variant="icon" className={trainingLinkCardStyles.marker[markerTone]}>
@@ -29,16 +45,13 @@ export function TrainingLinkCard({
       </ItemMedia>
       <ItemContent>
         <ItemTitle className={trainingLinkCardStyles.title}>
-          <Link
-            href={href}
-            className={
-              titleMuted
-                ? `${trainingLinkCardStyles.link} ${trainingLinkCardStyles.muted}`
-                : trainingLinkCardStyles.link
-            }
-          >
-            {title}
-          </Link>
+          {editTitle ? (
+            <EditableText value={title} {...editTitle}>
+              {renderLink}
+            </EditableText>
+          ) : (
+            renderLink(title)
+          )}
           {titleExtras ? (
             <span className={trainingLinkCardStyles.extras}>{titleExtras}</span>
           ) : null}

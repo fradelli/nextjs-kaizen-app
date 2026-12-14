@@ -410,3 +410,16 @@ model TrainingPlanName {
   @@id([workspaceId, planId])
   @@map("training_plan_name")
 }
+
+/// Name a person gives to a workout of a plan; every version of the plan shares it.
+model TrainingSessionName {
+  workspaceId String    @map("workspace_id") @db.Uuid
+  planId      String    @map("plan_id") @db.Text
+  sessionId   String    @map("session_id") @db.Text
+  name        String    @db.Text
+  updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+
+  @@id([workspaceId, planId, sessionId])
+  @@map("training_session_name")
+}

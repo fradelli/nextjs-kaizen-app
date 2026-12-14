@@ -71,7 +71,11 @@ describe("getTrainingPlan", () => {
       { planVersionId },
     );
 
-    expect(repository.findTrainingPlanVersion).toHaveBeenCalledWith(planVersionId, "local");
+    expect(repository.findTrainingPlanVersion).toHaveBeenCalledWith(
+      planVersionId,
+      "local",
+      resolveWorkspace().workspaceId,
+    );
     expect(plan).toMatchObject({
       id: planVersionId,
       planId: "plan-v1",

@@ -1,4 +1,9 @@
 import "server-only";
+import {
+  readTrainingSessionNames,
+  trainingSessionName,
+  type TrainingSessionNames,
+} from "./training-session-names";
 import { Prisma } from "@/generated/prisma/client";
 import { getDatabaseClient } from "@/lib/db/client";
 import { getServerEnvironment } from "@/lib/env/server";
@@ -36,7 +41,8 @@ export async function queryTrainingCalendar(civilDate: string, count: number, al
   const environment = getServerEnvironment().APP_ENV;
   const days = await getDatabaseClient().$transaction(
     async (tx) => {
-      const plan = await loadActiveTrainingPlanForSchedule(tx, environment);
+      const plan = await loadActiveTrainingPlanForSchedule(tx, environment, workspaceId);
+      const names = await readTrainingSessionNames(tx, workspaceId);
       const where = {
         workspaceId,
         civilDate: {
@@ -68,7 +74,7 @@ export async function queryTrainingCalendar(civilDate: string, count: number, al
               ? assignment.reason
               : (scheduled?.assignment.reason ?? null),
           activities: [
-            ...persisted.filter(isOfDay).map(projectPersisted),
+            ...persisted.filter(isOfDay).map((row) => projectPersisted(row, names)),
             ...projectScheduled(scheduled),
           ].sort(byPlannedStart),
         });
@@ -93,6 +99,8 @@ function readPersistedActivities(
       civilDate: true,
       type: true,
       name: true,
+      plan: { select: { planId: true } },
+      session: { select: { sessionId: true } },
       status: true,
       revision: true,
       plannedStartMinute: true,
@@ -105,9 +113,14 @@ function readPersistedActivities(
   });
 }
 
-function projectPersisted(row: PersistedActivity) {
+function projectPersisted(row: PersistedActivity, names: TrainingSessionNames) {
+  const { plan, session, ...activity } = row;
   return projectTrainingCalendarActivity({
-    ...row,
+    ...activity,
+    name:
+      plan && session
+        ? trainingSessionName(names, plan.planId, session.sessionId, activity.name)
+        : activity.name,
     intervals: row.intervals.map((interval) => ({
       startedAt: interval.startedAt.toISOString(),
       endedAt: interval.endedAt?.toISOString() ?? null,

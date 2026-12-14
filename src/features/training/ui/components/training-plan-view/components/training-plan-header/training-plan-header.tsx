@@ -6,37 +6,29 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@fradelli/ui/dropdown-menu";
-import { CircleCheck, Dumbbell, Ellipsis, History } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { CircleCheck, Dumbbell, Ellipsis } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
 import { BackButton } from "@/components/shared/back-button/back-button";
 import { TrainingPlanActivateDialog } from "@/features/training/ui/components/training-plan-activate-dialog/training-plan-activate-dialog";
-import { TrainingPlanRenameButton } from "@/features/training/ui/components/training-plan-rename-button/training-plan-rename-button";
+import { EditableText } from "@/components/shared/editable-text/editable-text";
+import { trainingPlanNameMaxLength } from "@/features/training/application/manage-training-plans";
+import { useTrainingNameSave } from "@/features/training/ui/hooks/use-training-name-save/use-training-name-save";
 import { trainingPlanHeaderStyles } from "./training-plan-header.styles";
 import type { TrainingPlanHeaderProps } from "./training-plan-header.types";
 
+/**
+ * The plan name, active badge, and workout count. A plan reads as one plan: its versions stay in
+ * the database for the workouts recorded with them, and never show here.
+ */
 export function TrainingPlanHeader({ plan, workoutCount, actions }: TrainingPlanHeaderProps) {
   const t = useTranslations("plans");
-  const router = useRouter();
   const [activating, setActivating] = useState(false);
+  const saveName = useTrainingNameSave(actions.rename, { planVersionId: plan.id });
   const menuRef = useRef<HTMLButtonElement>(null);
-  const name = plan.name ?? t("unnamedPlan");
-  // Another version of this same plan is the active one: say so instead of mixing them up.
-  const activeSibling = plan.active
-    ? null
-    : (plan.versions.find((version) => version.active) ?? null);
 
   return (
     <header className={trainingPlanHeaderStyles.root}>
@@ -47,71 +39,45 @@ export function TrainingPlanHeader({ plan, workoutCount, actions }: TrainingPlan
         </div>
         <div className={trainingPlanHeaderStyles.content}>
           <div className={trainingPlanHeaderStyles.heading}>
-            <h1 id="training-plan-title" className={trainingPlanHeaderStyles.title}>
-              {name}
-            </h1>
-            <TrainingPlanRenameButton plan={plan} action={actions.rename} />
+            <EditableText
+              value={plan.name}
+              onSave={saveName}
+              label={t("nameLabel")}
+              editLabel={(value) => t("renamePlan", { name: value ?? t("unnamedPlan") })}
+              placeholder={t("unnamedPlan")}
+              maxLength={trainingPlanNameMaxLength}
+              textClassName={trainingPlanHeaderStyles.title}
+            >
+              {(text) => (
+                <h1 id="training-plan-title" className={trainingPlanHeaderStyles.title}>
+                  {text ?? t("unnamedPlan")}
+                </h1>
+              )}
+            </EditableText>
             {plan.active ? <Badge variant="success">{t("active")}</Badge> : null}
           </div>
           <p className={trainingPlanHeaderStyles.metadata}>
-            <span>{t("versionLink", { version: plan.version })}</span>
-            <span aria-hidden>·</span>
-            <span>{t("workoutCount", { count: workoutCount })}</span>
-            {activeSibling ? (
-              <>
-                <span aria-hidden>·</span>
-                <Link
-                  href={`/plans/${encodeURIComponent(activeSibling.id)}`}
-                  className={trainingPlanHeaderStyles.activeVersionLink}
-                >
-                  {t("viewActiveVersion", { version: activeSibling.version })}
-                </Link>
-              </>
-            ) : null}
+            {t("workoutCount", { count: workoutCount })}
           </p>
         </div>
-        <div className={trainingPlanHeaderStyles.actions}>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              ref={menuRef}
-              render={<Button variant="outline" size="icon" aria-label={t("planMenu")} />}
-            >
-              <Ellipsis aria-hidden />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-48">
-              {plan.active ? null : (
-                <>
-                  <DropdownMenuItem onClick={() => setActivating(true)}>
-                    <CircleCheck aria-hidden />
-                    {t("makeActive")}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                </>
-              )}
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>
-                  <History aria-hidden />
-                  {t("versions")}
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  <DropdownMenuRadioGroup
-                    value={plan.id}
-                    onValueChange={(id) => router.push(`/plans/${encodeURIComponent(String(id))}`)}
-                  >
-                    {plan.versions.map((version) => (
-                      <DropdownMenuRadioItem key={version.id} value={version.id}>
-                        {t("versionLink", { version: version.version })}
-                        {version.active ? (
-                          <DropdownMenuShortcut>{t("active")}</DropdownMenuShortcut>
-                        ) : null}
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        {plan.active ? null : (
+          <div className={trainingPlanHeaderStyles.actions}>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                ref={menuRef}
+                render={<Button variant="outline" size="icon" aria-label={t("planMenu")} />}
+              >
+                <Ellipsis aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-48">
+                <DropdownMenuItem onClick={() => setActivating(true)}>
+                  <CircleCheck aria-hidden />
+                  {t("makeActive")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        )}
       </div>
       {activating ? (
         <TrainingPlanActivateDialog

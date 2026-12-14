@@ -6,5 +6,6 @@ export type TrainingPlanManagementAction = (
 
 export type TrainingPlanManagementActions = Readonly<{
   rename: TrainingPlanManagementAction;
+  renameWorkout: TrainingPlanManagementAction;
   activate: TrainingPlanManagementAction;
 }>;

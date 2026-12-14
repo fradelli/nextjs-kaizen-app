@@ -47,6 +47,7 @@ export function TrainingPlanView({ plan, actions }: TrainingPlanViewProps) {
                   planVersionId={plan.id}
                   session={session}
                   marker={workoutLetter(index)}
+                  rename={actions.renameWorkout}
                 />
               </li>
             ))}

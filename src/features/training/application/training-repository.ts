@@ -1,6 +1,7 @@
 import type {
   ActivateTrainingPlanVersionCommand,
   RenameTrainingPlanCommand,
+  RenameTrainingWorkoutCommand,
   TrainingPlanManagementResult,
 } from "./training-plan-management.types";
 import type {
@@ -50,9 +51,11 @@ export interface TrainingPlanCatalogRepository {
     environment: TrainingEnvironment,
     workspaceId: string,
   ): Promise<readonly TrainingPlanSummarySnapshot[]>;
+  /** One plan version, with the names the workspace gave its workouts. */
   findTrainingPlanVersion(
     planVersionId: string,
     environment: TrainingEnvironment,
+    workspaceId: string,
   ): Promise<Readonly<{ plan: TrainingPlanSnapshot; active: boolean }> | null>;
 }
 
@@ -66,6 +69,7 @@ export interface TrainingExerciseHistoryRepository {
 
 export interface TrainingPlanManagementRepository {
   renameTrainingPlan(input: RenameTrainingPlanCommand): Promise<TrainingPlanManagementResult>;
+  renameTrainingWorkout(input: RenameTrainingWorkoutCommand): Promise<TrainingPlanManagementResult>;
   activateTrainingPlanVersion(
     input: ActivateTrainingPlanVersionCommand,
   ): Promise<TrainingPlanManagementResult>;

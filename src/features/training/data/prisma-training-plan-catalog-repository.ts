@@ -10,6 +10,7 @@ import type {
 import type {
   ActivateTrainingPlanVersionCommand,
   RenameTrainingPlanCommand,
+  RenameTrainingWorkoutCommand,
   TrainingPlanManagementResult,
 } from "../application/training-plan-management.types";
 import type {
@@ -18,6 +19,7 @@ import type {
   TrainingPlanManagementRepository,
 } from "../application/training-repository";
 import { mapPrismaTrainingPlan } from "./prisma-training.mapper";
+import { readTrainingSessionNames, withTrainingSessionNames } from "./training-session-names";
 import { trainingPlanInclude } from "./prisma-training-repository.types";
 import { readTrainingExerciseHistory } from "./read-training-exercise-history";
 
@@ -78,6 +80,7 @@ export class PrismaTrainingPlanCatalogRepository
   async findTrainingPlanVersion(
     planVersionId: string,
     environment: TrainingEnvironment,
+    workspaceId: string,
   ): Promise<Readonly<{ plan: TrainingPlanSnapshot; active: boolean }> | null> {
     const plan = await this.client.trainingPlanVersion.findUnique({
       where: { id: planVersionId },
@@ -85,8 +88,9 @@ export class PrismaTrainingPlanCatalogRepository
     });
     if (!plan) return null;
     const activeVersionId = await findActiveTrainingPlanVersionId(this.client, environment);
+    const names = await readTrainingSessionNames(this.client, workspaceId);
     return Object.freeze({
-      plan: mapPrismaTrainingPlan(plan),
+      plan: mapPrismaTrainingPlan(withTrainingSessionNames(names, plan)),
       active: plan.id === activeVersionId,
     });
   }
@@ -107,6 +111,38 @@ export class PrismaTrainingPlanCatalogRepository
     if (current?.name === input.name) return { status: "unchanged" };
     await this.client.trainingPlanName.upsert({
       where: { workspaceId_planId: key },
+      create: { ...key, name: input.name },
+      update: { name: input.name, updatedAt: new Date() },
+    });
+    return { status: "saved" };
+  }
+
+  async renameTrainingWorkout(
+    input: RenameTrainingWorkoutCommand,
+  ): Promise<TrainingPlanManagementResult> {
+    const session = await this.client.trainingSessionDefinition.findUnique({
+      where: {
+        trainingPlanVersionId_sessionId: {
+          trainingPlanVersionId: input.planVersionId,
+          sessionId: input.sessionId,
+        },
+      },
+      select: { name: true, assignmentRole: true, plan: { select: { planId: true } } },
+    });
+    // Only workouts are named here; a warm-up keeps the name of its plan.
+    if (!session || session.assignmentRole !== "main") return { status: "not_found" };
+    const key = {
+      workspaceId: input.workspaceId,
+      planId: session.plan.planId,
+      sessionId: input.sessionId,
+    };
+    const current = await this.client.trainingSessionName.findUnique({
+      where: { workspaceId_planId_sessionId: key },
+      select: { name: true },
+    });
+    if ((current?.name ?? session.name) === input.name) return { status: "unchanged" };
+    await this.client.trainingSessionName.upsert({
+      where: { workspaceId_planId_sessionId: key },
       create: { ...key, name: input.name },
       update: { name: input.name, updatedAt: new Date() },
     });

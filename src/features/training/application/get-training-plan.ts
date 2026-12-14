@@ -23,6 +23,7 @@ export async function getTrainingPlan(
   const found = await dependencies.repository.findTrainingPlanVersion(
     input.planVersionId,
     dependencies.environment,
+    workspaceId,
   );
   if (!found) return null;
   const versions = await dependencies.repository.listTrainingPlans(

@@ -106,6 +106,81 @@ describe("plans and workout start with PostgreSQL", () => {
       ).resolves.toBeNull();
     }));
 
+  it("shows a renamed workout everywhere, finished workouts included, keeping the imported name", () =>
+    withImportDatabase(async (client) => {
+      const fixture = await activePlanFixture(client);
+      const repository = new PrismaTrainingRepository(client);
+      const catalog = new PrismaTrainingPlanCatalogRepository(client);
+      await repository.addTrainingActivity({
+        workspaceId: fixture.workspace.id,
+        environment: "local",
+        civilDate: today,
+        type: "structured_training",
+        name: "Treino do plano",
+        sport: null,
+        sessionId: fixture.mainSession.sessionId,
+        plannedStartTime: "18:00",
+        plannedEndTime: "18:30",
+      });
+      const [recorded] = await primaryActivities(client, fixture.workspace.id);
+      await client.trainingDayActivity.update({ where: { id: recorded!.id }, data: completed() });
+      const rename = (sessionId: string, name: string) =>
+        catalog.renameTrainingWorkout({
+          workspaceId: fixture.workspace.id,
+          planVersionId: fixture.trainingPlan.id,
+          sessionId,
+          name,
+        });
+
+      await expect(rename(fixture.mainSession.sessionId, "Treino A")).resolves.toEqual({
+        status: "saved",
+      });
+      await expect(rename(fixture.mainSession.sessionId, "Treino A")).resolves.toEqual({
+        status: "unchanged",
+      });
+      await expect(rename("test_preparation", "Aquecimento")).resolves.toEqual({
+        status: "not_found",
+      });
+      await expect(rename("unknown", "Treino B")).resolves.toEqual({ status: "not_found" });
+
+      const day = await repository.findTrainingDay({
+        workspaceId: fixture.workspace.id,
+        civilDate: today,
+        environment: "local",
+      });
+      expect(day.activities.map((activity) => [activity.name, activity.session?.name])).toEqual([
+        ["Treino A", "Treino A"],
+      ]);
+      expect(
+        day.activePlan?.sessions.find((session) => session.sessionId === "test_main")?.name,
+      ).toBe("Treino A");
+      const sessionName = async (workspaceId: string) =>
+        (
+          await getTrainingPlan(
+            {
+              repository: catalog,
+              environment: "local",
+              resolveWorkspace: () => ({ workspaceId }),
+            },
+            { planVersionId: fixture.trainingPlan.id },
+          )
+        )?.sessions.find((session) => session.sessionId === "test_main")?.name;
+      expect(await sessionName(fixture.workspace.id)).toBe("Treino A");
+      expect(await sessionName(fixture.anotherWorkspace.id)).toBe("Sessão sintética");
+      // The records keep the names they were saved with.
+      expect((await primaryActivities(client, fixture.workspace.id))[0]!.name).toBe(recorded!.name);
+      await expect(
+        client.trainingSessionName.create({
+          data: {
+            workspaceId: fixture.workspace.id,
+            planId: "other",
+            sessionId: "test_main",
+            name: " Treino",
+          },
+        }),
+      ).rejects.toThrow();
+    }));
+
   it("adds a workout to today at the nearest quarter hour with the chosen warm-up", () =>
     withImportDatabase(async (client) => {
       const fixture = await activePlanFixture(client);

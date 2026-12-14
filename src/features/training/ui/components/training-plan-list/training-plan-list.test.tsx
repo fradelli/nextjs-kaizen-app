@@ -44,9 +44,9 @@ function cards() {
   return within(screen.getByRole("list", { name: "Planos de treino" })).getAllByRole("listitem");
 }
 
-async function openRename(card: HTMLElement) {
+function editName(card: HTMLElement) {
   fireEvent.click(within(card).getByRole("button", { name: /^Renomear / }));
-  return screen.findByRole("dialog", { name: "Renomear plano" });
+  return within(card).getByRole("textbox", { name: "Nome do plano" });
 }
 
 describe("TrainingPlanList", () => {
@@ -101,33 +101,67 @@ describe("TrainingPlanList", () => {
     expect(screen.queryByText("Tornar ativo")).toBeNull();
   });
 
-  it("renames a plan with the typed name and refreshes the list", async () => {
+  it("edits the name in place, selected, and saves it with Enter", async () => {
     const renameAction = rename();
     render(<TrainingPlanList plans={[strength, unnamed]} rename={renameAction} />);
 
-    const dialog = await openRename(cards()[1]!);
-    fireEvent.change(within(dialog).getByRole("textbox", { name: "Nome do plano" }), {
-      target: { value: "Calistenia" },
-    });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }));
+    const field = editName(cards()[0]!);
+    expect(field).toHaveValue("Treino de força");
+    expect(field).toHaveFocus();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.change(field, { target: { value: "  Força   máxima " } });
+    fireEvent.keyDown(field, { key: "Enter" });
 
     await waitFor(() => expect(navigation.refresh).toHaveBeenCalledOnce());
-    const formData = renameAction.mock.calls[0]![0];
-    expect(Object.fromEntries(formData)).toEqual({ planVersionId: "b", name: "Calistenia" });
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(Object.fromEntries(renameAction.mock.calls[0]![0])).toEqual({
+      planVersionId: "a",
+      name: "Força máxima",
+    });
+    expect(await screen.findByRole("link", { name: "Força máxima" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Renomear Força máxima" })).toHaveFocus();
   });
 
-  it("keeps the rename dialog open with the error when the name is rejected", async () => {
+  it("saves when the field loses focus", async () => {
+    const renameAction = rename();
+    render(<TrainingPlanList plans={[unnamed]} rename={renameAction} />);
+
+    const field = editName(cards()[0]!);
+    expect(field).toHaveValue("");
+    fireEvent.change(field, { target: { value: "Calistenia" } });
+    fireEvent.blur(field);
+
+    await waitFor(() => expect(renameAction).toHaveBeenCalledOnce());
+    expect(await screen.findByRole("link", { name: "Calistenia" })).toBeVisible();
+  });
+
+  it("gives up with Esc and closes without saving an unchanged name", () => {
+    const renameAction = rename();
+    render(<TrainingPlanList plans={[strength]} rename={renameAction} />);
+
+    fireEvent.change(editName(cards()[0]!), { target: { value: "Outro" } });
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
+    expect(screen.getByRole("link", { name: "Treino de força" })).toBeVisible();
+
+    fireEvent.keyDown(editName(cards()[0]!), { key: "Enter" });
+    expect(screen.getByRole("link", { name: "Treino de força" })).toBeVisible();
+    expect(renameAction).not.toHaveBeenCalled();
+  });
+
+  it("keeps the field open with the error when the name is rejected", async () => {
     const renameAction = vi.fn<TrainingPlanManagementAction>(async () => ({
       status: "invalid",
       field: "name",
     }));
-    render(<TrainingPlanList plans={[strength]} rename={renameAction} />);
+    render(<TrainingPlanList plans={[unnamed]} rename={renameAction} />);
 
-    const dialog = await openRename(cards()[0]!);
-    fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }));
+    const field = editName(cards()[0]!);
+    fireEvent.change(field, { target: { value: "Calistenia" } });
+    fireEvent.keyDown(field, { key: "Enter" });
 
-    expect(await within(dialog).findByText("Informe um nome com até 80 caracteres.")).toBeVisible();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Informe um nome com até 80 caracteres.",
+    );
+    expect(field).toHaveAttribute("aria-invalid", "true");
     expect(navigation.refresh).not.toHaveBeenCalled();
   });
 

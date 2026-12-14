@@ -2,7 +2,7 @@ import type { TrainingEnvironment } from "../domain/training-day.types";
 import type { TrainingPlanManagementResult } from "./training-plan-management.types";
 import type { TrainingPlanManagementRepository } from "./training-repository";
 
-/** Longest plan name; the database enforces the same limit. */
+/** Longest plan or workout name; the database enforces the same limit. */
 export const trainingPlanNameMaxLength = 80;
 
 const planVersionIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,14 +19,40 @@ export async function renameTrainingPlan(
 ): Promise<TrainingPlanManagementResult> {
   if (!planVersionIdPattern.test(input.planVersionId))
     return { status: "invalid", field: "planVersionId" };
-  const name = input.name.trim().replace(/\s+/g, " ");
-  if (!name || name.length > trainingPlanNameMaxLength) return { status: "invalid", field: "name" };
+  const name = normalizeName(input.name);
+  if (!name) return { status: "invalid", field: "name" };
   const { workspaceId } = dependencies.resolveWorkspace();
   return dependencies.repository.renameTrainingPlan({
     workspaceId,
     planVersionId: input.planVersionId,
     name,
   });
+}
+
+/** Name the workout in every version of the plan, trimmed; an empty or too long name is rejected. */
+export async function renameTrainingWorkout(
+  dependencies: ManageTrainingPlansDependencies,
+  input: Readonly<{ planVersionId: string; sessionId: string; name: string }>,
+): Promise<TrainingPlanManagementResult> {
+  if (!planVersionIdPattern.test(input.planVersionId))
+    return { status: "invalid", field: "planVersionId" };
+  if (!input.sessionId || input.sessionId.length > 200)
+    return { status: "invalid", field: "sessionId" };
+  const name = normalizeName(input.name);
+  if (!name) return { status: "invalid", field: "name" };
+  const { workspaceId } = dependencies.resolveWorkspace();
+  return dependencies.repository.renameTrainingWorkout({
+    workspaceId,
+    planVersionId: input.planVersionId,
+    sessionId: input.sessionId,
+    name,
+  });
+}
+
+/** The name trimmed, with inner spaces collapsed; `null` when empty or too long. */
+function normalizeName(value: string): string | null {
+  const name = value.trim().replace(/\s+/g, " ");
+  return name && name.length <= trainingPlanNameMaxLength ? name : null;
 }
 
 /**
