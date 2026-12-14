@@ -44,6 +44,7 @@ describe("TrainingPlanView", () => {
     expect(screen.getByText("Versão 1.1.0")).toBeVisible();
     expect(screen.getByText("2 treinos")).toBeVisible();
     expect(screen.getByRole("link", { name: "Planos" })).toHaveAttribute("href", "/plans");
+    expect(screen.getByRole("button", { name: "Renomear Treino de força" })).toBeVisible();
     expect(screen.queryByText(/training_2026_09_v1/)).toBeNull();
   });
 
@@ -79,7 +80,7 @@ describe("TrainingPlanView", () => {
     const planActions = actions();
     render(<TrainingPlanView plan={trainingPlanDetailFixture()} actions={planActions} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Renomear plano" }));
+    fireEvent.click(screen.getByRole("button", { name: "Renomear Plano sem nome" }));
     const dialog = await screen.findByRole("dialog", { name: "Renomear plano" });
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Nome do plano" }), {
       target: { value: "Calistenia" },

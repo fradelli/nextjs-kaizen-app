@@ -247,7 +247,6 @@
   "plans": {
     "title": "Plans",
     "listLabel": "Training plans",
-    "version": "version {version}",
     "workoutCount": "{count, plural, one {# workout} other {# workouts}}",
     "active": "Active",
     "available": "Available",
@@ -255,9 +254,7 @@
     "backToPlan": "Back to the plan",
     "workouts": "Workouts",
     "exercises": "Exercises",
-    "intensityValue": "Intensity: {intensity}",
     "block": "Block",
-    "notes": "Notes",
     "emptyTitle": "No plans",
     "emptyDescription": "There are no training plans yet. When a plan is imported, it will appear here.",
     "startWorkout": "Start workout",
@@ -273,7 +270,6 @@
     "newPlan": "New plan",
     "newPlanUnavailable": "Creating plans is not available yet.",
     "unnamedPlan": "Unnamed plan",
-    "planActions": "Actions for {name}",
     "rename": "Rename",
     "renameTitle": "Rename plan",
     "renameDescription": "The name applies to every version of the plan ({planId}).",
@@ -302,7 +298,11 @@
     "planMenu": "More plan actions",
     "viewActiveVersion": "View the active version ({version})",
     "noWorkoutsTitle": "No workouts",
-    "noWorkoutsDescription": "This plan has no workouts yet."
+    "noWorkoutsDescription": "This plan has no workouts yet.",
+    "readOnlyUntilStart": "Start the workout to record sets.",
+    "startOnlyActivePlan": "Only the active plan can start a workout.",
+    "warmupStartsWithWorkout": "A warm-up starts together with a workout of the plan.",
+    "renamePlan": "Rename {name}"
   },
   "feedback": {
     "rescheduleStarted": "Only activities that have not started, including warm-up, can be moved to another date.",

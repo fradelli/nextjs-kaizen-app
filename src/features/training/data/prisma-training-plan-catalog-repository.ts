@@ -3,6 +3,7 @@ import "server-only";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type {
   TrainingEnvironment,
+  TrainingExerciseHistory,
   TrainingPlanSnapshot,
   TrainingPlanSummarySnapshot,
 } from "../domain/training-day.types";
@@ -12,19 +13,31 @@ import type {
   TrainingPlanManagementResult,
 } from "../application/training-plan-management.types";
 import type {
+  TrainingExerciseHistoryRepository,
   TrainingPlanCatalogRepository,
   TrainingPlanManagementRepository,
 } from "../application/training-repository";
 import { mapPrismaTrainingPlan } from "./prisma-training.mapper";
 import { trainingPlanInclude } from "./prisma-training-repository.types";
+import { readTrainingExerciseHistory } from "./read-training-exercise-history";
 
 type PlanReadClient = PrismaClient | Prisma.TransactionClient;
 
 /** Training plans as the workspace sees them: names, versions, and the active choice. */
 export class PrismaTrainingPlanCatalogRepository
-  implements TrainingPlanCatalogRepository, TrainingPlanManagementRepository
+  implements
+    TrainingPlanCatalogRepository,
+    TrainingPlanManagementRepository,
+    TrainingExerciseHistoryRepository
 {
   constructor(private readonly client: PrismaClient) {}
+
+  listTrainingExerciseHistory(
+    workspaceId: string,
+    exerciseIds: readonly string[],
+  ): Promise<readonly TrainingExerciseHistory[]> {
+    return readTrainingExerciseHistory(this.client, { workspaceId, exerciseIds });
+  }
 
   async listTrainingPlans(
     environment: TrainingEnvironment,

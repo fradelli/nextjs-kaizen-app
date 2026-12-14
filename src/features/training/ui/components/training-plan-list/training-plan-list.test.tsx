@@ -9,8 +9,8 @@ import {
   waitFor,
   within,
 } from "../../../../../../tests/support/render-localized";
+import type { TrainingPlanManagementAction } from "@/features/training/ui/training-plan-action.types";
 import { TrainingPlanList } from "./training-plan-list";
-import type { TrainingPlanManagementActions } from "@/features/training/ui/training-plan-action.types";
 
 const navigation = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navigation }));
@@ -36,25 +36,22 @@ const unnamed: TrainingPlanListItemDto = {
   active: false,
 };
 
-function actions(): TrainingPlanManagementActions {
-  return {
-    rename: vi.fn(async () => ({ status: "saved" as const })),
-    activate: vi.fn(async () => ({ status: "saved" as const })),
-  };
+function rename() {
+  return vi.fn<TrainingPlanManagementAction>(async () => ({ status: "saved" }));
 }
 
 function cards() {
   return within(screen.getByRole("list", { name: "Planos de treino" })).getAllByRole("listitem");
 }
 
-async function openMenu(card: HTMLElement) {
-  fireEvent.click(within(card).getByRole("button", { name: /^Ações de/ }));
-  return screen.findByRole("menu");
+async function openRename(card: HTMLElement) {
+  fireEvent.click(within(card).getByRole("button", { name: /^Renomear / }));
+  return screen.findByRole("dialog", { name: "Renomear plano" });
 }
 
 describe("TrainingPlanList", () => {
   it("shows each plan by name with its workout count, the active one marked, and no version", () => {
-    render(<TrainingPlanList plans={[strength, unnamed]} actions={actions()} />);
+    render(<TrainingPlanList plans={[strength, unnamed]} rename={rename()} />);
 
     expect(screen.getByRole("heading", { level: 1, name: "Planos" })).toBeVisible();
     const [first, second] = cards();
@@ -73,7 +70,7 @@ describe("TrainingPlanList", () => {
   });
 
   it("filters plans by name, ignoring case and accents", () => {
-    render(<TrainingPlanList plans={[strength, unnamed]} actions={actions()} />);
+    render(<TrainingPlanList plans={[strength, unnamed]} rename={rename()} />);
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Buscar plano" }), {
       target: { value: "FORCA" },
@@ -89,76 +86,53 @@ describe("TrainingPlanList", () => {
   });
 
   it("keeps creating plans unavailable until the editor exists", () => {
-    render(<TrainingPlanList plans={[strength]} actions={actions()} />);
+    render(<TrainingPlanList plans={[strength]} rename={rename()} />);
 
     expect(screen.getByRole("button", { name: "Novo plano" })).toBeDisabled();
   });
 
-  it("offers renaming on every plan and activation only on inactive plans", async () => {
-    render(<TrainingPlanList plans={[strength, unnamed]} actions={actions()} />);
+  it("puts a rename button beside each name and no actions menu", () => {
+    render(<TrainingPlanList plans={[strength, unnamed]} rename={rename()} />);
     const [first, second] = cards();
 
-    await openMenu(first!);
-    expect(screen.getByRole("menuitem", { name: "Renomear" })).toBeVisible();
-    expect(screen.queryByRole("menuitem", { name: "Tornar ativo" })).toBeNull();
-    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-
-    await openMenu(second!);
-    expect(screen.getByRole("menuitem", { name: "Tornar ativo" })).toBeVisible();
+    expect(within(first!).getByRole("button", { name: "Renomear Treino de força" })).toBeVisible();
+    expect(within(second!).getByRole("button", { name: "Renomear Plano sem nome" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /^Ações de/ })).toBeNull();
+    expect(screen.queryByText("Tornar ativo")).toBeNull();
   });
 
   it("renames a plan with the typed name and refreshes the list", async () => {
-    const planActions = actions();
-    render(<TrainingPlanList plans={[strength, unnamed]} actions={planActions} />);
+    const renameAction = rename();
+    render(<TrainingPlanList plans={[strength, unnamed]} rename={renameAction} />);
 
-    await openMenu(cards()[1]!);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Renomear" }));
-    const dialog = await screen.findByRole("dialog", { name: "Renomear plano" });
+    const dialog = await openRename(cards()[1]!);
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Nome do plano" }), {
       target: { value: "Calistenia" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(navigation.refresh).toHaveBeenCalledOnce());
-    const formData = vi.mocked(planActions.rename).mock.calls[0]![0];
+    const formData = renameAction.mock.calls[0]![0];
     expect(Object.fromEntries(formData)).toEqual({ planVersionId: "b", name: "Calistenia" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("keeps the rename dialog open with the error when the name is rejected", async () => {
-    const planActions = actions();
-    vi.mocked(planActions.rename).mockResolvedValueOnce({ status: "invalid", field: "name" });
-    render(<TrainingPlanList plans={[strength]} actions={planActions} />);
+    const renameAction = vi.fn<TrainingPlanManagementAction>(async () => ({
+      status: "invalid",
+      field: "name",
+    }));
+    render(<TrainingPlanList plans={[strength]} rename={renameAction} />);
 
-    await openMenu(cards()[0]!);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Renomear" }));
-    const dialog = await screen.findByRole("dialog", { name: "Renomear plano" });
+    const dialog = await openRename(cards()[0]!);
     fireEvent.click(within(dialog).getByRole("button", { name: "Salvar" }));
 
     expect(await within(dialog).findByText("Informe um nome com até 80 caracteres.")).toBeVisible();
     expect(navigation.refresh).not.toHaveBeenCalled();
   });
 
-  it("names the plan being replaced before activating another one", async () => {
-    const planActions = actions();
-    render(<TrainingPlanList plans={[strength, unnamed]} actions={planActions} />);
-
-    await openMenu(cards()[1]!);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Tornar ativo" }));
-    const dialog = await screen.findByRole("dialog", {
-      name: "Tornar “Plano sem nome” o plano ativo?",
-    });
-    expect(within(dialog).getByText("“Treino de força” deixa de ser o plano ativo.")).toBeVisible();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Tornar ativo" }));
-
-    await waitFor(() => expect(navigation.refresh).toHaveBeenCalledOnce());
-    const formData = vi.mocked(planActions.activate).mock.calls[0]![0];
-    expect(Object.fromEntries(formData)).toEqual({ planVersionId: "b" });
-  });
-
   it("shows the empty state when there is no plan", () => {
-    render(<TrainingPlanList plans={[]} actions={actions()} />);
+    render(<TrainingPlanList plans={[]} rename={rename()} />);
 
     expect(screen.getByRole("heading", { level: 2, name: "Nenhum plano" })).toBeVisible();
     expect(screen.queryByRole("list")).toBeNull();

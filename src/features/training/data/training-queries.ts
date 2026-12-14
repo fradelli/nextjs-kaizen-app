@@ -5,11 +5,13 @@ import { getServerEnvironment } from "@/lib/env/server";
 import { resolveFixedWorkspace } from "@/lib/security/workspace";
 import { getPublicTrainingPlan } from "../application/get-public-training-plan";
 import { getTrainingPlan } from "../application/get-training-plan";
+import { getTrainingPlanWorkout } from "../application/get-training-plan-workout";
 import { listTrainingPlans } from "../application/list-training-plans";
 import { getTodayScheduledTrainingStarts } from "../application/resolve-scheduled-training-starts";
 import { getTrainingDay } from "../application/get-training-day";
 import { getTrainingWeek } from "../application/get-training-week";
 import type {
+  TrainingPlanWorkoutDto,
   PublicTrainingPlanDto,
   ScheduledTrainingStartsDto,
   TrainingDayDto,
@@ -52,6 +54,23 @@ export async function queryTrainingPlan(
       resolveWorkspace: resolveFixedWorkspace,
     },
     { planVersionId },
+  );
+}
+
+export async function queryTrainingPlanWorkout(
+  planVersionId: string,
+  sessionId: string,
+): Promise<TrainingPlanWorkoutDto | null> {
+  const repository = new PrismaTrainingPlanCatalogRepository(getDatabaseClient());
+
+  return getTrainingPlanWorkout(
+    {
+      repository,
+      history: repository,
+      environment: getServerEnvironment().APP_ENV,
+      resolveWorkspace: resolveFixedWorkspace,
+    },
+    { planVersionId, sessionId },
   );
 }
 

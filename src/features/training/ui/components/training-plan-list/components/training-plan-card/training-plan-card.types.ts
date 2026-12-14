@@ -3,7 +3,5 @@ import type { TrainingPlanManagementActions } from "@/features/training/ui/train
 
 export type TrainingPlanCardProps = Readonly<{
   plan: TrainingPlanListItemDto;
-  /** The plan that "Tornar ativo" replaces, or `null` when none is active. */
-  activePlan: TrainingPlanListItemDto | null;
-  actions: TrainingPlanManagementActions;
+  rename: TrainingPlanManagementActions["rename"];
 }>;

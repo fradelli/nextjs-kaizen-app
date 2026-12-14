@@ -1,20 +1,11 @@
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from "@fradelli/ui/item";
-import { ChevronRight, Clock, Flame, Layers } from "lucide-react";
-import Link from "next/link";
+import { Clock, Flame, Layers } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { TrainingLinkCard } from "@/features/training/ui/components/training-link-card/training-link-card";
 import { formatTrainingDisplayText } from "@/features/training/ui/lib/training-display-text/training-display-text";
-import { trainingPlanWorkoutCardStyles } from "./training-plan-workout-card.styles";
 import type { TrainingPlanWorkoutCardProps } from "./training-plan-workout-card.types";
 
-/** A navigable summary of one workout: its letter, name, exercise count, and planned duration. */
+/** One workout of the plan: its letter, name, exercise count, and planned duration. */
 export function TrainingPlanWorkoutCard({
   planVersionId,
   session,
@@ -23,40 +14,25 @@ export function TrainingPlanWorkoutCard({
   const t = useTranslations("plans");
 
   return (
-    <Item variant="outline" className={trainingPlanWorkoutCardStyles.root}>
-      <ItemMedia
-        variant="icon"
-        className={
-          marker ? trainingPlanWorkoutCardStyles.marker : trainingPlanWorkoutCardStyles.warmupMarker
-        }
-      >
-        {marker ? <span aria-hidden>{marker}</span> : <Flame aria-hidden />}
-      </ItemMedia>
-      <ItemContent>
-        <ItemTitle className={trainingPlanWorkoutCardStyles.title}>
-          <Link
-            href={`/plans/${encodeURIComponent(planVersionId)}/${encodeURIComponent(session.sessionId)}`}
-            className={trainingPlanWorkoutCardStyles.link}
-          >
-            {formatTrainingDisplayText(session.name)}
-          </Link>
-        </ItemTitle>
-        <ItemDescription className={trainingPlanWorkoutCardStyles.metadata}>
-          <span className={trainingPlanWorkoutCardStyles.metadataItem}>
+    <TrainingLinkCard
+      href={`/plans/${encodeURIComponent(planVersionId)}/${encodeURIComponent(session.sessionId)}`}
+      title={formatTrainingDisplayText(session.name)}
+      marker={marker ? <span aria-hidden>{marker}</span> : <Flame aria-hidden />}
+      markerTone={marker ? "accent" : "neutral"}
+      description={
+        <>
+          <span className="inline-flex items-center gap-1">
             <Layers aria-hidden />
             {t("exerciseCount", { count: session.exercises.length })}
           </span>
           <span aria-hidden>·</span>
-          <span className={trainingPlanWorkoutCardStyles.metadataItem}>
+          <span className="inline-flex items-center gap-1">
             <Clock aria-hidden />
             <span className="sr-only">{t("plannedDurationLabel")}</span>
             {t("plannedDuration", { minutes: session.targetDurationMinutes })}
           </span>
-        </ItemDescription>
-      </ItemContent>
-      <ItemActions>
-        <ChevronRight aria-hidden className={trainingPlanWorkoutCardStyles.chevron} />
-      </ItemActions>
-    </Item>
+        </>
+      }
+    />
   );
 }

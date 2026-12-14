@@ -7,6 +7,7 @@ import type {
   CivilDate,
   TrainingDaySnapshot,
   TrainingEnvironment,
+  TrainingExerciseHistory,
   TrainingPlanSnapshot,
   TrainingPlanSummarySnapshot,
 } from "../domain/training-day.types";
@@ -53,6 +54,14 @@ export interface TrainingPlanCatalogRepository {
     planVersionId: string,
     environment: TrainingEnvironment,
   ): Promise<Readonly<{ plan: TrainingPlanSnapshot; active: boolean }> | null>;
+}
+
+export interface TrainingExerciseHistoryRepository {
+  /** Main sets the workspace recorded for these exercises in completed activities, newest first. */
+  listTrainingExerciseHistory(
+    workspaceId: string,
+    exerciseIds: readonly string[],
+  ): Promise<readonly TrainingExerciseHistory[]>;
 }
 
 export interface TrainingPlanManagementRepository {

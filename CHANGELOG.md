@@ -1,19 +1,22 @@
 # Changelog
 
-## 2026-12-14 — Plans list and plan page redesign (KZ-E06-T30)
+## 2026-12-14 — Plans list, plan page, and workout page redesign (KZ-E06-T30)
 
 ### Added
 
-- Rename a plan from its card menu or from the edit button on its page. The name applies to every version of the plan, and an imported plan shows "Plano sem nome" until it is renamed.
-- Make another plan active from the card menu or the plan page menu. The confirmation names the plan it replaces, and running `pnpm data:import` again keeps the choice.
+- Rename a plan with the pencil beside its name, on its card or on the plan page. The name applies to every version of the plan, and an imported plan shows "Plano sem nome" until it is renamed.
+- Make another plan active from the plan page menu. The confirmation names the plan it replaces, and running `pnpm data:import` again keeps the choice.
 - Search plans by name, ignoring case and accents.
-- The plan page lists its workouts as compact cards with a letter in plan order, the exercise count, and the planned duration. Each card opens the workout page, where the workout starts.
+- The plan page lists its workouts as cards with a letter in plan order, the exercise count, and the planned duration.
+- A plan workout opens the workout screen read only: the exercises, their empty sets, history, and execution tips, with "Iniciar treino" at the top. Starting opens the workout screen of today's workout, where sets are recorded.
 
 ### Changed
 
-- The Plans page shows one card per plan, through its active version or its newest one, instead of one card per version. The card opens the plan, and the version moves to the plan page.
+- The Plans page shows one card per plan, through its active version or its newest one, instead of one card per version. The whole card opens the plan, and the version moves to the plan page.
+- Plan cards and workout cards share one layout: a tile, the name, a description line, and an arrow.
+- Every back control in plans and workouts is the same arrow button, named by where it goes.
 - The active training plan is chosen only in the app and stored in the database. The import no longer creates or changes training activations; nutrition still follows `data/active.json`.
-- The plan page header shows the plan name, its version and workout count, and a menu with the plan versions. The workout page shows the plan name instead of the technical plan ID.
+- The plan page header shows the plan name, its version and workout count, and a menu with activation and the plan versions.
 
 ### Fixed
 
@@ -21,7 +24,9 @@
 
 ### Removed
 
-- The "Abrir" button of the plan cards, the exercise lists of the plan page, and starting a workout from the plan page.
+- The "Abrir" button and the actions menu of the plan cards.
+- The workout reading page with the exercise list; the read-only workout screen replaces it.
+- Starting a workout from the plan page.
 
 ## 2026-12-11 — Pre-commit code gate (KZ-E00-T25)
 

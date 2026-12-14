@@ -247,7 +247,6 @@
   "plans": {
     "title": "Planos",
     "listLabel": "Planos de treino",
-    "version": "versão {version}",
     "workoutCount": "{count, plural, one {# treino} other {# treinos}}",
     "active": "Ativo",
     "available": "Disponível",
@@ -255,9 +254,7 @@
     "backToPlan": "Voltar ao plano",
     "workouts": "Treinos",
     "exercises": "Exercícios",
-    "intensityValue": "Intensidade: {intensity}",
     "block": "Bloco",
-    "notes": "Observações",
     "emptyTitle": "Nenhum plano",
     "emptyDescription": "Ainda não há planos de treino. Quando um plano for importado, ele aparecerá aqui.",
     "startWorkout": "Iniciar treino",
@@ -273,7 +270,6 @@
     "newPlan": "Novo plano",
     "newPlanUnavailable": "A criação de planos ainda não está disponível.",
     "unnamedPlan": "Plano sem nome",
-    "planActions": "Ações de {name}",
     "rename": "Renomear",
     "renameTitle": "Renomear plano",
     "renameDescription": "O nome vale para todas as versões do plano ({planId}).",
@@ -302,7 +298,11 @@
     "planMenu": "Mais ações do plano",
     "viewActiveVersion": "Ver versão ativa ({version})",
     "noWorkoutsTitle": "Nenhum treino",
-    "noWorkoutsDescription": "Este plano ainda não tem treinos."
+    "noWorkoutsDescription": "Este plano ainda não tem treinos.",
+    "readOnlyUntilStart": "Inicie o treino para registrar as séries.",
+    "startOnlyActivePlan": "Só o plano ativo permite iniciar um treino.",
+    "warmupStartsWithWorkout": "O aquecimento começa junto com um treino do plano.",
+    "renamePlan": "Renomear {name}"
   },
   "feedback": {
     "rescheduleStarted": "Só é possível mudar a data de atividades ainda não iniciadas, incluindo o aquecimento.",

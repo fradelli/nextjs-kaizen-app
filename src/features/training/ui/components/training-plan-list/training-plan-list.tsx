@@ -12,11 +12,10 @@ import { trainingPlanListStyles } from "./training-plan-list.styles";
 import type { TrainingPlanListProps } from "./training-plan-list.types";
 import { filterTrainingPlansByName } from "./training-plan-list.utils";
 
-export function TrainingPlanList({ plans, actions }: TrainingPlanListProps) {
+export function TrainingPlanList({ plans, rename }: TrainingPlanListProps) {
   const t = useTranslations("plans");
   const [query, setQuery] = useState("");
   const visiblePlans = filterTrainingPlansByName(plans, query);
-  const activePlan = plans.find((plan) => plan.active) ?? null;
 
   return (
     <section className={trainingPlanListStyles.root} aria-labelledby="training-plan-list-title">
@@ -55,7 +54,7 @@ export function TrainingPlanList({ plans, actions }: TrainingPlanListProps) {
         <ul className={trainingPlanListStyles.plans} aria-label={t("listLabel")}>
           {visiblePlans.map((plan) => (
             <li key={plan.planId}>
-              <TrainingPlanCard plan={plan} activePlan={activePlan} actions={actions} />
+              <TrainingPlanCard plan={plan} rename={rename} />
             </li>
           ))}
         </ul>

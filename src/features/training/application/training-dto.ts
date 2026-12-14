@@ -230,6 +230,14 @@ export type TrainingPlanDetailDto = Readonly<{
   sessions: readonly PublicTrainingSessionDto[];
 }>;
 
+/** A plan workout shaped like the workout screen, for reading before it starts. */
+export type TrainingPlanWorkoutDto = Readonly<{
+  plan: TrainingPlanDetailDto;
+  workout: TrainingDaySessionDto;
+  /** The warm-up suggested for a main workout, or `null`. */
+  warmup: TrainingDaySessionDto | null;
+}>;
+
 /** Today's unfinished occurrence of a plan workout, keyed by session ID. */
 export type ScheduledTrainingStartsDto = Readonly<
   Record<string, Readonly<{ activityId: string; civilDate: CivilDate }>>
