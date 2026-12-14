@@ -31,7 +31,6 @@ import type {
   TrainingDaySnapshot,
   TrainingEnvironment,
   TrainingPlanSnapshot,
-  TrainingPlanSummarySnapshot,
   TrainingSessionSnapshot,
   NormalizedTrainingDose,
 } from "../domain/training-day.types";
@@ -49,7 +48,6 @@ import type {
 import { TrainingProjectionError } from "../domain/training-projection.error";
 import type {
   FindTrainingDayInput,
-  TrainingPlanCatalogRepository,
   TrainingRepository,
   TrainingWorkoutStartRepository,
 } from "../application/training-repository";
@@ -74,7 +72,7 @@ type TrainingDayActivityRow = Prisma.TrainingDayActivityGetPayload<{
 }>;
 
 export class PrismaTrainingRepository
-  implements TrainingRepository, TrainingPlanCatalogRepository, TrainingWorkoutStartRepository
+  implements TrainingRepository, TrainingWorkoutStartRepository
 {
   constructor(
     private readonly client: PrismaClient,
@@ -283,47 +281,6 @@ export class PrismaTrainingRepository
         return saved(activity.revision);
       });
     });
-  }
-
-  async listTrainingPlans(
-    environment: TrainingEnvironment,
-  ): Promise<readonly TrainingPlanSummarySnapshot[]> {
-    const activePlan = await findActiveTrainingPlanRow(this.client, environment);
-    const plans = await this.client.trainingPlanVersion.findMany({
-      orderBy: [{ planId: "asc" }, { version: "asc" }],
-      select: {
-        id: true,
-        planId: true,
-        version: true,
-        _count: {
-          select: { trainingSessionDefinition_plan: { where: { assignmentRole: "main" } } },
-        },
-      },
-    });
-    return Object.freeze(
-      plans.map((plan) =>
-        Object.freeze({
-          databaseId: plan.id,
-          planId: plan.planId,
-          version: plan.version,
-          workoutCount: plan._count.trainingSessionDefinition_plan,
-          active: plan.id === activePlan?.id,
-        }),
-      ),
-    );
-  }
-
-  async findTrainingPlanVersion(
-    planVersionId: string,
-    environment: TrainingEnvironment,
-  ): Promise<Readonly<{ plan: TrainingPlanSnapshot; active: boolean }> | null> {
-    const plan = await this.client.trainingPlanVersion.findUnique({
-      where: { id: planVersionId },
-      include: trainingPlanInclude,
-    });
-    if (!plan) return null;
-    const activePlan = await findActiveTrainingPlanRow(this.client, environment);
-    return Object.freeze({ plan: mapPrismaTrainingPlan(plan), active: plan.id === activePlan?.id });
   }
 
   async startTrainingWorkout(

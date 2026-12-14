@@ -204,19 +204,28 @@ export type TrainingDayPageQueryResult =
       reason: "definition_invalid" | "reference_invalid";
     }>;
 
+/** One plan, shown through its active version, or its newest version when it is not active. */
 export type TrainingPlanListItemDto = Readonly<{
   id: string;
   planId: string;
+  name: string | null;
   version: string;
   workoutCount: number;
   active: boolean;
 }>;
 
+export type TrainingPlanVersionLinkDto = Readonly<{ id: string; version: string; active: boolean }>;
+
 export type TrainingPlanDetailDto = Readonly<{
   id: string;
   planId: string;
+  name: string | null;
   version: string;
   active: boolean;
+  /** Every version of the plan, newest first. */
+  versions: readonly TrainingPlanVersionLinkDto[];
+  /** The active plan of the workspace, whichever it is, or `null` when none is active. */
+  activePlan: Readonly<{ id: string; name: string | null }> | null;
   /** Main workouts first, then warm-ups, each group by session ID. */
   sessions: readonly PublicTrainingSessionDto[];
 }>;

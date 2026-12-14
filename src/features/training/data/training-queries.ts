@@ -18,6 +18,7 @@ import type {
   TrainingPlanListItemDto,
 } from "../application/training-dto";
 import { TrainingProjectionError } from "../domain/training-projection.error";
+import { PrismaTrainingPlanCatalogRepository } from "./prisma-training-plan-catalog-repository";
 import { PrismaTrainingRepository } from "./prisma-training-repository";
 
 export async function queryPublicTrainingPlan(): Promise<PublicTrainingPlanDto> {
@@ -33,8 +34,9 @@ export async function queryTrainingPlanList(): Promise<readonly TrainingPlanList
   const environment = getServerEnvironment();
 
   return listTrainingPlans({
-    repository: new PrismaTrainingRepository(getDatabaseClient()),
+    repository: new PrismaTrainingPlanCatalogRepository(getDatabaseClient()),
     environment: environment.APP_ENV,
+    resolveWorkspace: resolveFixedWorkspace,
   });
 }
 
@@ -45,8 +47,9 @@ export async function queryTrainingPlan(
 
   return getTrainingPlan(
     {
-      repository: new PrismaTrainingRepository(getDatabaseClient()),
+      repository: new PrismaTrainingPlanCatalogRepository(getDatabaseClient()),
       environment: environment.APP_ENV,
+      resolveWorkspace: resolveFixedWorkspace,
     },
     { planVersionId },
   );

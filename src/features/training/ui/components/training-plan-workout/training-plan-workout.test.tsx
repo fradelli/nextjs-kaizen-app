@@ -28,9 +28,7 @@ describe("TrainingPlanWorkout", () => {
       `/plans/${plan.id}`,
     );
     expect(
-      screen.getByText(
-        "training_2026_09_v1 · versão 1.1.0 · 40 min planejados · Intensidade: moderate",
-      ),
+      screen.getByText("Plano sem nome · versão 1.1.0 · 40 min planejados · Intensidade: moderate"),
     ).toBeVisible();
     expect(screen.getByText("Target duration includes warmup.")).toBeVisible();
     expect(

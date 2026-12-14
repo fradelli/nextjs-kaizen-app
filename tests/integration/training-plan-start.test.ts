@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { getTrainingPlan } from "@/features/training/application/get-training-plan";
 import { listTrainingPlans } from "@/features/training/application/list-training-plans";
+import { PrismaTrainingPlanCatalogRepository } from "@/features/training/data/prisma-training-plan-catalog-repository";
 import { PrismaTrainingRepository } from "@/features/training/data/prisma-training-repository";
 import type { CivilDate } from "@/features/training/domain/training-day.types";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
@@ -68,35 +69,40 @@ function primaryActivities(client: PrismaClient, workspaceId: string) {
 }
 
 describe("plans and workout start with PostgreSQL", () => {
-  it("lists every plan version with the active one first and reads one version by ID", () =>
+  it("lists each plan once through its active version and reads every version by ID", () =>
     withImportDatabase(async (client) => {
       const fixture = await activePlanFixture(client);
-      const repository = new PrismaTrainingRepository(client);
+      const repository = new PrismaTrainingPlanCatalogRepository(client);
+      const dependencies = {
+        repository,
+        environment: "local" as const,
+        resolveWorkspace: () => ({ workspaceId: fixture.workspace.id }),
+      };
 
-      const plans = await listTrainingPlans({ repository, environment: "local" });
+      const plans = await listTrainingPlans(dependencies);
       expect(plans.map((plan) => [plan.version, plan.active, plan.workoutCount])).toEqual([
         ["1", true, 1],
-        ["2", false, 0],
       ]);
 
-      const plan = await getTrainingPlan(
-        { repository, environment: "local" },
-        { planVersionId: fixture.trainingPlan.id },
-      );
-      expect(plan).toMatchObject({ id: fixture.trainingPlan.id, active: true });
+      const plan = await getTrainingPlan(dependencies, { planVersionId: fixture.trainingPlan.id });
+      expect(plan).toMatchObject({
+        id: fixture.trainingPlan.id,
+        active: true,
+        versions: [
+          { id: fixture.otherTrainingPlan.id, version: "2", active: false },
+          { id: fixture.trainingPlan.id, version: "1", active: true },
+        ],
+      });
       expect(plan?.sessions.map((session) => session.sessionId)).toEqual([
         "test_main",
         "test_preparation",
         "test_preparation_b",
       ]);
       await expect(
-        getTrainingPlan(
-          { repository, environment: "local" },
-          { planVersionId: fixture.otherTrainingPlan.id },
-        ),
+        getTrainingPlan(dependencies, { planVersionId: fixture.otherTrainingPlan.id }),
       ).resolves.toMatchObject({ active: false });
       await expect(
-        getTrainingPlan({ repository, environment: "local" }, { planVersionId: randomUUID() }),
+        getTrainingPlan(dependencies, { planVersionId: randomUUID() }),
       ).resolves.toBeNull();
     }));
 

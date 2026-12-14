@@ -1,4 +1,9 @@
 import type {
+  ActivateTrainingPlanVersionCommand,
+  RenameTrainingPlanCommand,
+  TrainingPlanManagementResult,
+} from "./training-plan-management.types";
+import type {
   CivilDate,
   TrainingDaySnapshot,
   TrainingEnvironment,
@@ -39,13 +44,22 @@ export interface TrainingMutationRepository {
 }
 
 export interface TrainingPlanCatalogRepository {
+  /** Every plan version, with the name the workspace gave its plan. */
   listTrainingPlans(
     environment: TrainingEnvironment,
+    workspaceId: string,
   ): Promise<readonly TrainingPlanSummarySnapshot[]>;
   findTrainingPlanVersion(
     planVersionId: string,
     environment: TrainingEnvironment,
   ): Promise<Readonly<{ plan: TrainingPlanSnapshot; active: boolean }> | null>;
+}
+
+export interface TrainingPlanManagementRepository {
+  renameTrainingPlan(input: RenameTrainingPlanCommand): Promise<TrainingPlanManagementResult>;
+  activateTrainingPlanVersion(
+    input: ActivateTrainingPlanVersionCommand,
+  ): Promise<TrainingPlanManagementResult>;
 }
 
 export interface TrainingWorkoutStartRepository {

@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-14 — Plans list and plan page redesign (KZ-E06-T30)
+
+### Added
+
+- Rename a plan from its card menu or from the edit button on its page. The name applies to every version of the plan, and an imported plan shows "Plano sem nome" until it is renamed.
+- Make another plan active from the card menu or the plan page menu. The confirmation names the plan it replaces, and running `pnpm data:import` again keeps the choice.
+- Search plans by name, ignoring case and accents.
+- The plan page lists its workouts as compact cards with a letter in plan order, the exercise count, and the planned duration. Each card opens the workout page, where the workout starts.
+
+### Changed
+
+- The Plans page shows one card per plan, through its active version or its newest one, instead of one card per version. The card opens the plan, and the version moves to the plan page.
+- The active training plan is chosen only in the app and stored in the database. The import no longer creates or changes training activations; nutrition still follows `data/active.json`.
+- The plan page header shows the plan name, its version and workout count, and a menu with the plan versions. The workout page shows the plan name instead of the technical plan ID.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- The "Abrir" button of the plan cards, the exercise lists of the plan page, and starting a workout from the plan page.
+
 ## 2026-12-11 — Pre-commit code gate (KZ-E00-T25)
 
 ### Added

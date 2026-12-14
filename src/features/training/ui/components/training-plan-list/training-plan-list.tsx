@@ -1,56 +1,64 @@
-import { Badge } from "@fradelli/ui/badge";
-import { Button } from "@fradelli/ui/button";
-import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@fradelli/ui/card";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
+"use client";
 
+import { Button } from "@fradelli/ui/button";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@fradelli/ui/input-group";
+import { Plus, Search } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+
+import { TrainingPlanCard } from "./components/training-plan-card/training-plan-card";
 import { TrainingPlanListEmptyState } from "./components/training-plan-list-empty-state/training-plan-list-empty-state";
 import { trainingPlanListStyles } from "./training-plan-list.styles";
 import type { TrainingPlanListProps } from "./training-plan-list.types";
+import { filterTrainingPlansByName } from "./training-plan-list.utils";
 
-export function TrainingPlanList({ plans }: TrainingPlanListProps) {
+export function TrainingPlanList({ plans, actions }: TrainingPlanListProps) {
   const t = useTranslations("plans");
+  const [query, setQuery] = useState("");
+  const visiblePlans = filterTrainingPlansByName(plans, query);
+  const activePlan = plans.find((plan) => plan.active) ?? null;
 
   return (
     <section className={trainingPlanListStyles.root} aria-labelledby="training-plan-list-title">
       <h1 id="training-plan-list-title" className={trainingPlanListStyles.title}>
         {t("title")}
       </h1>
-      {plans.length ? (
+      <div className={trainingPlanListStyles.toolbar}>
+        <InputGroup className={trainingPlanListStyles.search}>
+          <InputGroupAddon>
+            <Search aria-hidden />
+          </InputGroupAddon>
+          <InputGroupInput
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("search")}
+            aria-label={t("search")}
+          />
+        </InputGroup>
+        {/* Creating plans arrives with KZ-E06-T29. */}
+        <Button tone="general" disabled aria-describedby="training-plan-new-unavailable">
+          <Plus aria-hidden />
+          {t("newPlan")}
+        </Button>
+        <span id="training-plan-new-unavailable" className="sr-only">
+          {t("newPlanUnavailable")}
+        </span>
+      </div>
+      {plans.length === 0 ? (
+        <TrainingPlanListEmptyState />
+      ) : visiblePlans.length === 0 ? (
+        <p className={trainingPlanListStyles.noResults} role="status">
+          {t("noResults", { query: query.trim() })}
+        </p>
+      ) : (
         <ul className={trainingPlanListStyles.plans} aria-label={t("listLabel")}>
-          {plans.map((plan) => (
-            <li key={plan.id}>
-              <Card size="sm">
-                <CardHeader>
-                  <div className={trainingPlanListStyles.heading}>
-                    <CardTitle asChild>
-                      <h2>{plan.planId}</h2>
-                    </CardTitle>
-                    <Badge variant={plan.active ? "success" : "secondary"}>
-                      {plan.active ? t("active") : t("available")}
-                    </Badge>
-                  </div>
-                  <CardDescription className={trainingPlanListStyles.metadata}>
-                    {t("version", { version: plan.version })} ·{" "}
-                    {t("workoutCount", { count: plan.workoutCount })}
-                  </CardDescription>
-                  <CardAction>
-                    <Button asChild variant="outline" size="sm">
-                      <Link
-                        href={`/plans/${encodeURIComponent(plan.id)}`}
-                        aria-label={t("openPlan", { planId: plan.planId, version: plan.version })}
-                      >
-                        {t("open")}
-                      </Link>
-                    </Button>
-                  </CardAction>
-                </CardHeader>
-              </Card>
+          {visiblePlans.map((plan) => (
+            <li key={plan.planId}>
+              <TrainingPlanCard plan={plan} activePlan={activePlan} actions={actions} />
             </li>
           ))}
         </ul>
-      ) : (
-        <TrainingPlanListEmptyState />
       )}
     </section>
   );

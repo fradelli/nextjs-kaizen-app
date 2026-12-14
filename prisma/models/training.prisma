@@ -398,3 +398,15 @@ model TrainingActivitySetExecution {
   @@unique([workspaceId, id], map: "training_activity_set_execution_u2")
   @@map("training_activity_set_execution")
 }
+
+/// Name a person gives to a training plan; every version of the plan shares it.
+model TrainingPlanName {
+  workspaceId String    @map("workspace_id") @db.Uuid
+  planId      String    @map("plan_id") @db.Text
+  name        String    @db.Text
+  updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+
+  @@id([workspaceId, planId])
+  @@map("training_plan_name")
+}

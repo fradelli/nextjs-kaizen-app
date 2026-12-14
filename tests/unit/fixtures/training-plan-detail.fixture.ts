@@ -42,8 +42,11 @@ export function trainingPlanDetailFixture(
   return {
     id: "8f0c2a61-6b1e-4c3d-9a57-2f4b1d0e9c11",
     planId: "training_2026_09_v1",
+    name: null,
     version: "1.1.0",
     active: true,
+    versions: [{ id: "8f0c2a61-6b1e-4c3d-9a57-2f4b1d0e9c11", version: "1.1.0", active: true }],
+    activePlan: { id: "8f0c2a61-6b1e-4c3d-9a57-2f4b1d0e9c11", name: null },
     sessions: [
       {
         sessionId: "t1",

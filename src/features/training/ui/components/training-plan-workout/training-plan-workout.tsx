@@ -42,7 +42,7 @@ export function TrainingPlanWorkout({
           {isWarmup ? <Badge variant="secondary">{t("warmup")}</Badge> : null}
         </div>
         <p className={trainingPlanWorkoutStyles.metadata}>
-          {plan.planId} · {tPlans("version", { version: plan.version })} ·{" "}
+          {plan.name ?? tPlans("unnamedPlan")} · {tPlans("version", { version: plan.version })} ·{" "}
           {t("plannedMinutes", { minutes: session.targetDurationMinutes })}
           {session.intensity
             ? ` · ${tPlans("intensityValue", { intensity: session.intensity })}`

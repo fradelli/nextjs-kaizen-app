@@ -144,7 +144,7 @@ describe("integridade persistida em PostgreSQL real", () => {
           options: 20,
           dayTypes: 6,
           dayTypeMeals: 30,
-          activations: 2,
+          activations: 1,
         },
       });
       expect(await audit()).toEqual(first);
