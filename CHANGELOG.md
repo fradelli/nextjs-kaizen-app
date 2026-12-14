@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-14 — Google sign-in and hosting decision (KZ-E17-T01)
+
+### Added
+
+- `docs/decisions/GOOGLE-SIGN-IN-AND-HOSTING.md`, approved by the owner. It decides the sign-in library (`openid-client` with Kaizen's own sessions), the server-side Google flow, sessions stored as hashes in PostgreSQL, cookie attributes, the owner's account claim, sign-up limits, the Vercel features and their VPS replacements, and the domain layout.
+
+### Changed
+
+- [Privacy and operations](docs/decisions/PRIVACY-AND-OPERATIONS.md) and [Public mode with a single workspace](docs/decisions/PUBLIC-SINGLE-WORKSPACE-MODE.md) point to the new decision for the parts it replaces.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-11 — Pre-commit code gate (KZ-E00-T25)
 
 ### Added

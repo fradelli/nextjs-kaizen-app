@@ -45,6 +45,7 @@ Navegação por finalidade. Este catálogo não replica estados de tarefas; cons
 | [Governança de CI/CD](decisions/CI-CD-GOVERNANCE.md) | `docs/decisions/CI-CD-GOVERNANCE.md` |
 | [Transição da fonte de verdade](decisions/DATA-SOURCE-TRANSITION.md) | `docs/decisions/DATA-SOURCE-TRANSITION.md` |
 | [Banco de dados e ORM](decisions/DATABASE-AND-ORM.md) | `docs/decisions/DATABASE-AND-ORM.md` |
+| [Google sign-in and hosting](decisions/GOOGLE-SIGN-IN-AND-HOSTING.md) | `docs/decisions/GOOGLE-SIGN-IN-AND-HOSTING.md` |
 | [Publicação do plano alimentar pessoal](decisions/NUTRITION-PLAN-PUBLICATION.md) | `docs/decisions/NUTRITION-PLAN-PUBLICATION.md` |
 | [Privacidade e operação do MVP](decisions/PRIVACY-AND-OPERATIONS.md) | `docs/decisions/PRIVACY-AND-OPERATIONS.md` |
 | [Política do repositório público e dos dados](decisions/PUBLIC-REPOSITORY-AND-DATA-POLICY.md) | `docs/decisions/PUBLIC-REPOSITORY-AND-DATA-POLICY.md` |
