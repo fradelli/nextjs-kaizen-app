@@ -33,6 +33,24 @@
 - Starting a workout from the plan page.
 - Plan versions from the screens: the version number, the versions menu, and the link to the active version.
 
+## 2026-12-14 — Google sign-in and hosting decision (KZ-E17-T01)
+
+### Added
+
+- `docs/decisions/GOOGLE-SIGN-IN-AND-HOSTING.md`, approved by the owner. It decides the sign-in library (`openid-client` with Kaizen's own sessions), the server-side Google flow, sessions stored as hashes in PostgreSQL, cookie attributes, the owner's account claim, sign-up limits, the Vercel features and their VPS replacements, and the domain layout.
+
+### Changed
+
+- [Privacy and operations](docs/decisions/PRIVACY-AND-OPERATIONS.md) and [Public mode with a single workspace](docs/decisions/PUBLIC-SINGLE-WORKSPACE-MODE.md) point to the new decision for the parts it replaces.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-11 — Pre-commit code gate (KZ-E00-T25)
 
 ### Added
@@ -305,7 +323,6 @@
 - Campos E/D ou L/R lado a lado, Switch Mira do pacote e diálogos inferiores no mobile. Barra usa variantes oficiais e preserva o halo do indicador.
 - 64 testes direcionados e 18 integrações PostgreSQL aprovados. Build e checks estáticos aprovados. Navegador em 1440, 390 e 320 px. Candidato local do DS, com release seguindo o fluxo próprio.
 
-
 ## 2026-11-13 — Barra de retomada flutuante pelo design system
 
 - Item Mira, indicador de status, ícone e alvo de toque consumidos do candidato
@@ -328,12 +345,12 @@
 - Popover de opções interceptando cliques na exclusão aninhada registrado como
   achado da agenda; exclusão por teclado confirmada.
 
-
 ## 2026-11-12 — Consolidação documental e contexto do Codex
 
 - Roteiro por tarefa/seção, vigência visual e rotas atuais documentados; referências Prisma locais fora do versionamento.
 - Pacotes E04, resumo diário e contexto consolidado substituídos por fontes específicas com origens imutáveis no relatório único.
 - Código, dados, dependências e trabalho visual paralelo preservados; nenhuma publicação nesta entrega.
+
 ## 12/11/2026 - Revisão local da adoção do design system
 
 - Execução dedicada mantém a prévia bloqueada e o contador parado antes do início, com campos de séries compostos por Field e Input.

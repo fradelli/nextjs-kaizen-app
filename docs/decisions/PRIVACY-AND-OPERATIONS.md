@@ -4,6 +4,8 @@
 - **Área:** Privacidade e operação.
 - **Tarefas relacionadas:** [E03-T03](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E03-product-and-architecture/T03-define-privacy-and-operations.md), [E08-T03](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E08-personal-release/T03-prepare-production.md), [E05-T05](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E05-database-and-import/T05-validate-backup-and-restore.md), [E05-T06](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E05-database-and-import/T06-implement-personal-access.md), [E08-T01](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E08-personal-release/T01-deploy-preview.md), [E08-T02](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E08-personal-release/T02-protect-access.md).
 
+> Update approved on 2026-12-14 (KZ-E17-T01): [Google sign-in and hosting](GOOGLE-SIGN-IN-AND-HOSTING.md) replaces device pairing, its session cookie, the generated `*.vercel.app` production URL without a domain, and the pairing variables (`OWNER_EDIT_TOKEN_HASH`, `SESSION_SECRET`). The gate before public sign-up, the 90-day cookie limit, logs, secrets, backup, and the remaining rules of this decision stay in force.
+
 > Consulta dirigida: acesso atual → [workspace público](PUBLIC-SINGLE-WORKSPACE-MODE.md); recuperação local → [runbook](../operations/BACKUP-AND-RESTORE.md). Pareamento/cookie são desenho histórico adiado. Decisões operacionais não comprovam produção configurada.
 
 ## Status
