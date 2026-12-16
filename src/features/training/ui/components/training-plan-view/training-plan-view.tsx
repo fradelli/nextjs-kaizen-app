@@ -1,8 +1,10 @@
 import { Button } from "@fradelli/ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@fradelli/ui/empty";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { PageLayout } from "@/components/shared/page-layout/page-layout";
+import { PageState } from "@/components/shared/page-state/page-state";
+import { SectionHeader } from "@/components/shared/section-header/section-header";
 import { TrainingPlanHeader } from "./components/training-plan-header/training-plan-header";
 import { TrainingPlanWorkoutCard } from "./components/training-plan-workout-card/training-plan-workout-card";
 import { trainingPlanViewStyles } from "./training-plan-view.styles";
@@ -15,29 +17,36 @@ export function TrainingPlanView({ plan, actions }: TrainingPlanViewProps) {
   const warmups = plan.sessions.filter((session) => session.assignmentRole !== "main");
 
   return (
-    <article className={trainingPlanViewStyles.root} aria-labelledby="training-plan-title">
+    <PageLayout as="article" aria-labelledby="training-plan-title">
       <TrainingPlanHeader plan={plan} workoutCount={mainWorkouts.length} actions={actions} />
       <section className={trainingPlanViewStyles.section} aria-labelledby="training-plan-workouts">
-        <div className={trainingPlanViewStyles.sectionHeader}>
-          <h2 id="training-plan-workouts" className={trainingPlanViewStyles.sectionTitle}>
-            {t("workoutsTitle")}
-          </h2>
-          {/* Adding workouts arrives with the plan editor of KZ-E06-T29. */}
-          <Button disabled aria-describedby="training-plan-new-workout-unavailable">
-            <Plus aria-hidden />
-            {t("newWorkout")}
-          </Button>
-          <span id="training-plan-new-workout-unavailable" className="sr-only">
-            {t("newWorkoutUnavailable")}
-          </span>
-        </div>
+        <SectionHeader
+          id="training-plan-workouts"
+          title={t("workoutsTitle")}
+          actions={
+            <>
+              {/* Adding workouts arrives with the plan editor of KZ-E06-T29. */}
+              <Button
+                tone="general"
+                disabled
+                aria-describedby="training-plan-new-workout-unavailable"
+              >
+                <Plus aria-hidden />
+                {t("newWorkout")}
+              </Button>
+              <span id="training-plan-new-workout-unavailable" className="sr-only">
+                {t("newWorkoutUnavailable")}
+              </span>
+            </>
+          }
+        />
         {plan.sessions.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>{t("noWorkoutsTitle")}</EmptyTitle>
-              <EmptyDescription>{t("noWorkoutsDescription")}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <PageState
+            titleId="training-plan-no-workouts"
+            headingLevel={2}
+            title={t("noWorkoutsTitle")}
+            description={t("noWorkoutsDescription")}
+          />
         ) : null}
         {mainWorkouts.length ? (
           <ol className={trainingPlanViewStyles.workouts} aria-label={t("workouts")}>
@@ -56,19 +65,22 @@ export function TrainingPlanView({ plan, actions }: TrainingPlanViewProps) {
       </section>
       {warmups.length ? (
         <section className={trainingPlanViewStyles.section} aria-labelledby="training-plan-warmups">
-          <h2 id="training-plan-warmups" className={trainingPlanViewStyles.subsectionTitle}>
-            {t("warmupsTitle")}
-          </h2>
+          <SectionHeader id="training-plan-warmups" title={t("warmupsTitle")} />
           <ul className={trainingPlanViewStyles.workouts}>
             {warmups.map((session) => (
               <li key={session.sessionId}>
-                <TrainingPlanWorkoutCard planVersionId={plan.id} session={session} marker={null} />
+                <TrainingPlanWorkoutCard
+                  planVersionId={plan.id}
+                  session={session}
+                  marker={null}
+                  rename={actions.renameWorkout}
+                />
               </li>
             ))}
           </ul>
         </section>
       ) : null}
-    </article>
+    </PageLayout>
   );
 }
 

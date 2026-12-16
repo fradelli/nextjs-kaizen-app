@@ -19,6 +19,7 @@ type ScheduleCardProps = Pick<ComponentProps<typeof Card>, "ref" | "inert" | "ar
   handleRef?: Ref<HTMLButtonElement>;
   children?: ReactNode;
   "data-schedule-activity"?: string;
+  "data-schedule-reservation"?: string;
   "data-schedule-preview"?: boolean;
 };
 

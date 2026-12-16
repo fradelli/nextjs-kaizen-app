@@ -10,6 +10,7 @@ import { BackButton } from "@/components/shared/back-button/back-button";
 import type { TrainingDaySessionDto } from "@/features/training/application/training-dto";
 import { WorkoutTotals } from "@/features/training/ui/components/training-day-page/components/training-activity-card/components/workout-totals/workout-totals";
 import { TrainingExercise } from "@/features/training/ui/components/training-day-page/components/training-session/components/training-exercise/training-exercise";
+import { TrainingDuration } from "@/features/training/ui/components/training-duration/training-duration";
 import { TrainingWorkoutStart } from "@/features/training/ui/components/training-workout-start/training-workout-start";
 import { resolveTrainingWorkoutWarmups } from "@/features/training/ui/components/training-workout-start/training-workout-start.utils";
 import { formatTrainingDisplayText } from "@/features/training/ui/lib/training-display-text/training-display-text";
@@ -95,9 +96,7 @@ export function TrainingPlanWorkout({
         </div>
         {main ? (
           <div className={trainingPlanWorkoutStyles.totals}>
-            <time aria-label={t("activeTime")} className={trainingPlanWorkoutStyles.timer}>
-              00:00:00
-            </time>
+            <TrainingDuration seconds={0} label={t("activeTime")} />
             <WorkoutTotals exercises={workout.exercises} draft={null} />
           </div>
         ) : null}

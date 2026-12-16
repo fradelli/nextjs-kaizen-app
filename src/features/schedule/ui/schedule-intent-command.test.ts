@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import {
   activityFixture,
   mondayMinute as monday,
+  reservationFixture,
   todoFixture,
 } from "../../../../tests/support/schedule-fixtures";
 import { intentCommand } from "./schedule-intent-command";
@@ -85,4 +86,25 @@ it("schedules a task in a block or in a new one, and changes its list, by identi
     ...task,
     listId: "other",
   });
+});
+
+it("places one reservation by identity, in a block or on its own", () => {
+  const reservation = reservationFixture({ revision: 3 });
+  const place = (parent?: typeof block) =>
+    intentCommand({
+      kind: "reservation",
+      reservation,
+      parent,
+      start: monday + 660,
+      end: monday + 705,
+    });
+  const placed = {
+    kind: "place_reservation",
+    reservationId: "reservation",
+    expectedRevision: 3,
+    startsAt: "2026-11-30T14:00:00.000Z",
+    endsAt: "2026-11-30T14:45:00.000Z",
+  };
+  expect(place(block)).toEqual({ ...placed, parent: { activityId: "block", expectedRevision: 4 } });
+  expect(place()).toEqual({ ...placed, parent: null });
 });

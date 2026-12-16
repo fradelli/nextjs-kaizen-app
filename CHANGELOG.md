@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-15 — Create and edit training plans in the database (KZ-E06-T29)
+## 2026-12-16 — Create and edit training plans in the database (KZ-E06-T29)
 
 ### Added
 
@@ -22,6 +22,80 @@
 ### Removed
 
 - The unused 2026-11-17 tables `workout_plan`, `planned_workout`, `workout_prescription_*`, and `equipment_group*`, with the `workout-prescription` domain. The migration stops if any of them holds data; rolling back is running `20261117010000_workout_plan_prescriptions` again.
+
+## 2026-12-16 — Exact dependency versions and current overrides (KZ-E12-T01)
+
+### Added
+
+- Sem alterações nesta categoria.
+
+### Changed
+
+- `lucide-react`, `husky`, and `lint-staged` use exact versions (1.90.0, 9.1.7, 17.7.0), the versions the lockfile already resolved.
+- Every override in `pnpm-workspace.yaml` names its advisory and the parent range that still needs it.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- The `deepmerge-ts`, `mysql2`, and `brace-expansion` overrides. Their selectors matched no resolved package, and Prisma 7.10.1 and `minimatch` 11.0.9 already require patched versions.
+- `minimumReleaseAgeExclude`. Its entries named `@fradelli/ui` versions the app no longer uses and a `minimatch` release older than the minimum age.
+
+## 2026-12-15 — Move and resize one reservation (KZ-E11-T04)
+
+### Added
+
+- `place_reservation` moves or resizes one reservation of a task by its ID, inside a block or on its own. It checks the revision of the reservation and of the block that receives it, refuses occupied time, a time outside the block, and a block inside another, and gives the blocks it leaves and enters a new revision. The task, its checkbox, its block, and its other reservations are not written.
+- A scheduled task can be dragged on the grid and resized by its edges. It enters the block under it, or stays on its own on a free time or on the side strip, and the preview shows its final place.
+- The reservation editor changes the dates, times, and block of the task with the same command as the gesture.
+- Offline, the card of a scheduled task cannot be dragged or resized, and its editor explains why, keeps what was typed, and saves when the connection returns.
+- `docs/evidence/agenda/KZ-E11-T04-RESERVATION-PLACEMENT.md`, with the checks, the limits, and two decisions for the owner to confirm.
+
+### Changed
+
+- The schedule writers share the checks of a receiving block, and the color of a task alone comes from its list in one place.
+- The offline map lists `place_reservation` as a built `online-only` action.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
+## 2026-12-15 — Standardize the screens with the design system (KZ-E10-T09)
+
+### Added
+
+- Shared pieces in `src/components/shared`, built on `@fradelli/ui`: `PageLayout`, `PageHeader`, `SectionHeader`, `Marker`, `LinkCard`, `MetaList`, `MoreActionsMenu`, and `PageState`, and `TrainingDuration` for the workout clock.
+- A "⋯" menu on every plan, workout, and warm-up card and on the plan page. "Excluir" shows disabled, with "Em breve", until plans can be edited.
+- Rename a warm-up in place from its card, like a main workout.
+
+### Changed
+
+- The plans list opens on its search and cards; its title is for assistive technology only.
+- The plan page title is 24 px, and its 40 px marker centers on the title and the workout count.
+- "Treinos do plano" and "Aquecimentos" share one 20 px section title; "Novo treino" uses the general tone, like "Novo plano".
+- Plan, workout, and warm-up cards use the design system card, without the arrow on the right.
+- Content pages share one column with 24 px between blocks.
+- The clock of the plan workout page matches the workout screen and sits on the line of the totals.
+- Not found, the nutrition placeholder, and the empty plan states use the design system empty state.
+- The style guide records the content page patterns, and the component inventory records the shared pieces and their exceptions.
+
+### Fixed
+
+- The task count of a schedule group was smaller than the group name and off its line.
+- The exercise block label read like a second title.
+- Raw text sizes in the workout and plan screens now use the type tokens.
+- The dependency audit failed on a moderate `semver` 6.x advisory reached through Babel in `styled-jsx`; an override pins `semver` 6.x to the patched 6.3.2.
+
+### Removed
+
+- `TrainingLinkCard`, replaced by the shared `LinkCard`.
+- The visible "Planos" title of the plans list.
 
 ## 2026-12-14 — Plans list, plan page, and workout page redesign (KZ-E06-T30)
 

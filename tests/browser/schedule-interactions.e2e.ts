@@ -468,3 +468,79 @@ test("mobile touch form schedules a task without dragging across the modal", asy
   await page.screenshot({ path: "test-results/schedule-mobile.png", fullPage: true });
   await context.close();
 });
+
+test("one reservation moves and resizes alone, inside its block or out of it, and waits offline", async ({
+  page,
+}) => {
+  const date = "2026-12-03";
+  const at = (day: string, time: string) => instant(day, time).toISOString();
+  const block = await createActivity("Browser reservations", date, "12:00", "15:00");
+  const placement = await db.todoPlacementVersion.findFirstOrThrow({
+    where: { workspaceId, todoId: taskId },
+    orderBy: { effectiveFrom: "desc" },
+  });
+  const reserve = (start: string, end: string) =>
+    db.todoReservation.create({
+      data: {
+        workspaceId,
+        todoId: taskId,
+        placementVersionId: placement.id,
+        parentActivityId: block.id,
+        startsAt: instant(date, start),
+        endsAt: instant(date, end),
+      },
+    });
+  const held = await reserve("12:00", "12:30");
+  const sibling = await reserve("13:00", "13:30");
+  const read = (id: string) => db.todoReservation.findUniqueOrThrow({ where: { id } });
+  const card = page.locator(`[data-schedule-reservation="${held.id}"]`);
+  await openSchedule(page, date);
+
+  // Held at 09:15, dropping at 11:15 starts the task at 11:00, still inside its block.
+  const held915 = await centerOf(card);
+  await drag(page, held915, { x: held915.x, y: (await point(page, date, 675)).y });
+  await expect.poll(async () => (await read(held.id)).revision).toBe(1);
+  expect(await read(held.id)).toMatchObject({ todoId: taskId, parentActivityId: block.id });
+  expect((await read(held.id)).startsAt.toISOString()).toBe(at(date, "14:00"));
+  expect((await read(held.id)).endsAt.toISOString()).toBe(at(date, "14:30"));
+  const parent = await readActivity(block.id);
+  expect(parent.startsAt?.toISOString()).toBe(at(date, "12:00"));
+  expect(parent.endsAt?.toISOString()).toBe(at(date, "15:00"));
+  expect(await read(sibling.id)).toEqual(sibling);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await openSchedule(page, date);
+
+  await drag(
+    page,
+    await centerOf(card.getByRole("button", { name: "Alterar término de Browser task" })),
+    await point(page, date, 720),
+  );
+  await expect.poll(async () => (await read(held.id)).revision).toBe(2);
+  expect((await read(held.id)).endsAt.toISOString()).toBe(at(date, "15:00"));
+  await openSchedule(page, date);
+
+  // Held at 11:30, dropping at 15:00 of the next day starts it at 14:30, on its own.
+  await drag(page, await centerOf(card), await point(page, "2026-12-04", 900));
+  await expect.poll(async () => (await read(held.id)).revision).toBe(3);
+  expect(await read(held.id)).toMatchObject({ parentActivityId: null, todoId: taskId });
+  expect((await read(held.id)).startsAt.toISOString()).toBe(at("2026-12-04", "17:30"));
+  expect(await read(sibling.id)).toEqual(sibling);
+  await openSchedule(page, date);
+  await expect(page.locator('[data-schedule-day="2026-12-04"]').locator(card)).toBeVisible();
+
+  await page.context().setOffline(true);
+  await drag(page, await centerOf(card), await point(page, "2026-12-04", 1020));
+  await card.click();
+  await expect(page.getByText(/Sem internet/)).toBeVisible();
+  await page.getByRole("combobox", { name: "Início", exact: true }).click();
+  await page.getByRole("option", { name: "15:00", exact: true }).click();
+  const save = page.getByRole("button", { name: "Salvar", exact: true });
+  await expect(save).toBeDisabled();
+  expect((await read(held.id)).revision).toBe(3);
+  await page.context().setOffline(false);
+  await expect(page.getByRole("combobox", { name: "Início", exact: true })).toContainText("15:00");
+  await save.click();
+  await expect.poll(async () => (await read(held.id)).revision).toBe(4);
+  expect((await read(held.id)).startsAt.toISOString()).toBe(at("2026-12-04", "18:00"));
+  expect((await read(held.id)).endsAt.toISOString()).toBe(at("2026-12-04", "18:30"));
+});

@@ -51,7 +51,10 @@ function OpenEditor({ editor }: { editor: NonNullable<ScheduleEditor> }) {
     return <TodoSchedulingEditor key={editor.todo.id} todo={editor.todo} />;
   if (editor.kind === "reserve") {
     const reservation = index.reservations.get(editor.id);
-    return reservation ? <ReservationEditor reservation={reservation} /> : null;
+    // A gesture may change the open task; the form restarts from the saved values.
+    return reservation ? (
+      <ReservationEditor key={reservation.revision} reservation={reservation} />
+    ) : null;
   }
   const activity = editor.id ? index.activities.get(editor.id) : undefined;
   // A gesture may change the open activity; the form restarts from the saved values.

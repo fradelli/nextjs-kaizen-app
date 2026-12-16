@@ -47,7 +47,11 @@ export function ScheduleInteractions({ children }: { children: ReactNode }) {
           accessibility,
         ]}
         onBeforeDragStart={(event) => {
-          if (disabled) event.preventDefault();
+          const { source, activatorEvent } = event.operation;
+          // A reservation moves by keyboard in its editor, which Enter opens.
+          const keyboardReservation =
+            source?.data.reservation && activatorEvent instanceof KeyboardEvent;
+          if (disabled || keyboardReservation) event.preventDefault();
         }}
         onDragStart={gesture.onDragStart}
         onDragMove={gesture.onDragMove}

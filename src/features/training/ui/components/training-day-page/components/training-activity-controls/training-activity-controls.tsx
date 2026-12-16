@@ -153,7 +153,7 @@ export function TrainingActivityControls({
         </>
       )}
       {notice ? (
-        <span role="status" className="basis-full text-sm text-muted-foreground">
+        <span role="status" className="basis-full fd-text-interface text-muted-foreground">
           {notice}
         </span>
       ) : null}

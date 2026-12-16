@@ -70,17 +70,23 @@ export function ScheduleActivityCard({
     >
       {timed && gesture && (
         <ScheduleResizeEdges
-          activity={activity}
+          item={activity}
           date={date}
-          gesture={gesture}
           disabled={pending}
+          onResize={(event, edge) => gesture.beginResize(event, activity, edge)}
           onOpen={open}
         />
       )}
       {block && (
         <>
           {tasks.map((item) => (
-            <ScheduleNestedItem key={item.id} item={item} block={block} date={date}>
+            <ScheduleNestedItem
+              key={item.id}
+              item={item}
+              block={block}
+              date={date}
+              hidden={item.id === preview?.carriedId}
+            >
               <ScheduleReservationCard reservation={item} date={date} nested />
             </ScheduleNestedItem>
           ))}

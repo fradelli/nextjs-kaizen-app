@@ -298,7 +298,10 @@
     "readOnlyUntilStart": "Start the workout to record sets.",
     "startOnlyActivePlan": "Only the active plan can start a workout.",
     "warmupStartsWithWorkout": "A warm-up starts together with a workout of the plan.",
-    "renamePlan": "Rename {name}"
+    "renamePlan": "Rename {name}",
+    "moreActions": "More actions: {name}",
+    "delete": "Delete",
+    "comingSoon": "Coming soon"
   },
   "feedback": {
     "rescheduleStarted": "Only activities that have not started, including warm-up, can be moved to another date.",
@@ -451,7 +454,9 @@
     "organizeTodo": "Schedule or move",
     "todoAction": "Action",
     "moveGroup": "Move to group",
-    "newBlock": "New independent block"
+    "newBlock": "New independent block",
+    "noBlock": "No block",
+    "reservationOffline": "No internet. Moving or resizing a scheduled task needs a connection; your changes stay here until it returns."
   },
   "routeStates": {
     "notFound": {

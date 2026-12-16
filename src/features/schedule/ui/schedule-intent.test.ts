@@ -10,8 +10,10 @@ import {
   isTimed,
   isUnchanged,
   needsLinkedDecision,
+  reservationParent,
   validateIntent,
   type MoveIntent,
+  type ReservationIntent,
 } from "./schedule-intent";
 
 const block = activityFixture({ linkedCount: 1 });
@@ -132,5 +134,47 @@ describe("changes", () => {
     expect(isUnchanged({ kind: "group", todo, listId: "list" })).toBe(true);
     expect(isUnchanged({ kind: "group", todo, listId: "other" })).toBe(false);
     expect(isUnchanged({ kind: "create", ...interval })).toBe(false);
+  });
+});
+
+describe("one reservation", () => {
+  const task = reservationFixture();
+  const sibling = reservationFixture({
+    id: "sibling",
+    startsAt: "2026-11-30T14:00:00.000Z",
+    endsAt: "2026-11-30T14:30:00.000Z",
+  });
+  const range = { activities: [block], reservations: [task, sibling] };
+  const intent = (start: number, end: number, parent?: typeof block): ReservationIntent => ({
+    kind: "reservation",
+    reservation: task,
+    parent,
+    start: monday + start,
+    end: monday + end,
+  });
+
+  it("fits in its block without the other tasks, ignoring its own saved place", () => {
+    const error = (start: number, end: number, parent?: typeof block) =>
+      validateIntent(intent(start, end, parent), range).error;
+    expect(error(615, 660, block)).toBeUndefined();
+    expect(error(630, 675, block)).toBe("occupied");
+    expect(error(690, 735, block)).toBe("invalid");
+    expect(error(610, 640, block)).toBe("invalid");
+    expect(error(630, 675)).toBeUndefined();
+  });
+
+  it("keeps its block while a resize still fits in it", () => {
+    expect(reservationParent(task, { start: monday + 600, end: monday + 720 }, range)).toBe(block);
+    expect(reservationParent(task, { start: monday + 600, end: monday + 735 }, range)).toBe(
+      undefined,
+    );
+  });
+
+  it("ignores the same time, unless the task enters another block", () => {
+    const other = activityFixture({ id: "other" });
+    expect(isUnchanged(intent(600, 630, block))).toBe(true);
+    expect(isUnchanged(intent(600, 630))).toBe(true);
+    expect(isUnchanged(intent(600, 630, other))).toBe(false);
+    expect(isUnchanged(intent(600, 645, block))).toBe(false);
   });
 });

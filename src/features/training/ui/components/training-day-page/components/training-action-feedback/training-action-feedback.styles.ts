@@ -1,5 +1,5 @@
 export const trainingActionFeedbackStyles = {
-  root: "text-sm text-muted-foreground",
-  error: "text-sm text-status-destructive",
-  success: "text-sm text-status-success",
+  root: "fd-text-interface text-muted-foreground",
+  error: "fd-text-interface text-status-destructive",
+  success: "fd-text-interface text-status-success",
 } as const;

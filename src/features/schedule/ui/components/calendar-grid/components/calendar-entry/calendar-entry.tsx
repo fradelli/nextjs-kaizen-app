@@ -5,6 +5,7 @@ import { isTimed } from "../../../../schedule-intent";
 import type { SchedulePreview } from "../../../../schedule-preview";
 import { ScheduleActivityCard } from "../../../schedule-activity-card/schedule-activity-card";
 import { SchedulePreviewCard } from "../../../schedule-preview-card/schedule-preview-card";
+import { SchedulePreviewItem } from "../../../schedule-preview-item/schedule-preview-item";
 import { ScheduleReservationCard } from "../../../schedule-reservation-card/schedule-reservation-card";
 import type { CalendarTraining } from "../../calendar-grid.types";
 import type { VisibleDay } from "../../../calendar-range/calendar-range.types";
@@ -38,7 +39,11 @@ export function CalendarEntry({
       />
     );
   if (item.kind === "reservation")
-    return <ScheduleReservationCard reservation={item.reservation} date={date} />;
+    return role === "preview" ? (
+      <SchedulePreviewItem item={item.reservation} showTime />
+    ) : (
+      <ScheduleReservationCard reservation={item.reservation} date={date} />
+    );
   if (role === "preview" && preview && isTimed(item.activity))
     return <SchedulePreviewCard activity={item.activity} preview={preview} date={date} />;
   return <ScheduleActivityCard activity={item.activity} date={date} preview={preview} />;

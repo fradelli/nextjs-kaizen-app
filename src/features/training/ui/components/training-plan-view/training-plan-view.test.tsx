@@ -43,7 +43,6 @@ describe("TrainingPlanView", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Treino de força" })).toBeVisible();
     expect(screen.getByText("Ativo")).toBeVisible();
     expect(screen.queryByText(/Versão|1\.1\.0/)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Mais ações do plano" })).toBeNull();
     expect(screen.getByText("2 treinos")).toBeVisible();
     expect(screen.getByRole("link", { name: "Planos" })).toHaveAttribute("href", "/plans");
     expect(screen.getByRole("button", { name: "Renomear Treino de força" })).toBeVisible();
@@ -63,11 +62,12 @@ describe("TrainingPlanView", () => {
       "href",
       `/plans/${planId}/t1`,
     );
-    const warmups = within(
-      screen.getByRole("heading", { level: 2, name: "Aquecimentos" }).parentElement!,
-    ).getAllByRole("link");
+    const warmups = within(screen.getByRole("region", { name: "Aquecimentos" })).getAllByRole(
+      "link",
+    );
     expect(warmups.map((link) => link.textContent)).toEqual(["Footvolley Warmup", "Push Warmup"]);
-    expect(screen.queryByRole("button", { name: "Renomear Push Warmup" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Renomear Push Warmup" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Mais ações: Push Workout" })).toBeVisible();
   });
 
   it("edits a workout name in place on its card", async () => {
@@ -143,7 +143,7 @@ describe("TrainingPlanView", () => {
     expect(screen.queryByText("Ativo")).toBeNull();
     expect(screen.queryByText(/Versão|versão/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Mais ações do plano" }));
-    expect(await screen.findAllByRole("menuitem")).toHaveLength(1);
+    expect(await screen.findAllByRole("menuitem")).toHaveLength(2);
     fireEvent.click(screen.getByRole("menuitem", { name: "Tornar ativo" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("“Treino de força” deixa de ser o plano ativo.")).toBeVisible();
@@ -155,11 +155,26 @@ describe("TrainingPlanView", () => {
     });
   });
 
-  it("offers no plan menu on the active plan", () => {
+  it("offers deletion, not yet available, and no activation in the menu of the active plan", async () => {
     render(<TrainingPlanView plan={trainingPlanDetailFixture()} actions={actions()} />);
 
-    expect(screen.queryByRole("button", { name: "Mais ações do plano" })).toBeNull();
-    expect(screen.queryByRole("menuitem", { name: "Tornar ativo" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações do plano" }));
+    const items = await screen.findAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual(["ExcluirEm breve"]);
+    expect(items[0]).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("renames a warm-up in place on its card", async () => {
+    const planActions = actions();
+    render(<TrainingPlanView plan={trainingPlanDetailFixture()} actions={planActions} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Renomear Push Warmup" }));
+    const field = screen.getByRole("textbox", { name: "Nome do treino" });
+    fireEvent.change(field, { target: { value: "Aquecimento de empurrar" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    await waitFor(() => expect(navigation.refresh).toHaveBeenCalledOnce());
+    expect(vi.mocked(planActions.renameWorkout)).toHaveBeenCalledOnce();
   });
 
   it("shows an empty state for a plan without workouts", () => {

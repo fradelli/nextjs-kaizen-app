@@ -1,6 +1,6 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { DragEndEvent, DragMoveEvent, DragStartEvent } from "@dnd-kit/react";
-import type { ScheduleActivity } from "../../../../application/schedule-range";
+import type { ScheduleActivity, ScheduleReservation } from "../../../../application/schedule-range";
 import { isTimed, isUnchanged, type TimedActivity } from "../../../schedule-intent";
 import { instantMinute } from "../../../schedule-minutes";
 import type { SchedulePreviewStore } from "../../../schedule-preview-store";
@@ -85,6 +85,7 @@ export function createScheduleGesture(preview: SchedulePreviewStore) {
     const { source, activatorEvent } = event.operation;
     const activity = source?.data.activity as ScheduleActivity | undefined;
     const todo = source?.data.todo as TodoItem | undefined;
+    const reservation = source?.data.reservation as ScheduleReservation | undefined;
     const keyboard = activatorEvent instanceof KeyboardEvent;
     if (activity && isTimed(activity) && keyboard)
       return {
@@ -99,10 +100,15 @@ export function createScheduleGesture(preview: SchedulePreviewStore) {
         ? (pressPoint ?? pointOf(activatorEvent))
         : cornerOf(source?.element);
     if (todo) return { kind: "schedule", todo, point, keyboard };
-    if (!activity || !isTimed(activity)) return null;
     const target = timeAt(point);
-    const grip = target ? target.minute - instantMinute(activity.startsAt) : 0;
-    return { kind: "move", activity, point, grip };
+    const grip = (startsAt: string) => (target ? target.minute - instantMinute(startsAt) : 0);
+    // The editor moves a reservation by keyboard.
+    if (reservation)
+      return keyboard
+        ? null
+        : { kind: "reservation-move", reservation, point, grip: grip(reservation.startsAt) };
+    if (!activity || !isTimed(activity)) return null;
+    return { kind: "move", activity, point, grip: grip(activity.startsAt) };
   }
 
   return {
@@ -129,6 +135,16 @@ export function createScheduleGesture(preview: SchedulePreviewStore) {
         pointerId,
         point,
         activity,
+        edge,
+      }));
+    },
+
+    beginReservationResize(event: ReactPointerEvent, reservation: ScheduleReservation, edge: Edge) {
+      beginPointer(event, (pointerId, point) => ({
+        kind: "reservation-resize",
+        pointerId,
+        point,
+        reservation,
         edge,
       }));
     },
@@ -230,11 +246,16 @@ export function createScheduleGesture(preview: SchedulePreviewStore) {
   };
 }
 
-/** Another write or a reload replaced the held activity. */
+/** Another write or a reload replaced the held activity or reservation. */
 function isStale(gesture: Gesture, { range }: GestureSources) {
-  if (!("activity" in gesture)) return false;
-  const { id, revision } = gesture.activity;
-  return !range.activities.some((row) => row.id === id && row.revision === revision);
+  const [held, rows] =
+    "reservation" in gesture
+      ? [gesture.reservation, range.reservations]
+      : "activity" in gesture
+        ? [gesture.activity, range.activities]
+        : [null, []];
+  if (!held) return false;
+  return !rows.some((row) => row.id === held.id && row.revision === held.revision);
 }
 
 /** Selections and resizes hold their own pointer; library drags follow the primary one. */
