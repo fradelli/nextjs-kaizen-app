@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-16 — semver advisory remediation (KZ-E12-T23)
+
+### Added
+
+- Sem alterações nesta categoria.
+
+### Changed
+
+- Sem alterações nesta categoria.
+
+### Fixed
+
+- `semver` 6.3.2 replaces 6.3.1 in the lockfile, which fixes GHSA-rfgr-cjwv-66j6 (ReDoS in range parsing, moderate). `@babel/core`, `@babel/helper-compilation-targets`, `eslint-plugin-import`, `eslint-plugin-react`, and `node-exports-info` already declare `^6.3.1`, so no override is needed.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-14 — Plans list, plan page, and workout page redesign (KZ-E06-T30)
 
 ### Added
