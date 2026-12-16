@@ -58,7 +58,7 @@ describe("EditableText", () => {
 
     await waitFor(() => expect(screen.getByTestId("text")).toHaveTextContent("Treino B"));
     expect(onSave).toHaveBeenCalledExactlyOnceWith("Treino B");
-    // Focus returns in an effect after the text shows, so wait for it too.
+    // Focus returns in an effect after the text shows, so a loaded runner can see it late.
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Renomear Treino B" })).toHaveFocus(),
     );

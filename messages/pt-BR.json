@@ -298,7 +298,10 @@
     "readOnlyUntilStart": "Inicie o treino para registrar as séries.",
     "startOnlyActivePlan": "Só o plano ativo permite iniciar um treino.",
     "warmupStartsWithWorkout": "O aquecimento começa junto com um treino do plano.",
-    "renamePlan": "Renomear {name}"
+    "renamePlan": "Renomear {name}",
+    "moreActions": "Mais ações: {name}",
+    "delete": "Excluir",
+    "comingSoon": "Em breve"
   },
   "feedback": {
     "rescheduleStarted": "Só é possível mudar a data de atividades ainda não iniciadas, incluindo o aquecimento.",
