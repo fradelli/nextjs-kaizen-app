@@ -139,7 +139,7 @@ describe("plans and workout start with PostgreSQL", () => {
         status: "unchanged",
       });
       await expect(rename("test_preparation", "Aquecimento")).resolves.toEqual({
-        status: "not_found",
+        status: "saved",
       });
       await expect(rename("unknown", "Treino B")).resolves.toEqual({ status: "not_found" });
 
@@ -154,6 +154,9 @@ describe("plans and workout start with PostgreSQL", () => {
       expect(
         day.activePlan?.sessions.find((session) => session.sessionId === "test_main")?.name,
       ).toBe("Treino A");
+      expect(
+        day.activePlan?.sessions.find((session) => session.sessionId === "test_preparation")?.name,
+      ).toBe("Aquecimento");
       const sessionName = async (workspaceId: string) =>
         (
           await getTrainingPlan(

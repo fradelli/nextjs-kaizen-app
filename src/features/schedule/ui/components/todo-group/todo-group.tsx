@@ -68,7 +68,8 @@ export function TodoGroup({ list }: { list: TodoList }) {
                   className="relative flex h-7 w-full min-w-0 items-center gap-1 rounded-sm pl-1 pr-12 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <span className="min-w-0 truncate">{name}</span>
-                  <span className="text-[10px] text-muted-foreground">{list.incompleteCount}</span>
+                  {/* Same size as the group name, so the count sits on its line. */}
+                  <span className="text-xs text-muted-foreground">{list.incompleteCount}</span>
                   <ChevronRight
                     aria-hidden="true"
                     className={`absolute right-1 size-3 shrink-0 transition-transform ${expanded ? "rotate-90" : ""}`}
