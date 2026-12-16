@@ -65,6 +65,12 @@ export async function activeActivity({ tx, workspaceId }: WriteContext, id: stri
   );
 }
 
+/** Color of an independent reservation: the one of the list of its task. */
+export async function listColor(context: WriteContext, todoId: string) {
+  const todo = await activeTodo(context, todoId);
+  return (await activeList(context, todo.listId)).colorKey;
+}
+
 export async function inboxList({ tx, workspaceId }: WriteContext) {
   return tx.todoList.upsert({
     where: { workspaceId_systemKey: { workspaceId, systemKey: "inbox" } },

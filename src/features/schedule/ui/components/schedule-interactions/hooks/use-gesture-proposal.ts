@@ -48,7 +48,8 @@ export function useGestureProposal(preview: SchedulePreviewStore) {
     }
     void saveMutation(intentCommand(intent)).finally(() => {
       if (preview.get() === intent) preview.set(null);
-      if ("activity" in intent) restoreFocus(intent.activity.id);
+      if ("activity" in intent) restoreFocus("activity", intent.activity.id);
+      if ("reservation" in intent) restoreFocus("reservation", intent.reservation.id);
     });
   }
 
@@ -56,18 +57,19 @@ export function useGestureProposal(preview: SchedulePreviewStore) {
     if (pending || !decision) return;
     setDecision(null);
     preview.set(null);
-    restoreFocus(decision.activity.id);
+    restoreFocus("activity", decision.activity.id);
   }
 
   return { propose, decision, closeDecision };
 }
 
 /** Entering or leaving a block redraws the card; keyboard users keep their place. */
-function restoreFocus(activityId: string) {
+function restoreFocus(kind: "activity" | "reservation", id: string) {
   requestAnimationFrame(() => {
     if (document.activeElement !== document.body) return;
     document
-      .querySelector<HTMLElement>(`[data-schedule-activity="${activityId}"] button`)
+      // The open button, not the checkbox of a task.
+      .querySelector<HTMLElement>(`[data-schedule-${kind}="${id}"] button:not([role="checkbox"])`)
       ?.focus({ preventScroll: true });
   });
 }

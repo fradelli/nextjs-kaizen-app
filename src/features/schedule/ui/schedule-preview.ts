@@ -1,5 +1,11 @@
 import type { ScheduleRange, ScheduleActivity } from "../application/schedule-range";
-import type { MoveIntent, ReserveIntent, ResizeIntent, ScheduleIntent } from "./schedule-intent";
+import type {
+  MoveIntent,
+  ReservationIntent,
+  ReserveIntent,
+  ResizeIntent,
+  ScheduleIntent,
+} from "./schedule-intent";
 import { isInside } from "./schedule-layout";
 import {
   dayInterval,
@@ -20,11 +26,14 @@ export type PreviewItem = {
 };
 export type SchedulePreview = {
   schedule: ScheduleRange;
-  /** ScheduleActivity drawn by the preview card, resized in place, or that receives `item`. */
+  /**
+   * Activity or task drawn by the preview card, activity resized in place, or block that receives
+   * `item`.
+   */
   activityId: string;
   mode: "card" | "resize" | "inside";
   item?: PreviewItem;
-  /** Saved activity that is hidden while the preview takes its place. */
+  /** Saved activity or task that is hidden while the preview takes its place. */
   carriedId?: string;
 };
 
@@ -35,7 +44,9 @@ export function previewsDay(intent: ScheduleIntent | null, date: string) {
   if (!intent || intent.kind === "group") return false;
   const day = dayInterval(date);
   if (overlapsInterval(intent, day)) return true;
-  return "activity" in intent && overlapsInterval(instantInterval(intent.activity), day);
+  const held =
+    "activity" in intent ? intent.activity : "reservation" in intent ? intent.reservation : null;
+  return held !== null && overlapsInterval(instantInterval(held), day);
 }
 
 /**
@@ -58,6 +69,8 @@ export function previewSchedule(
     case "move":
     case "resize":
       return activityPreview(date, base, intent);
+    case "reservation":
+      return reservationPreview(date, base, intent);
   }
 }
 
@@ -127,6 +140,35 @@ function activityPreview(
   return intent.kind === "resize" && !intent.activity.parentActivityId
     ? { schedule, activityId: activity.id, mode: "resize" }
     : { schedule, activityId: activity.id, mode: "card", carriedId: activity.id };
+}
+
+/** The task inside its new block, or on its own at its new time. */
+function reservationPreview(
+  date: string,
+  base: ScheduleRange,
+  intent: ReservationIntent,
+): SchedulePreview {
+  const { reservation, parent } = intent;
+  const moved = {
+    ...reservation,
+    ...intervalInstants(intent),
+    parentActivityId: parent?.id ?? null,
+  };
+  const others = base.reservations.filter((row) => row.id !== reservation.id);
+  const schedule = {
+    ...base,
+    reservations: overlapsInterval(intent, dayInterval(date)) ? [...others, moved] : others,
+  };
+  if (!parent) return { schedule, activityId: moved.id, mode: "card", carriedId: moved.id };
+  const item: PreviewItem = {
+    id: moved.id,
+    title: moved.title,
+    startsAt: moved.startsAt,
+    endsAt: moved.endsAt,
+    colorKey: parent.id === reservation.parentActivityId ? moved.colorKey : parent.colorKey,
+    completed: moved.completed,
+  };
+  return { schedule, activityId: parent.id, mode: "inside", item, carriedId: moved.id };
 }
 
 /** A resized activity keeps its block while it still fits in it. */

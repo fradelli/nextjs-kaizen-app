@@ -89,6 +89,17 @@ export const scheduleCommandSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     ...envelope,
+    kind: z.literal("place_reservation"),
+    reservationId: id,
+    expectedRevision: revision,
+    startsAt: instant,
+    endsAt: instant,
+    // The block that receives the task; without it the task is independent. Its revision also
+    // detects a concurrent change of its interval or items.
+    parent: z.object({ activityId: id, expectedRevision: revision }).nullable(),
+  }),
+  z.object({
+    ...envelope,
     kind: z.literal("reserve"),
     todoId: id,
     expectedRevision: revision,
