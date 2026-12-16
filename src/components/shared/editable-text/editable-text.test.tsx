@@ -58,7 +58,10 @@ describe("EditableText", () => {
 
     await waitFor(() => expect(screen.getByTestId("text")).toHaveTextContent("Treino B"));
     expect(onSave).toHaveBeenCalledExactlyOnceWith("Treino B");
-    expect(screen.getByRole("button", { name: "Renomear Treino B" })).toHaveFocus();
+    // Focus returns in an effect after the text shows, so wait for it too.
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Renomear Treino B" })).toHaveFocus(),
+    );
   });
 
   it("saves when the text loses focus and leaves focus where it went", async () => {
