@@ -24,6 +24,7 @@
 - The task count of a schedule group was smaller than the group name and off its line.
 - The exercise block label read like a second title.
 - Raw text sizes in the workout and plan screens now use the type tokens.
+- The dependency audit failed on a moderate `semver` 6.x advisory reached through Babel in `styled-jsx`; an override pins `semver` 6.x to the patched 6.3.2.
 
 ### Removed
 
