@@ -1,4 +1,8 @@
-import type { ScheduleRange, ScheduleActivity } from "../application/schedule-range";
+import type {
+  ScheduleActivity,
+  ScheduleRange,
+  ScheduleReservation,
+} from "../application/schedule-range";
 import type { TodoItem } from "../application/todo-list-page";
 import { reservationPreview } from "../domain/reservation-preview";
 import {
@@ -32,9 +36,18 @@ export type ReserveIntent = Interval &
     parent?: TimedActivity;
     newBlockTitle: string;
   };
+/** Moves or resizes one reservation; its task and the other reservations keep their data. */
+export type ReservationIntent = Interval &
+  Outcome & {
+    kind: "reservation";
+    reservation: ScheduleReservation;
+    /** Block that receives the task; without it the task is independent. */
+    parent?: TimedActivity;
+  };
 type GroupIntent = { kind: "group"; todo: TodoItem; listId: string };
 /** Intents that change the calendar. */
-export type IntervalIntent = CreateIntent | MoveIntent | ResizeIntent | ReserveIntent;
+export type IntervalIntent =
+  CreateIntent | MoveIntent | ResizeIntent | ReserveIntent | ReservationIntent;
 export type ScheduleIntent = IntervalIntent | GroupIntent;
 
 export function isTimed(activity: ScheduleActivity): activity is TimedActivity {
@@ -46,9 +59,28 @@ export function canEnter(activity: TimedActivity, block: TimedActivity) {
   return (
     activity.id !== block.id &&
     activity.linkedCount === 0 &&
-    !block.parentActivityId &&
-    duration(instantInterval(activity)) <= duration(instantInterval(block))
+    canReceive(instantInterval(activity), block)
   );
+}
+
+/** An item enters a block that is not inside another, when the block is long enough for it. */
+export function canReceive(interval: Interval, block: TimedActivity) {
+  return !block.parentActivityId && duration(interval) <= duration(instantInterval(block));
+}
+
+/**
+ * Block that keeps a reservation at a new interval, by its edges, or where it is drawn now. As with
+ * activities, a task that no longer fits its block becomes independent.
+ */
+export function reservationParent(
+  reservation: ScheduleReservation,
+  interval: Interval,
+  range: ScheduleRange,
+) {
+  const block = range.activities.find((row) => row.id === reservation.parentActivityId);
+  return block && isTimed(block) && containsInterval(instantInterval(block), interval)
+    ? block
+    : undefined;
 }
 
 export function validateIntent(intent: IntervalIntent, range: ScheduleRange): IntervalIntent {
@@ -57,7 +89,12 @@ export function validateIntent(intent: IntervalIntent, range: ScheduleRange): In
     case "create":
       return { ...intent, error: undefined };
     case "move":
-      return { ...intent, error: intent.parent && blockError(intent, intent.parent, range) };
+      return {
+        ...intent,
+        error: intent.parent && blockError(intent, intent.activity.id, intent.parent, range),
+      };
+    case "reservation":
+      return validateReservation(intent, range);
     case "resize":
       return { ...intent, error: resizeError(intent, range) };
     case "reserve":
@@ -65,6 +102,15 @@ export function validateIntent(intent: IntervalIntent, range: ScheduleRange): In
         ? fitTask(intent, intent.parent, range)
         : { ...intent, error: undefined };
   }
+}
+
+export function validateReservation(
+  intent: ReservationIntent,
+  range: ScheduleRange,
+): ReservationIntent {
+  if (!isSnapped(intent)) return { ...intent, error: "invalid" };
+  const { parent, reservation } = intent;
+  return { ...intent, error: parent && blockError(intent, reservation.id, parent, range) };
 }
 
 export function isUnchanged(intent: ScheduleIntent) {
@@ -78,6 +124,12 @@ export function isUnchanged(intent: ScheduleIntent) {
       );
     case "resize":
       return isSameInterval(intent, intent.activity);
+    case "reservation":
+      // Dropping a task at its own time keeps it as it is, even outside a block.
+      return (
+        isSameInterval(intent, intent.reservation) &&
+        (!intent.parent || intent.parent.id === intent.reservation.parentActivityId)
+      );
     default:
       return false;
   }
@@ -102,8 +154,8 @@ function isSnapped({ start, end }: Interval) {
   );
 }
 
-function isSameInterval(interval: Interval, activity: TimedActivity) {
-  const saved = instantInterval(activity);
+function isSameInterval(interval: Interval, row: { startsAt: string; endsAt: string }) {
+  const saved = instantInterval(row);
   return interval.start === saved.start && interval.end === saved.end;
 }
 
@@ -115,13 +167,14 @@ function linkedItems(blockId: string, range: ScheduleRange) {
 }
 
 function blockError(
-  { activity, ...interval }: MoveIntent | ResizeIntent,
+  interval: Interval,
+  itemId: string,
   block: TimedActivity,
   range: ScheduleRange,
 ) {
   if (!containsInterval(instantInterval(block), interval)) return "invalid";
   const occupied = linkedItems(block.id, range).some(
-    (item) => item.id !== activity.id && overlapsInterval(item, interval),
+    (item) => item.id !== itemId && overlapsInterval(item, interval),
   );
   return occupied ? "occupied" : undefined;
 }
@@ -135,7 +188,7 @@ function resizeError(intent: ResizeIntent, range: ScheduleRange) {
   const block = range.activities.find((row) => row.id === intent.activity.parentActivityId);
   // Beyond its block the activity becomes independent, where overlaps are free.
   const staysInside = block && isTimed(block) && containsInterval(instantInterval(block), intent);
-  return staysInside ? blockError(intent, block, range) : undefined;
+  return staysInside ? blockError(intent, intent.activity.id, block, range) : undefined;
 }
 
 /** A task takes the free time of its block from the chosen start. */

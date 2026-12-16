@@ -454,7 +454,9 @@
     "organizeTodo": "Schedule or move",
     "todoAction": "Action",
     "moveGroup": "Move to group",
-    "newBlock": "New independent block"
+    "newBlock": "New independent block",
+    "noBlock": "No block",
+    "reservationOffline": "No internet. Moving or resizing a scheduled task needs a connection; your changes stay here until it returns."
   },
   "routeStates": {
     "notFound": {

@@ -7,7 +7,8 @@ import type { SchedulePreviewStore } from "../../../../schedule-preview-store";
 export function ScheduleDragLabel({ preview }: { preview: SchedulePreviewStore }) {
   const intent = useSyncExternalStore(preview.subscribe, preview.get, () => null);
   const { source } = useDragOperation();
-  const title: unknown = source?.data.todo?.title ?? source?.data.activity?.title;
+  const title: unknown =
+    source?.data.todo?.title ?? source?.data.activity?.title ?? source?.data.reservation?.title;
   if (typeof title !== "string" || (intent && intent.kind !== "group")) return null;
   return <Card className="max-w-48 truncate p-2 text-xs">{title}</Card>;
 }

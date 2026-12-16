@@ -4,6 +4,7 @@ import {
   needsLinkedDecision,
   type CreateIntent,
   type MoveIntent,
+  type ReservationIntent,
   type ReserveIntent,
   type ScheduleIntent,
 } from "./schedule-intent";
@@ -28,6 +29,8 @@ export function intentCommand(
       };
     case "reserve":
       return reserveCommand(intent);
+    case "reservation":
+      return reservationCommand(intent);
     case "group":
       return {
         kind: "change_list",
@@ -61,5 +64,17 @@ function reserveCommand(intent: ReserveIntent): ScheduleCommandInput {
     ...target,
     parentActivityId: parent.id,
     expectedParentRevision: parent.revision,
+  };
+}
+
+/** The editor and the gestures place a reservation with the same command. */
+export function reservationCommand(intent: ReservationIntent): ScheduleCommandInput {
+  const { reservation, parent } = intent;
+  return {
+    kind: "place_reservation",
+    reservationId: reservation.id,
+    expectedRevision: reservation.revision,
+    ...intervalInstants(intent),
+    parent: parent ? { activityId: parent.id, expectedRevision: parent.revision } : null,
   };
 }

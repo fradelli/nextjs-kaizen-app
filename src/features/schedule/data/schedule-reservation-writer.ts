@@ -6,7 +6,7 @@ import {
 } from "../application/schedule-command";
 import { plannedEnd, reservationPreview } from "../domain/reservation-preview";
 import { isQuarterHour } from "../domain/schedule-time";
-import { readLinkedItems, touchBlocks } from "./schedule-activity-links";
+import { readLinkedItems, receivingBlock, touchBlocks } from "./schedule-activity-links";
 import { createActivity } from "./schedule-activity-writer";
 import { recordReservationRows } from "./schedule-history";
 import {
@@ -16,7 +16,9 @@ import {
   activeTodo,
   AffectedDates,
   ensure,
+  ensureInterval,
   ensureRevision,
+  listColor,
   type WriteContext,
 } from "./schedule-write.utils";
 
@@ -91,6 +93,52 @@ export async function reserve(
   await touchBlocks(context, [block.id], affected);
   affected.addInterval(row);
   return affected.saved(row);
+}
+
+/**
+ * Moves or resizes one reservation by its identity. Its task, its checkbox, its block, and the other
+ * reservations of the task keep their data; the blocks it leaves and enters get a new revision.
+ */
+export async function placeReservation(
+  context: WriteContext,
+  command: ScheduleCommandOf<"place_reservation">,
+): Promise<ScheduleSaved> {
+  const { tx, workspaceId } = context;
+  const row = await activeReservation(context, command.reservationId);
+  ensureRevision(row, command.expectedRevision);
+  const startsAt = new Date(command.startsAt);
+  const endsAt = new Date(command.endsAt);
+  ensureInterval(startsAt, endsAt);
+  const block = command.parent
+    ? await receivingBlock(context, row.id, command.parent, startsAt, endsAt)
+    : null;
+  const parentActivityId = block?.id ?? null;
+  const updated = await tx.todoReservation.update({
+    where: { workspaceId_id: { workspaceId, id: row.id } },
+    data: {
+      startsAt,
+      endsAt,
+      parentActivityId,
+      colorKey: await placedColor(context, row, block),
+      revision: { increment: 1 },
+    },
+  });
+  await recordReservationRows(tx, workspaceId, [updated]);
+  const affected = new AffectedDates();
+  await touchBlocks(context, [row.parentActivityId, parentActivityId], affected);
+  affected.addInterval(row);
+  affected.addInterval(updated);
+  return affected.saved(updated);
+}
+
+/** A task keeps its color in the same block, takes the one of a new block, or of its list alone. */
+async function placedColor(
+  context: WriteContext,
+  row: { todoId: string; parentActivityId: string | null; colorKey: string | null },
+  block: { id: string; tag: { colorKey: string } | null } | null,
+) {
+  if ((block?.id ?? null) === row.parentActivityId) return row.colorKey;
+  return block ? (block.tag?.colorKey ?? null) : listColor(context, row.todoId);
 }
 
 export async function removeReservation(

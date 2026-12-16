@@ -104,6 +104,7 @@ Keys and conflict rules of a `write offline` route are the ones of its actions, 
 | `mutateScheduleAction`, `create_activity`, `update_activity`, `delete_activity` | Writes an activity | `online-only` | — | — | Keep the editor open with its values. |
 | `mutateScheduleAction`, `move_activity`, `place_activity`, `resize_activity` | Writes the time and the link of an activity | `online-only` | — | — | Gestures are disabled offline. Their result depends on free time and on the revisions of the activity and its block. |
 | `mutateScheduleAction`, `reserve`, `reserve_new`, `remove_reservation` | Writes a reservation | `online-only` | — | — | Same reason as the gestures. |
+| `mutateScheduleAction`, `place_reservation` | Moves or resizes one reservation | `online-only` | — | — | Same reason as the gestures. KZ-E11-T04 already disables its gesture offline, and its editor keeps the typed values. |
 
 ## Planned areas
 
@@ -117,7 +118,6 @@ These open tasks add a screen or a write. They are designed offline from the sta
 | KZ-E09-T02, sleep | Screen and record | `write offline` | `operationId`; KZ-E09-T01 sets the natural key | The last record of the same night wins. | KZ-E09-T01 confirms the key, and whether sensitive data may stay on the device. |
 | KZ-E09-T03, general activities | Screen and record | `write offline` | `operationId`, with an ID created on the device | The server wins on an edited record. Overlap is a warning, not a conflict. | KZ-E09-T01 confirms the rules. |
 | KZ-E09-T06, languages | New routes and catalogs | `read offline` | — | — | The shell keeps the catalog of the chosen language; the old URLs also open offline. |
-| KZ-E11-T04, edit one reservation | Reservation time | `online-only` | — | — | Same reason as the other gestures. |
 
 Open tasks with no screen or write of their own: KZ-E07-T01 and T05; KZ-E09-T01, T04, T05, T07, T08, and T10; KZ-E11-T06 to T08. KZ-E09-T10 and KZ-E11-T06 to T08 only define later work, so the tasks they create need a row here.
 

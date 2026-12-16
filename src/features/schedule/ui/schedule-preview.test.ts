@@ -4,6 +4,7 @@ import {
   activityFixture,
   monday,
   mondayMinute as origin,
+  reservationFixture,
   todoFixture,
   tuesday,
 } from "../../../../tests/support/schedule-fixtures";
@@ -176,5 +177,42 @@ describe("gesture preview", () => {
       ),
     ).toBeNull();
     expect(previewSchedule(monday, range, { kind: "group", todo, listId: "other" }, "")).toBeNull();
+  });
+
+  it("draws one task in its new block, or on its own, and hides it where it was", () => {
+    const task = reservationFixture({ parentActivityId: "work" });
+    const withTask = { ...range, reservations: [task] };
+    const inside = previewSchedule(
+      monday,
+      withTask,
+      {
+        kind: "reservation",
+        reservation: task,
+        parent: work,
+        start: origin + 645,
+        end: origin + 690,
+      },
+      "",
+    )!;
+    expect(inside).toMatchObject({
+      mode: "inside",
+      activityId: "work",
+      carriedId: "reservation",
+      item: { id: "reservation", completed: false, endsAt: "2026-11-30T14:30:00.000Z" },
+    });
+    expect(lanes(inside.schedule)).toEqual(lanes(range));
+    const intent: ScheduleIntent = {
+      kind: "reservation",
+      reservation: task,
+      start: origin + 1440 + 600,
+      end: origin + 1440 + 630,
+    };
+    const leaving = previewSchedule(monday, withTask, intent, "")!;
+    expect(leaving).toMatchObject({ mode: "card", carriedId: "reservation" });
+    expect(leaving.schedule.reservations).toEqual([]);
+    const arriving = previewSchedule(tuesday, undefined, intent, "")!;
+    expect(lanes(arriving.schedule, tuesday)).toEqual([
+      { id: "reservation", lane: 0, laneCount: 1, start: 600, end: 630 },
+    ]);
   });
 });

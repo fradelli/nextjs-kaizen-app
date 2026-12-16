@@ -11,12 +11,11 @@ import {
 } from "./schedule-activity-links";
 import {
   activeActivity,
-  activeList,
-  activeTodo,
   AffectedDates,
   ensure,
   ensureInterval,
   ensureRevision,
+  listColor,
   type WriteContext,
 } from "./schedule-write.utils";
 
@@ -195,11 +194,6 @@ async function changeLinkedItems(
     affected.addInterval(row);
     affected.addInterval(updated);
   }
-}
-
-async function listColor(context: WriteContext, todoId: string) {
-  const todo = await activeTodo(context, todoId);
-  return (await activeList(context, todo.listId)).colorKey;
 }
 
 async function readTag({ tx, workspaceId }: WriteContext, tagId: string | null | undefined) {

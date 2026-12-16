@@ -2,7 +2,7 @@ import "server-only";
 import { contains } from "../domain/schedule-time";
 import { recordActivityRows } from "./schedule-history";
 import type { AffectedDates } from "./schedule-write.utils";
-import { activeActivity, ensure, type WriteContext } from "./schedule-write.utils";
+import { activeActivity, ensure, ensureRevision, type WriteContext } from "./schedule-write.utils";
 
 type Interval = { startsAt: Date | null; endsAt: Date | null };
 
@@ -50,22 +50,43 @@ export async function ensureContainedItemsFit(
   }
 }
 
+/** Neither a task nor an activity of the block may share time with the item placed in it. */
 export async function ensureFreeInside(
   context: WriteContext,
   blockId: string,
-  activityId: string,
+  itemId: string,
   start: Date,
   end: Date,
 ) {
   const where = {
     ...linkedWhere(context, blockId),
+    id: { not: itemId },
     startsAt: { lt: end },
     endsAt: { gt: start },
   };
   const occupied =
     (await context.tx.todoReservation.count({ where })) +
-    (await context.tx.agendaActivity.count({ where: { ...where, id: { not: activityId } } }));
+    (await context.tx.agendaActivity.count({ where }));
   ensure(occupied === 0, "occupied");
+}
+
+/** Block that receives a task or an activity, checked against the revision the page saw. */
+export async function receivingBlock(
+  context: WriteContext,
+  itemId: string,
+  parent: { activityId: string; expectedRevision: number },
+  start: Date,
+  end: Date,
+) {
+  const block = await activeActivity(context, parent.activityId);
+  ensureRevision(block, parent.expectedRevision);
+  ensure(block.id !== itemId && !block.parentActivityId, "nested_move_requires_review");
+  ensure(
+    block.startsAt && block.endsAt && contains(block.startsAt, block.endsAt, start, end),
+    "outside_parent",
+  );
+  await ensureFreeInside(context, block.id, itemId, start, end);
+  return block;
 }
 
 /** A linked activity that no longer fits its block becomes independent at its new time. */
