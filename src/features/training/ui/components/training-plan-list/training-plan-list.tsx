@@ -6,8 +6,9 @@ import { Plus, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { PageLayout } from "@/components/shared/page-layout/page-layout";
+import { PageState } from "@/components/shared/page-state/page-state";
 import { TrainingPlanCard } from "./components/training-plan-card/training-plan-card";
-import { TrainingPlanListEmptyState } from "./components/training-plan-list-empty-state/training-plan-list-empty-state";
 import { trainingPlanListStyles } from "./training-plan-list.styles";
 import type { TrainingPlanListProps } from "./training-plan-list.types";
 import { filterTrainingPlansByName } from "./training-plan-list.utils";
@@ -18,8 +19,9 @@ export function TrainingPlanList({ plans, rename }: TrainingPlanListProps) {
   const visiblePlans = filterTrainingPlansByName(plans, query);
 
   return (
-    <section className={trainingPlanListStyles.root} aria-labelledby="training-plan-list-title">
-      <h1 id="training-plan-list-title" className={trainingPlanListStyles.title}>
+    <PageLayout aria-labelledby="training-plan-list-title">
+      {/* The page opens on its content; the title names the page for assistive technology. */}
+      <h1 id="training-plan-list-title" className="sr-only">
         {t("title")}
       </h1>
       <div className={trainingPlanListStyles.toolbar}>
@@ -45,7 +47,11 @@ export function TrainingPlanList({ plans, rename }: TrainingPlanListProps) {
         </span>
       </div>
       {plans.length === 0 ? (
-        <TrainingPlanListEmptyState />
+        <PageState
+          titleId="training-plan-list-empty"
+          title={t("emptyTitle")}
+          description={t("emptyDescription")}
+        />
       ) : visiblePlans.length === 0 ? (
         <p className={trainingPlanListStyles.noResults} role="status">
           {t("noResults", { query: query.trim() })}
@@ -59,6 +65,6 @@ export function TrainingPlanList({ plans, rename }: TrainingPlanListProps) {
           ))}
         </ul>
       )}
-    </section>
+    </PageLayout>
   );
 }
