@@ -30,11 +30,18 @@ export async function readPersistedDefinitionSnapshot(
       return {
         batches: (await tx.importBatch.findMany()).map(mapPersistedImportBatch),
         exercises: (await tx.exerciseDefinition.findMany()).map(mapPersistedExerciseDefinition),
-        trainingPlans: (await tx.trainingPlanVersion.findMany()).map(mapPersistedTrainingPlan),
-        sessions: (await tx.trainingSessionDefinition.findMany()).map(mapPersistedTrainingSession),
-        prescriptions: (await tx.trainingExerciseDefinition.findMany()).map(
-          mapPersistedTrainingPrescription,
+        // Compositions written in the app have no Git source to compare with.
+        trainingPlans: (await tx.trainingPlanVersion.findMany({ where: importedPlan })).map(
+          mapPersistedTrainingPlan,
         ),
+        sessions: (
+          await tx.trainingSessionDefinition.findMany({ where: { plan: importedPlan } })
+        ).map(mapPersistedTrainingSession),
+        prescriptions: (
+          await tx.trainingExerciseDefinition.findMany({
+            where: { session: { plan: importedPlan } },
+          })
+        ).map(mapPersistedTrainingPrescription),
         nutritionPlans: (await tx.nutritionPlanVersion.findMany()).map(mapPersistedNutritionPlan),
         meals: (await tx.mealDefinition.findMany()).map(mapPersistedMealDefinition),
         options: (await tx.mealOptionDefinition.findMany()).map(mapPersistedMealOption),
@@ -50,3 +57,5 @@ export async function readPersistedDefinitionSnapshot(
     { isolationLevel: "RepeatableRead", timeout: 30_000 },
   );
 }
+
+const importedPlan = { importBatchId: { not: null } } as const;

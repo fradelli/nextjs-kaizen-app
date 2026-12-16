@@ -29,7 +29,7 @@ Inspeção estática de 17/11/2026. O estado abaixo é histórico; a [refatoraç
 
 Começar por lista, to-do, atividade de agenda, tag opcional e reserva. A atividade pode ter outra atividade como pai. A reserva tem destino de tarefa e vínculo opcional com atividade pai; sua identidade e seu intervalo sobrevivem à desvinculação. Lista e atividade pai são fontes distintas de cor. Para histórico, comparar classificação vigente por período com registro da classificação no momento da mudança. Definir antes da migration o tratamento de uma reserva em andamento durante troca de lista, pois a regra aprovada distingue futuras e encerradas.
 
-Em seguida modelar regra de repetição, identidade original da ocorrência, exceções e registro manual de execução. A leitura precisa distinguir atividade datada sem hora, intervalo contínuo entre datas e tarefa ainda sem data. Para treino, manter referência explícita à ocorrência executável; uma tag Treino não fornece essa identidade. Há um [modelo de planos em andamento](../../../prisma/models/workout-plans.prisma) no checkout: validar sua versão efetiva e o vínculo com o executor antes de escolher uma chave de integração.
+Em seguida modelar regra de repetição, identidade original da ocorrência, exceções e registro manual de execução. A leitura precisa distinguir atividade datada sem hora, intervalo contínuo entre datas e tarefa ainda sem data. Para treino, manter referência explícita à ocorrência executável; uma tag Treino não fornece essa identidade. Há um [modelo de planos em andamento](../../../prisma/migrations/20261117010000_workout_plan_prescriptions/migration.sql) no checkout: validar sua versão efetiva e o vínculo com o executor antes de escolher uma chave de integração.
 
 ## Ordem de refatoração e critérios
 

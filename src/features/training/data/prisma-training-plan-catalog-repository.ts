@@ -47,7 +47,13 @@ export class PrismaTrainingPlanCatalogRepository
   ): Promise<readonly TrainingPlanSummarySnapshot[]> {
     // One query at a time: the driver adapter shares a connection between them.
     const activeVersionId = await findActiveTrainingPlanVersionId(this.client, environment);
+    const saved = await this.client.trainingPlan.findMany({
+      where: { workspaceId },
+      select: { planId: true, currentVersionId: true },
+    });
+    const currentByPlan = new Map(saved.map((plan) => [plan.planId, plan.currentVersionId]));
     const plans = await this.client.trainingPlanVersion.findMany({
+      where: visibleVersions(saved.map((plan) => plan.planId)),
       orderBy: [{ planId: "asc" }, { version: "asc" }],
       select: {
         id: true,
@@ -72,6 +78,7 @@ export class PrismaTrainingPlanCatalogRepository
           version: plan.version,
           workoutCount: plan._count.trainingSessionDefinition_plan,
           active: plan.id === activeVersionId,
+          current: currentByPlan.get(plan.planId) === plan.id,
         }),
       ),
     );
@@ -86,7 +93,7 @@ export class PrismaTrainingPlanCatalogRepository
       where: { id: planVersionId },
       include: trainingPlanInclude,
     });
-    if (!plan) return null;
+    if (!plan || !(await isVersionVisible(this.client, workspaceId, plan))) return null;
     const activeVersionId = await findActiveTrainingPlanVersionId(this.client, environment);
     const names = await readTrainingSessionNames(this.client, workspaceId);
     return Object.freeze({
@@ -100,9 +107,10 @@ export class PrismaTrainingPlanCatalogRepository
   ): Promise<TrainingPlanManagementResult> {
     const version = await this.client.trainingPlanVersion.findUnique({
       where: { id: input.planVersionId },
-      select: { planId: true },
+      select: { planId: true, importBatchId: true },
     });
-    if (!version) return { status: "not_found" };
+    if (!version || !(await isVersionVisible(this.client, input.workspaceId, version)))
+      return { status: "not_found" };
     const key = { workspaceId: input.workspaceId, planId: version.planId };
     const current = await this.client.trainingPlanName.findUnique({
       where: { workspaceId_planId: key },
@@ -127,10 +135,19 @@ export class PrismaTrainingPlanCatalogRepository
           sessionId: input.sessionId,
         },
       },
-      select: { name: true, assignmentRole: true, plan: { select: { planId: true } } },
+      select: {
+        name: true,
+        assignmentRole: true,
+        plan: { select: { planId: true, importBatchId: true } },
+      },
     });
     // Only workouts are named here; a warm-up keeps the name of its plan.
-    if (!session || session.assignmentRole !== "main") return { status: "not_found" };
+    if (
+      !session ||
+      session.assignmentRole !== "main" ||
+      !(await isVersionVisible(this.client, input.workspaceId, session.plan))
+    )
+      return { status: "not_found" };
     const key = {
       workspaceId: input.workspaceId,
       planId: session.plan.planId,
@@ -174,9 +191,10 @@ async function activateInTransaction(
 ): Promise<TrainingPlanManagementResult> {
   const version = await transaction.trainingPlanVersion.findUnique({
     where: { id: input.planVersionId },
-    select: { id: true },
+    select: { id: true, planId: true, importBatchId: true },
   });
-  if (!version) return { status: "not_found" };
+  if (!version || !(await isVersionVisible(transaction, input.workspaceId, version)))
+    return { status: "not_found" };
   const current = await transaction.planActivation.findFirst({
     where: { domain: "training", logicalEnvironment: input.environment, supersededAt: null },
     select: { id: true, trainingPlanVersionId: true },
@@ -198,6 +216,26 @@ async function activateInTransaction(
     },
   });
   return { status: "saved" };
+}
+
+/** Imported compositions, and the compositions of the plans the workspace saved. */
+function visibleVersions(savedPlanIds: readonly string[]): Prisma.TrainingPlanVersionWhereInput {
+  return { OR: [{ importBatchId: { not: null } }, { planId: { in: [...savedPlanIds] } }] };
+}
+
+/** A composition written in the app belongs to the workspace that saved its plan. */
+async function isVersionVisible(
+  client: PlanReadClient,
+  workspaceId: string | undefined,
+  version: Readonly<{ planId: string; importBatchId: string | null }>,
+): Promise<boolean> {
+  if (version.importBatchId !== null) return true;
+  if (!workspaceId) return false;
+  const plan = await client.trainingPlan.findUnique({
+    where: { workspaceId_planId: { workspaceId, planId: version.planId } },
+    select: { id: true },
+  });
+  return plan !== null;
 }
 
 async function findActiveTrainingPlanVersionId(

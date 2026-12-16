@@ -11,6 +11,7 @@ const summary = (
   version: string,
   active = false,
   name: string | null = null,
+  current = false,
 ): TrainingPlanSummarySnapshot => ({
   databaseId: `${planId}@${version}`,
   planId,
@@ -18,6 +19,7 @@ const summary = (
   version,
   workoutCount: 3,
   active,
+  current,
 });
 
 function repositoryWith(versions: readonly TrainingPlanSummarySnapshot[]) {
@@ -50,6 +52,18 @@ describe("listTrainingPlans", () => {
       workoutCount: 3,
       active: false,
     });
+  });
+
+  it("shows the current composition of a plan saved in the app before its active one", async () => {
+    const repository = repositoryWith([
+      summary("training_2026_09_v1", "1.0.0", true),
+      summary("training_2026_09_v1", "revision-2", false, "Treino de força", true),
+      summary("training_2026_09_v1", "revision-1"),
+    ]);
+
+    const plans = await listTrainingPlans({ repository, environment: "local", resolveWorkspace });
+
+    expect(plans.map((plan) => plan.id)).toEqual(["training_2026_09_v1@revision-2"]);
   });
 
   it("shows the active version of a plan even when a newer version exists", async () => {

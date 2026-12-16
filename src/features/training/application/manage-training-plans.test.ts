@@ -86,13 +86,14 @@ describe("renameTrainingWorkout", () => {
 });
 
 describe("activateTrainingPlan", () => {
-  it("activates the version in the given environment", async () => {
+  it("activates the version in the given environment for the server workspace", async () => {
     const deps = dependencies();
 
     await expect(
       activateTrainingPlan(deps, { planVersionId, environment: "local" }),
     ).resolves.toEqual({ status: "saved" });
     expect(deps.repository.activateTrainingPlanVersion).toHaveBeenCalledWith({
+      workspaceId: deps.resolveWorkspace().workspaceId,
       planVersionId,
       environment: "local",
     });

@@ -78,7 +78,7 @@ export const mapPersistedTrainingPlan = (
   sourceStatus: row.sourceStatus,
   sourceCreatedOn: serializeRequiredDate(row.sourceCreatedOn),
   sourceUpdatedOn: serializeRequiredDate(row.sourceUpdatedOn),
-  importBatchId: row.importBatchId,
+  importBatchId: requireImportBatchId(row.importBatchId),
   weeklySchedule: row.weeklySchedule as JsonValue | null,
   weeklyScheduleSha256: row.weeklyScheduleSha256,
 });
@@ -189,3 +189,9 @@ export const mapPersistedPlanActivation = (
   pointerImportBatchId: row.pointerImportBatchId,
   supersededAt: serializeDate(row.supersededAt),
 });
+
+/** The integrity snapshot reads only imported compositions, which always have a batch. */
+function requireImportBatchId(importBatchId: string | null): string {
+  if (importBatchId === null) throw new Error("An imported composition has no import batch.");
+  return importBatchId;
+}

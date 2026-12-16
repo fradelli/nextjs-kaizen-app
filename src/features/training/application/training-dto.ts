@@ -214,7 +214,13 @@ export type TrainingPlanListItemDto = Readonly<{
   active: boolean;
 }>;
 
-export type TrainingPlanVersionLinkDto = Readonly<{ id: string; version: string; active: boolean }>;
+export type TrainingPlanVersionLinkDto = Readonly<{
+  id: string;
+  version: string;
+  active: boolean;
+  /** Whether the plan shows this composition now. */
+  current: boolean;
+}>;
 
 export type TrainingPlanDetailDto = Readonly<{
   id: string;

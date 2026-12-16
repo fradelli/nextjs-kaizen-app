@@ -95,6 +95,8 @@ export type TrainingPlanSummarySnapshot = Readonly<{
   version: string;
   workoutCount: number;
   active: boolean;
+  /** Whether this is the composition the plan shows now, once the plan was saved in the app. */
+  current: boolean;
 }>;
 
 export type TrainingSetExecutionSnapshot = Readonly<{

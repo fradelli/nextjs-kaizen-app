@@ -5,6 +5,12 @@ import type {
   TrainingPlanManagementResult,
 } from "./training-plan-management.types";
 import type {
+  SaveTrainingPlanCommand,
+  SaveTrainingPlanResult,
+  TrainingPlanCompositionSnapshot,
+  TrainingPlanExerciseOption,
+} from "./training-plan-composition.types";
+import type {
   CivilDate,
   TrainingDaySnapshot,
   TrainingEnvironment,
@@ -77,4 +83,21 @@ export interface TrainingPlanManagementRepository {
 
 export interface TrainingWorkoutStartRepository {
   startTrainingWorkout(input: StartTrainingWorkoutCommand): Promise<StartTrainingWorkoutResult>;
+}
+
+export interface TrainingPlanCompositionRepository {
+  /** The newest definition of each known exercise; unknown IDs are left out. */
+  findTrainingPlanExerciseOptions(
+    exerciseIds: readonly string[],
+  ): Promise<readonly TrainingPlanExerciseOption[]>;
+  /** Save the whole composition atomically, or change nothing. */
+  saveTrainingPlan(command: SaveTrainingPlanCommand): Promise<SaveTrainingPlanResult>;
+  /** The current composition of the plan that owns this composition ID, if the workspace sees it. */
+  findTrainingPlanComposition(
+    input: Readonly<{
+      workspaceId: string;
+      environment: TrainingEnvironment;
+      planVersionId: string;
+    }>,
+  ): Promise<TrainingPlanCompositionSnapshot | null>;
 }

@@ -43,7 +43,12 @@ export async function getTrainingPlan(
     active: found.active,
     versions: Object.freeze(
       siblings.map((version) =>
-        Object.freeze({ id: version.databaseId, version: version.version, active: version.active }),
+        Object.freeze({
+          id: version.databaseId,
+          version: version.version,
+          active: version.active,
+          current: version.current,
+        }),
       ),
     ),
     activePlan: active ? Object.freeze({ id: active.databaseId, name: active.name }) : null,

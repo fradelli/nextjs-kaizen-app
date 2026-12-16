@@ -65,7 +65,9 @@ export async function activateTrainingPlan(
 ): Promise<TrainingPlanManagementResult> {
   if (!planVersionIdPattern.test(input.planVersionId))
     return { status: "invalid", field: "planVersionId" };
+  const { workspaceId } = dependencies.resolveWorkspace();
   return dependencies.repository.activateTrainingPlanVersion({
+    workspaceId,
     environment: input.environment,
     planVersionId: input.planVersionId,
   });

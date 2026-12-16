@@ -31,10 +31,10 @@ model Workspace {
   agendaAgendaActivity       AgendaActivity[]
   agendaTodoReservation      TodoReservation[]
 
-  workoutPlans                                WorkoutPlan[]
   trainingPlanNames                           TrainingPlanName[]
   trainingSessionNames                        TrainingSessionName[]
-  equipmentGroups                             EquipmentGroup[]
+  trainingPlans                               TrainingPlan[]
+  trainingPlanSaveReceipts                    TrainingPlanSaveReceipt[]
   id                                          String                              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   createdAt                                   DateTime                            @default(now()) @map("created_at") @db.Timestamptz(6)
   pairingRateLimit_workspace                  PairingRateLimit[]                  @relation("PairingRateLimit_workspace")

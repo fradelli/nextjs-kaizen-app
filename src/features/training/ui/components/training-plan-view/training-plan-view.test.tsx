@@ -131,8 +131,8 @@ describe("TrainingPlanView", () => {
           active: false,
           name: "Treino de força",
           versions: [
-            { id: planId, version: "1.1.0", active: true },
-            { id: "older", version: "1.0.0", active: false },
+            { id: planId, version: "1.1.0", active: true, current: false },
+            { id: "older", version: "1.0.0", active: false, current: false },
           ],
           activePlan: { id: planId, name: "Treino de força" },
         })}

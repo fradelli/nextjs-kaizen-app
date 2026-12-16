@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 
+import { pickShownTrainingPlanVersion } from "@/features/training/application/list-training-plans";
 import { queryTrainingPlan } from "@/features/training/data/training-queries";
 import { TrainingPlanView } from "@/features/training/ui/components/training-plan-view/training-plan-view";
 import {
@@ -14,8 +15,8 @@ export default async function PlanPage({ params }: { params: Promise<{ planId: s
   const { planId } = await params;
   const plan = await queryTrainingPlan(planId);
   if (!plan) notFound();
-  // A plan reads as one plan: an earlier version opens the one the list shows.
-  const shown = plan.versions.find((version) => version.active) ?? plan.versions[0];
+  // A plan reads as one plan: an earlier composition opens the one the list shows.
+  const shown = pickShownTrainingPlanVersion(plan.versions);
   if (shown && shown.id !== plan.id) redirect(`/plans/${encodeURIComponent(shown.id)}`);
 
   // Workouts start from their own page, never from the plan.

@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-15 — Create and edit training plans in the database (KZ-E06-T29)
+
+### Added
+
+- Save a training plan from the server: `saveTrainingPlanAction` creates a plan or replaces its whole composition (workouts, exercise items, and sets with type, dose, target load, and rest) in one transaction. It needs an idempotency key and the revision the edit started from; the workspace comes from the server. Repeating a save returns its first result, a stale revision returns a conflict, and the active plan is refused.
+- `getTrainingPlanComposition` reads the current composition of a plan by any of its addresses, with the revision to save against. An imported exercise item reads as equal sets of its prescription.
+- Migration `20261215010000_editable_training_plans` adds `training_plan` (identity, current composition, and revision of a plan in a workspace), `training_set_prescription`, and `training_plan_save_receipt`, a plan order for workouts, and a stable item ID for exercise items.
+
+### Changed
+
+- A composition written in the app that no workout references is replaced in place, so its address stays and nothing earlier is stored. A composition a workout references stays as it was, and its address opens the current composition.
+- Definitions written in the app can be deleted; imported definitions still cannot. Only imported prescriptions must match a reviewed dose.
+- The persisted-data integrity check compares only imported compositions with Git.
+- Workouts read in their saved plan order; imported workouts keep their session ID order.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- The unused 2026-11-17 tables `workout_plan`, `planned_workout`, `workout_prescription_*`, and `equipment_group*`, with the `workout-prescription` domain. The migration stops if any of them holds data; rolling back is running `20261117010000_workout_plan_prescriptions` again.
+
 ## 2026-12-14 — Plans list, plan page, and workout page redesign (KZ-E06-T30)
 
 ### Added
