@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-15 — Exact dependency versions and current overrides (KZ-E12-T01)
+## 2026-12-16 — Exact dependency versions and current overrides (KZ-E12-T01)
 
 ### Added
 
@@ -19,6 +19,37 @@
 
 - The `deepmerge-ts`, `mysql2`, and `brace-expansion` overrides. Their selectors matched no resolved package, and Prisma 7.10.1 and `minimatch` 11.0.9 already require patched versions.
 - `minimumReleaseAgeExclude`. Its entries named `@fradelli/ui` versions the app no longer uses and a `minimatch` release older than the minimum age.
+
+## 2026-12-15 — Standardize the screens with the design system (KZ-E10-T09)
+
+### Added
+
+- Shared pieces in `src/components/shared`, built on `@fradelli/ui`: `PageLayout`, `PageHeader`, `SectionHeader`, `Marker`, `LinkCard`, `MetaList`, `MoreActionsMenu`, and `PageState`, and `TrainingDuration` for the workout clock.
+- A "⋯" menu on every plan, workout, and warm-up card and on the plan page. "Excluir" shows disabled, with "Em breve", until plans can be edited.
+- Rename a warm-up in place from its card, like a main workout.
+
+### Changed
+
+- The plans list opens on its search and cards; its title is for assistive technology only.
+- The plan page title is 24 px, and its 40 px marker centers on the title and the workout count.
+- "Treinos do plano" and "Aquecimentos" share one 20 px section title; "Novo treino" uses the general tone, like "Novo plano".
+- Plan, workout, and warm-up cards use the design system card, without the arrow on the right.
+- Content pages share one column with 24 px between blocks.
+- The clock of the plan workout page matches the workout screen and sits on the line of the totals.
+- Not found, the nutrition placeholder, and the empty plan states use the design system empty state.
+- The style guide records the content page patterns, and the component inventory records the shared pieces and their exceptions.
+
+### Fixed
+
+- The task count of a schedule group was smaller than the group name and off its line.
+- The exercise block label read like a second title.
+- Raw text sizes in the workout and plan screens now use the type tokens.
+- The dependency audit failed on a moderate `semver` 6.x advisory reached through Babel in `styled-jsx`; an override pins `semver` 6.x to the patched 6.3.2.
+
+### Removed
+
+- `TrainingLinkCard`, replaced by the shared `LinkCard`.
+- The visible "Planos" title of the plans list.
 
 ## 2026-12-14 — Plans list, plan page, and workout page redesign (KZ-E06-T30)
 

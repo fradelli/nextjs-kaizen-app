@@ -20,6 +20,30 @@ organiza a retomada após o diagnóstico de permissões de 13/11/2026, com fases
 responsabilidades, validações e critérios de entrega. Os checkpoints abaixo
 preservam as evidências históricas e não descrevem necessariamente o ambiente atual.
 
+### Screen standardization — 2026-12-15 (KZ-E10-T09)
+
+Shared composition built on `@fradelli/ui`, in `src/components/shared/`:
+
+| Piece | Built on | Used by | Evidence |
+| --- | --- | --- | --- |
+| `PageLayout` | Kaizen layout, no DS piece | Plans list, plan page | Unit test; screenshots at 1440 and 390 px |
+| `PageHeader`, `PageTitle` | Kaizen composition | Plan page | Unit test; the 40 px marker centers on the title and description |
+| `SectionHeader` | Kaizen composition | Plan page sections | Unit test |
+| `Marker` | Theme category tokens | Plan header, plan cards, workout and warm-up cards | Unit test |
+| `LinkCard` | `Card` (`surface="solid"`, `size="sm"`) | Plan cards, workout and warm-up cards | Unit test; no chevron |
+| `MetaList` | Kaizen composition | Workout and warm-up cards | Unit test |
+| `MoreActionsMenu` | `DropdownMenu`, `Button` | Plan header, every link card | Unit test; delete is disabled with "Em breve" until KZ-E06-T29 |
+| `PageState` | `Empty` | Not found, the nutrition placeholder, empty plan list, plan without workouts | Unit test |
+| `TrainingDuration` | Theme tokens | Active timer, plan workout page | Unit test |
+
+Exceptions kept, with their reason:
+
+- `LinkCard` hover sets `bg-surface-interactive`: the DS card has no interactive state (DS gap).
+- The plan workout page and the workout screen give their cards the page background: the DS card has no surface that matches the page (DS gap).
+- `text-xs` stays where the guide asks for 12/16 captions: the DS has no caption token (DS gap).
+- The workout overlay of `/workout/activity/[occurrenceKey]` keeps its own padding: it is not inside the padded app shell `main`.
+- The schedule date title, the event cards, and their CSS Modules are unchanged: the owner approved the schedule as it is, and its geometry belongs to [the schedule patterns](agenda-padroes-visuais.md).
+
 ### Executor e diálogos — 14/11/2026
 
 O [plano do executor](../../plans/design-system/AJUSTES-DO-EXECUTOR-MIRA.md#verificação-local--14112026) registra a entrega e o hash do candidato atual. Switch foi substituído pela receita oficial Base Mira no DS. Item elevado e icon-touch foram retirados. Botões usam variantes oficiais e os diálogos do produto recebem apresentação responsiva pelo pacote. O checkpoint seguinte descreve a prévia anterior.

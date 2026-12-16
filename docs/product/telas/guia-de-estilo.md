@@ -49,6 +49,21 @@ Na agenda, todos os tipos de atividade usam Card, CardHeader, CardTitle e CardDe
 - Field agrupa rótulo, controle, ajuda e erro. Usar Input, Select, Textarea, Checkbox ou Switch conforme a interação. Identificar claramente foco, erro, seleção e indisponibilidade.
 - Collapsible mostra o acionador apenas quando o conteúdo puder ser recolhido. No Kaizen, aquecimento isolado fica aberto. A regra de apresentação de cada tela pertence ao produto.
 
+### Content pages — 2026-12-15
+
+Approved by the owner on 2026-12-15 (KZ-E10-T09). The shared pieces are listed in the [component inventory](componentes-shadcn.md#screen-standardization--2026-12-15-kz-e10-t09).
+
+- Content pages use one column, 768 px wide, with 24 px between blocks. The app shell already pads the sides.
+- A page title is 24/32 (`fd-text-section`). A list page whose content explains itself, such as Plans, has no visible title; the title stays for assistive technology.
+- A section title is 20/28 (`fd-text-card`), the same for every section of a page.
+- A marker is a 40 px tile with a 20 px icon or a letter. It centers on the title and the line under it, in headers and in cards.
+- A card that opens a page is the design system `Card`, solid and compact. The whole card is the link, with no chevron. Its actions live in a "⋯" menu on the right; an action that is not available yet shows disabled, with "Em breve".
+- Facts under a card title, such as the exercise count and the duration, have an icon each and are separated by a dot.
+- Empty, missing, and not-yet-built states use the design system `Empty`.
+- The workout clock uses fixed-width digits in the information color, and sits on the line of the values beside it.
+- A count beside a name uses the size of the name, so both sit on one line.
+- `text-[…]` sizes are not used; `text-xs` stands in for the missing 12/16 caption token.
+
 ## Barra persistente de execução — decisão de 13/11/2026
 
 A retomada de treino usa Item Mira e StatusIndicator do pacote. O estado ativo

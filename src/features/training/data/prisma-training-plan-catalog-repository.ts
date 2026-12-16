@@ -127,10 +127,10 @@ export class PrismaTrainingPlanCatalogRepository
           sessionId: input.sessionId,
         },
       },
-      select: { name: true, assignmentRole: true, plan: { select: { planId: true } } },
+      select: { name: true, plan: { select: { planId: true } } },
     });
-    // Only workouts are named here; a warm-up keeps the name of its plan.
-    if (!session || session.assignmentRole !== "main") return { status: "not_found" };
+    // Main workouts and warm-ups are named the same way, by plan and session.
+    if (!session) return { status: "not_found" };
     const key = {
       workspaceId: input.workspaceId,
       planId: session.plan.planId,

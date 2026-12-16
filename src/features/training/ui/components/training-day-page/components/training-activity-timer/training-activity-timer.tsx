@@ -4,8 +4,8 @@ import { useState } from "react";
 import { Button } from "@fradelli/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@fradelli/ui/dialog";
 
+import { TrainingDuration } from "@/features/training/ui/components/training-duration/training-duration";
 import { useTrainingActivityTimer } from "@/features/training/ui/hooks/use-training-activity-timer/use-training-activity-timer";
-import { trainingActivityTimerStyles } from "./training-activity-timer.styles";
 import type { TrainingActivityTimerProps } from "./training-activity-timer.types";
 import { trainingActivityDraftTimerInput } from "@/features/training/ui/hooks/use-training-activity-draft/use-training-activity-draft.utils";
 
@@ -31,19 +31,14 @@ export function TrainingActivityTimer({
         onClick={() => setOpen(true)}
         aria-label={t("durationDetails")}
       >
-        <time
-          aria-label={t("activeTime")}
-          className={trainingActivityTimerStyles.root + " text-status-info tabular-nums"}
-        >
-          {formatDuration(seconds)}
-        </time>
+        <TrainingDuration seconds={seconds} label={t("activeTime")} />
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent closeLabel={t("closeDurationDetails")}>
           <DialogTitle>{t("durationDetails")}</DialogTitle>
           <div className="flex justify-between gap-4">
             <span>{t("activeTime")}</span>
-            <time className="text-status-info tabular-nums">{formatDuration(seconds)}</time>
+            <TrainingDuration seconds={seconds} />
           </div>
           <div className="flex justify-between gap-4">
             <span>{t("startedAtLabel")}</span>
@@ -70,11 +65,4 @@ export function TrainingActivityTimer({
       </Dialog>
     </>
   );
-}
-
-function formatDuration(totalSeconds: number): string {
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  return [hours, minutes, seconds].map((value) => String(value).padStart(2, "0")).join(":");
 }

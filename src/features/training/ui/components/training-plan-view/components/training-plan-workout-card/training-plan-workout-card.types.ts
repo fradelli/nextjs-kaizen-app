@@ -6,6 +6,6 @@ export type TrainingPlanWorkoutCardProps = Readonly<{
   session: PublicTrainingSessionDto;
   /** Letter of a main workout in the plan order; `null` for a warm-up. */
   marker: string | null;
-  /** Names the workout in place; a warm-up has none. */
-  rename?: TrainingPlanManagementAction;
+  /** Names the workout or warm-up in place. */
+  rename: TrainingPlanManagementAction;
 }>;
