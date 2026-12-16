@@ -1,4 +1,4 @@
-import type { ScheduleRange } from "../../../../application/schedule-range";
+import type { ScheduleRange, ScheduleReservation } from "../../../../application/schedule-range";
 import type { TodoItem } from "../../../../application/todo-list-page";
 import type { ScheduleIntent, TimedActivity } from "../../../schedule-intent";
 import type { Interval } from "../../../schedule-minutes";
@@ -14,6 +14,15 @@ export type Gesture =
   /** `grip` is the time from the start of the activity to the held point. */
   | { kind: "move"; point: Point; activity: TimedActivity; grip: number }
   | { kind: "schedule"; point: Point; todo: TodoItem; keyboard: boolean }
+  /** One reservation of a task; `grip` is measured from its start. */
+  | { kind: "reservation-move"; point: Point; reservation: ScheduleReservation; grip: number }
+  | {
+      kind: "reservation-resize";
+      pointerId: number;
+      point: Point;
+      reservation: ScheduleReservation;
+      edge: Edge;
+    }
   /** `shiftHeld` gestures need no pick up and end when Shift is released. */
   | { kind: "place"; activity: TimedActivity; placement: Placement; shiftHeld: boolean };
 

@@ -1,12 +1,11 @@
 import "server-only";
 import type { ScheduleCommandOf, ScheduleSaved } from "../application/schedule-command";
-import { contains } from "../domain/schedule-time";
 import { recordActivityRows } from "./schedule-history";
 import {
   ensureContainedItemsFit,
-  ensureFreeInside,
   ensureNoLinkedItems,
   parentAfterResize,
+  receivingBlock,
   touchBlocks,
 } from "./schedule-activity-links";
 import {
@@ -53,24 +52,6 @@ export async function resizeActivity(
     ...interval,
     parentActivityId: await parentAfterResize(context, activity, interval),
   });
-}
-
-async function receivingBlock(
-  context: WriteContext,
-  activityId: string,
-  parent: NonNullable<ScheduleCommandOf<"place_activity">["parent"]>,
-  start: Date,
-  end: Date,
-) {
-  const block = await activeActivity(context, parent.activityId);
-  ensureRevision(block, parent.expectedRevision);
-  ensure(block.id !== activityId && !block.parentActivityId, "nested_move_requires_review");
-  ensure(
-    block.startsAt && block.endsAt && contains(block.startsAt, block.endsAt, start, end),
-    "outside_parent",
-  );
-  await ensureFreeInside(context, block.id, activityId, start, end);
-  return block;
 }
 
 async function saveInterval(

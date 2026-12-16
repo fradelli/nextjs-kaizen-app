@@ -2,8 +2,10 @@ import type { ScheduleRange } from "../../../../application/schedule-range";
 import { defaultTaskMinutes } from "../../../../domain/reservation-preview";
 import {
   canEnter,
+  canReceive,
   isDurationChanged,
   isTimed,
+  reservationParent,
   validateIntent,
   type IntervalIntent,
   type MoveIntent,
@@ -42,6 +44,20 @@ function readInterval(gesture: Gesture, sources: GestureSources): IntervalIntent
       };
     case "move":
       return moveIntent(gesture, target, sources.range);
+    case "reservation-move":
+      return reservationMoveIntent(gesture, target, sources.range);
+    case "reservation-resize": {
+      const interval = {
+        ...instantInterval(gesture.reservation),
+        [gesture.edge]: target.minute,
+      };
+      return {
+        kind: "reservation",
+        reservation: gesture.reservation,
+        parent: reservationParent(gesture.reservation, interval, sources.range),
+        ...interval,
+      };
+    }
     case "schedule":
       return {
         kind: "reserve",
@@ -73,6 +89,24 @@ function moveIntent(
     parent: block && canEnter(activity, block) ? block : undefined,
     start,
     end: start + duration(instantInterval(activity)),
+  };
+}
+
+/** A task dropped on a block enters it; on its side strip or on free time it is independent. */
+function reservationMoveIntent(
+  { reservation, point, grip }: GestureOf<"reservation-move">,
+  { column, minute }: { column: HTMLElement; minute: number },
+  range: ScheduleRange,
+): IntervalIntent {
+  const start = minute - grip;
+  const interval = { start, end: start + duration(instantInterval(reservation)) };
+  const target = blockAt(column, point, reservation.id);
+  const block = target?.isSideStrip ? undefined : findBlock(target?.id, range);
+  return {
+    kind: "reservation",
+    reservation,
+    parent: block && canReceive(interval, block) ? block : undefined,
+    ...interval,
   };
 }
 

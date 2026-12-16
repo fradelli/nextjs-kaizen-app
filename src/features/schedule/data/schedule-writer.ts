@@ -8,7 +8,12 @@ import {
   updateActivity,
 } from "./schedule-activity-writer";
 import { createList, deleteList, updateList } from "./schedule-list-writer";
-import { removeReservation, reserve, reserveInNewBlock } from "./schedule-reservation-writer";
+import {
+  placeReservation,
+  removeReservation,
+  reserve,
+  reserveInNewBlock,
+} from "./schedule-reservation-writer";
 import { createTag, updateTag } from "./schedule-tag-writer";
 import { changeTodoList, completeTodo, createTodo, updateTodo } from "./schedule-todo-writer";
 import type { WriteContext } from "./schedule-write.utils";
@@ -41,6 +46,8 @@ export function writeSchedule(
       return reserve(context, command);
     case "reserve_new":
       return reserveInNewBlock(context, command);
+    case "place_reservation":
+      return placeReservation(context, command);
     case "remove_reservation":
       return removeReservation(context, command);
     case "create_activity":

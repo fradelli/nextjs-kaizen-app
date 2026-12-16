@@ -5,6 +5,7 @@ import { fireEvent } from "@testing-library/react";
 import {
   activityFixture,
   mondayMinute as first,
+  reservationFixture,
   todoFixture,
   tuesdayMinute as second,
 } from "../../../../../../../tests/support/schedule-fixtures";
@@ -383,5 +384,78 @@ describe("by keyboard", () => {
     expect(preview.get()).toMatchObject({ kind: "reserve", start: first + 75 });
     gesture.onDragMove(move(key("ArrowDown", shift)));
     expect(preview.get()).toMatchObject({ kind: "reserve", start: first + 135 });
+  });
+});
+
+describe("one reservation", () => {
+  /** 10:00 to 10:30 on Monday, inside the block. */
+  const task = reservationFixture();
+  function hold() {
+    const view = setup();
+    view.sync({ activities: [block], reservations: [task] });
+    return view;
+  }
+
+  it("moves only the held task, with its duration, on its own or into the block under it", () => {
+    const { gesture, preview, propose } = hold();
+    gesture.onDragStart(start({ reservation: task }, pointer("pointerdown", 30, 600)));
+    gesture.onDragMove(move(pointer("pointermove", 30, 645)));
+    expect(preview.get()).toMatchObject({
+      kind: "reservation",
+      parent: { id: "block" },
+      start: first + 645,
+      end: first + 675,
+    });
+    gesture.onDragMove(move(pointer("pointermove", 150, 660)));
+    gesture.onDragEnd(end());
+    expect(propose).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        kind: "reservation",
+        reservation: task,
+        parent: undefined,
+        start: second + 660,
+        end: second + 690,
+      }),
+    );
+  });
+
+  it("leaves the block on its side strip, and proposes nothing at its own place or on cancel", () => {
+    const { gesture, preview, propose } = hold();
+    gesture.onDragStart(start({ reservation: task }, pointer("pointerdown", 30, 600)));
+    gesture.onDragMove(move(pointer("pointermove", 150, 660)));
+    fireEvent.keyDown(window, { key: "Escape" });
+    gesture.onDragEnd(end(true));
+    expect(preview.get()).toBeNull();
+    gesture.onDragStart(start({ reservation: task }, pointer("pointerdown", 30, 600)));
+    gesture.onDragMove(move(pointer("pointermove", 50, 645)));
+    expect(preview.get()).toMatchObject({ kind: "reservation", parent: undefined });
+    gesture.onDragMove(move(pointer("pointermove", 30, 600)));
+    gesture.onDragEnd(end());
+    expect(propose).not.toHaveBeenCalled();
+  });
+
+  it("resizes either edge, and becomes independent beyond its block", () => {
+    const { gesture, propose } = hold();
+    gesture.beginReservationResize(press(30, 630), task, "end");
+    send("pointerup", 30, 675);
+    expect(propose).toHaveBeenLastCalledWith(
+      expect.objectContaining({ start: first + 600, end: first + 675, parent: block }),
+    );
+    gesture.beginReservationResize(press(30, 600), task, "start");
+    send("pointerup", 30, 525);
+    expect(propose).toHaveBeenLastCalledWith(
+      expect.objectContaining({ start: first + 525, end: first + 630, parent: undefined }),
+    );
+  });
+
+  it("is not picked up by keyboard, and cancels when another write changes it", () => {
+    const { gesture, preview, sync } = hold();
+    gesture.onDragStart(start({ reservation: task }, key(" ")));
+    expect(preview.get()).toBeNull();
+    gesture.onDragStart(start({ reservation: task }, pointer("pointerdown", 30, 600)));
+    expect(preview.get()).not.toBeNull();
+    sync({ activities: [block], reservations: [{ ...task, revision: 1 }] });
+    window.dispatchEvent(new Event("scroll"));
+    expect(preview.get()).toBeNull();
   });
 });

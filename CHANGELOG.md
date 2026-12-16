@@ -20,6 +20,29 @@
 - The `deepmerge-ts`, `mysql2`, and `brace-expansion` overrides. Their selectors matched no resolved package, and Prisma 7.10.1 and `minimatch` 11.0.9 already require patched versions.
 - `minimumReleaseAgeExclude`. Its entries named `@fradelli/ui` versions the app no longer uses and a `minimatch` release older than the minimum age.
 
+## 2026-12-15 — Move and resize one reservation (KZ-E11-T04)
+
+### Added
+
+- `place_reservation` moves or resizes one reservation of a task by its ID, inside a block or on its own. It checks the revision of the reservation and of the block that receives it, refuses occupied time, a time outside the block, and a block inside another, and gives the blocks it leaves and enters a new revision. The task, its checkbox, its block, and its other reservations are not written.
+- A scheduled task can be dragged on the grid and resized by its edges. It enters the block under it, or stays on its own on a free time or on the side strip, and the preview shows its final place.
+- The reservation editor changes the dates, times, and block of the task with the same command as the gesture.
+- Offline, the card of a scheduled task cannot be dragged or resized, and its editor explains why, keeps what was typed, and saves when the connection returns.
+- `docs/evidence/agenda/KZ-E11-T04-RESERVATION-PLACEMENT.md`, with the checks, the limits, and two decisions for the owner to confirm.
+
+### Changed
+
+- The schedule writers share the checks of a receiving block, and the color of a task alone comes from its list in one place.
+- The offline map lists `place_reservation` as a built `online-only` action.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-15 — Standardize the screens with the design system (KZ-E10-T09)
 
 ### Added

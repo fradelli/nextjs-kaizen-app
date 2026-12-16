@@ -454,7 +454,9 @@
     "organizeTodo": "Agendar ou mover",
     "todoAction": "Ação",
     "moveGroup": "Mover para grupo",
-    "newBlock": "Novo bloco independente"
+    "newBlock": "Novo bloco independente",
+    "noBlock": "Sem bloco",
+    "reservationOffline": "Sem internet. Mover ou redimensionar uma tarefa agendada precisa de conexão; suas alterações ficam aqui até ela voltar."
   },
   "routeStates": {
     "notFound": {
