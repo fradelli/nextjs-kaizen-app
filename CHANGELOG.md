@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-15 — Exact dependency versions and current overrides (KZ-E12-T01)
+
+### Added
+
+- Sem alterações nesta categoria.
+
+### Changed
+
+- `lucide-react`, `husky`, and `lint-staged` use exact versions (1.90.0, 9.1.7, 17.7.0), the versions the lockfile already resolved.
+- Every override in `pnpm-workspace.yaml` names its advisory and the parent range that still needs it.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- The `deepmerge-ts`, `mysql2`, and `brace-expansion` overrides. Their selectors matched no resolved package, and Prisma 7.10.1 and `minimatch` 11.0.9 already require patched versions.
+- `minimumReleaseAgeExclude`. Its entries named `@fradelli/ui` versions the app no longer uses and a `minimatch` release older than the minimum age.
+
 ## 2026-12-14 — Plans list, plan page, and workout page redesign (KZ-E06-T30)
 
 ### Added

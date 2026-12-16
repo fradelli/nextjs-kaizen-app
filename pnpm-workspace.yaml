@@ -6,22 +6,14 @@ allowBuilds:
   "@parcel/watcher": false
   "@swc/core": false
 
-minimumReleaseAgeExclude:
-  - "@fradelli/ui@0.3.0 || 0.6.0"
-  - minimatch@11.0.9
-
 overrides:
+  # GHSA-7589-6fvf-x4pw: @prisma/config 7.10.1 pins effect 3.20.0; 3.22.1 is the first patched release.
   effect: 3.22.1
-  # GHSA-ggr8-5vv4-36mx: Prisma usa deepmerge para objetos da configuração.
-  # Compatibilidade deve ser validada também na E05-T02; remover quando o
-  # Prisma estável incorporar a correção. Não amplia o override a outros pais.
-  "@prisma/config@7.10.0>deepmerge-ts": 8.0.2
-  "prisma@7.10.0>mysql2": 3.23.1
-  # Patches compatíveis para GHSA-q2hr-2g5m-vwhr e GHSA-68fv-2mgg-jv7q.
-  "minimatch@10.2.6>brace-expansion": 5.0.12
+  # GHSA-68fv-2mgg-jv7q: magicast declares source-map-js ^1.2.1; 1.2.2 is the first patched release.
   "magicast@0.5.4>source-map-js": 1.2.2
-  # GHSA-vfj7-8cjw-p6xm: fork interno com limite de profundidade; detalhes em vendor/braces/README.kaizen.md.
+  # GHSA-vfj7-8cjw-p6xm, withdrawn on 2026-10-23: internal fork with a depth limit; see vendor/braces/README.kaizen.md.
   "micromatch@4.0.8>braces": file:vendor/braces
+  # GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4: @typescript-eslint/typescript-estree declares minimatch ^10.2.2, and no 10.x release is patched.
   minimatch: 11.0.9
-  # GHSA-ghv9-86vm-4v8m: cross-spawn 7.0.x arrives through Prisma and ESLint; 7.1.2 is the patched release.
+  # GHSA-ghv9-86vm-4v8m: eslint and foreground-child declare cross-spawn ^7.0.6; 7.1.0 is the first patched release.
   "cross-spawn@^7.0.0": 7.1.2
