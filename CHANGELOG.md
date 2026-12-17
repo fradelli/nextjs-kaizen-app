@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-16 — Create and edit training plans in the database (KZ-E06-T29)
+## 2026-12-17 — Create and edit training plans in the database (KZ-E06-T29)
 
 ### Added
 
@@ -22,6 +22,24 @@
 ### Removed
 
 - The unused 2026-11-17 tables `workout_plan`, `planned_workout`, `workout_prescription_*`, and `equipment_group*`, with the `workout-prescription` domain. The migration stops if any of them holds data; rolling back is running `20261117010000_workout_plan_prescriptions` again.
+
+## 2026-12-16 — Remediate the vite 8.2.4 audit advisory (KZ-E12-T24)
+
+### Added
+
+- Sem alterações nesta categoria.
+
+### Changed
+
+- Sem alterações nesta categoria.
+
+### Fixed
+
+- The dependency audit passes again. The lockfile resolves `vite` 8.2.6 instead of 8.2.4, which GHSA-p4f5-76q4-ffq7 marks as critical, and `rolldown` 1.2.19, which `vite` 8.2.6 requires. `vitest` 4.1.12 already allowed 8.2.6, so no override was added.
+
+### Removed
+
+- Sem alterações nesta categoria.
 
 ## 2026-12-16 — Exact dependency versions and current overrides (KZ-E12-T01)
 
