@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-16 — Remediate the vite 8.2.4 audit advisory (KZ-E12-T24)
+
+### Added
+
+- Sem alterações nesta categoria.
+
+### Changed
+
+- Sem alterações nesta categoria.
+
+### Fixed
+
+- The dependency audit passes again. The lockfile resolves `vite` 8.2.6 instead of 8.2.4, which GHSA-p4f5-76q4-ffq7 marks as critical, and `rolldown` 1.2.19, which `vite` 8.2.6 requires. `vitest` 4.1.12 already allowed 8.2.6, so no override was added.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-16 — Exact dependency versions and current overrides (KZ-E12-T01)
 
 ### Added
