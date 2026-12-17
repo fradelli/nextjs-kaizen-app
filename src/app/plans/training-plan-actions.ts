@@ -9,14 +9,57 @@ import {
   renameTrainingPlan,
   renameTrainingWorkout,
 } from "@/features/training/application/manage-training-plans";
+import { saveTrainingPlan } from "@/features/training/application/save-training-plan";
 import type { TrainingPlanManagementResult } from "@/features/training/application/training-plan-management.types";
+import type { SaveTrainingPlanResult } from "@/features/training/application/training-plan-composition.types";
 import { PrismaTrainingPlanCatalogRepository } from "@/features/training/data/prisma-training-plan-catalog-repository";
+import { PrismaTrainingPlanCompositionRepository } from "@/features/training/data/prisma-training-plan-composition-repository";
 import { getDatabaseClient } from "@/lib/db/client";
 import { getServerEnvironment } from "@/lib/env/server";
 import { assertSameOriginRequest, InvalidRequestOriginError } from "@/lib/security/request-origin";
 import { resolveFixedWorkspace } from "@/lib/security/workspace";
 
 const planVersionSchema = z.object({ planVersionId: z.uuid() });
+const optionalText = z.string().max(4000).nullable();
+const setSchema = z.strictObject({
+  id: z.string().max(200),
+  kind: z.enum(["warmup", "work"]),
+  targetMinimum: z.number(),
+  targetMaximum: z.number(),
+  loadKg: z.string().max(40).nullable(),
+  restSeconds: z.number().nullable(),
+});
+const exerciseSchema = z.strictObject({
+  id: z.string().max(200),
+  exerciseId: z.string().max(200),
+  priority: optionalText,
+  notes: optionalText,
+  block: z
+    .strictObject({ id: z.string().max(200), mode: z.enum(["single", "alternating"]) })
+    .nullable(),
+  sets: z.array(setSchema).max(50),
+});
+const workoutSchema = z.strictObject({
+  id: z.string().max(200),
+  role: z.enum(["main", "preparation"]),
+  name: z.string().max(400),
+  targetDurationMinutes: z.number(),
+  shortDurationMinutes: z.number().nullable(),
+  intensity: optionalText,
+  notes: optionalText,
+  preparationIds: z.array(z.string().max(200)).max(50),
+  exercises: z.array(exerciseSchema).max(100),
+});
+// Generous bounds on the payload size; the domain applies the plan limits.
+const saveSchema = z.strictObject({
+  planId: z.string().max(200),
+  expectedRevision: z.number().nullable(),
+  idempotencyKey: z.string().max(100),
+  composition: z.strictObject({
+    name: z.string().max(400),
+    workouts: z.array(workoutSchema).max(50),
+  }),
+});
 const renameSchema = planVersionSchema.extend({ name: z.string().max(200) });
 const renameWorkoutSchema = renameSchema.extend({ sessionId: z.string().min(1).max(200) });
 
@@ -68,6 +111,36 @@ export async function activateTrainingPlanAction(
     revalidatePath("/workout");
   }
   return result;
+}
+
+/**
+ * Create a plan, or save the whole composition of one, in one transaction. Repeating the call
+ * with the same idempotency key returns the first result.
+ */
+export async function saveTrainingPlanAction(input: unknown): Promise<SaveTrainingPlanResult> {
+  try {
+    assertSameOriginRequest(await headers());
+  } catch (error) {
+    if (error instanceof InvalidRequestOriginError) return invalidSave("origin");
+    throw error;
+  }
+  const parsed = saveSchema.safeParse(input);
+  // The strict schema also refuses a workspace sent by the client.
+  if (!parsed.success) return invalidSave("payload");
+  const result = await saveTrainingPlan(
+    {
+      repository: new PrismaTrainingPlanCompositionRepository(getDatabaseClient()),
+      environment: getServerEnvironment().APP_ENV,
+      resolveWorkspace: resolveFixedWorkspace,
+    },
+    parsed.data,
+  );
+  if (result.status === "saved") revalidatePlans(result.planVersionId);
+  return result;
+}
+
+function invalidSave(field: string): SaveTrainingPlanResult {
+  return { status: "invalid", issues: [{ itemId: null, field, code: "invalid" }] };
 }
 
 async function rejectUntrustedRequest(

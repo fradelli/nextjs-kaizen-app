@@ -8,6 +8,7 @@ import {
   readStringArrayProperty,
   toCivilDateString,
 } from "../domain/training-day.rules";
+import { compareTrainingSessionsInPlanOrder } from "../domain/training-plan-composition.rules";
 import type {
   TrainingAssignmentSnapshot,
   TrainingExerciseExecutionSnapshot,
@@ -28,7 +29,7 @@ export function mapPrismaTrainingPlan(row: PrismaTrainingPlanRow): TrainingPlanS
     preparationSuggestions: mapPreparationSuggestions(row),
     sessions: Object.freeze(
       [...row.trainingSessionDefinition_plan]
-        .sort((left, right) => compareStableIdentifiers(left.sessionId, right.sessionId))
+        .sort(compareTrainingSessionsInPlanOrder)
         .map(mapPrismaTrainingSession),
     ),
   });
@@ -156,12 +157,6 @@ function decimalToString(value: Prisma.Decimal | null): string | null {
 
 function toTimestamp(value: Date | null): string | null {
   return value?.toISOString() ?? null;
-}
-
-function compareStableIdentifiers(left: string, right: string): number {
-  if (left === right) return 0;
-
-  return left < right ? -1 : 1;
 }
 
 function mapPreparationSuggestions(row: PrismaTrainingPlanRow) {

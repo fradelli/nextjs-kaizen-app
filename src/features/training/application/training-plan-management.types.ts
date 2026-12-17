@@ -14,6 +14,8 @@ export type RenameTrainingWorkoutCommand = Readonly<{
 }>;
 
 export type ActivateTrainingPlanVersionCommand = Readonly<{
+  /** Without a workspace, only an imported composition can be activated. */
+  workspaceId?: string;
   environment: TrainingEnvironment;
   planVersionId: string;
 }>;

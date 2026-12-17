@@ -45,6 +45,7 @@ describe("getTrainingPlan", () => {
           version: "1",
           workoutCount: 1,
           active: false,
+          current: false,
         },
         {
           databaseId: "newer",
@@ -53,6 +54,7 @@ describe("getTrainingPlan", () => {
           version: "2",
           workoutCount: 1,
           active: true,
+          current: false,
         },
         {
           databaseId: "other",
@@ -61,6 +63,7 @@ describe("getTrainingPlan", () => {
           version: "9",
           workoutCount: 1,
           active: false,
+          current: false,
         },
       ]),
       findTrainingPlanVersion: vi.fn(async () => ({ plan: planWithWarmupFirst(), active: false })),

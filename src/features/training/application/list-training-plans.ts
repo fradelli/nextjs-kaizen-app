@@ -12,8 +12,8 @@ export type ListTrainingPlansDependencies = Readonly<{
 }>;
 
 /**
- * One entry per plan, shown through its active version, or its newest version when it is not
- * active: the active plan first, then the newest plans.
+ * One entry per plan, shown through the composition it shows now: the active plan first, then the
+ * newest plans.
  */
 export async function listTrainingPlans(
   dependencies: ListTrainingPlansDependencies,
@@ -56,7 +56,21 @@ export function groupTrainingPlanVersions(
 function pickDisplayedVersion(
   group: readonly TrainingPlanSummarySnapshot[],
 ): TrainingPlanSummarySnapshot {
-  return group.find((version) => version.active) ?? group[0]!;
+  return pickShownTrainingPlanVersion(group)!;
+}
+
+/**
+ * The composition a plan shows: the current one once the plan was saved in the app, otherwise
+ * the active one, otherwise the newest. `versions` comes sorted from the newest.
+ */
+export function pickShownTrainingPlanVersion<
+  Version extends Readonly<{ active: boolean; current: boolean }>,
+>(versions: readonly Version[]): Version | undefined {
+  return (
+    versions.find((version) => version.current) ??
+    versions.find((version) => version.active) ??
+    versions[0]
+  );
 }
 
 export function compareVersionsFromNewest(

@@ -1,14 +1,12 @@
 model CatalogEquipment {
-  equipmentGroups EquipmentGroupItem[]
-  id              String               @id
-  namePt          String
-  details         Json
-  requirements    CatalogRequirement[]
+  id           String               @id
+  namePt       String
+  details      Json
+  requirements CatalogRequirement[]
 }
 
 model CatalogExercise {
-  prescriptions  WorkoutPrescriptionExercise[]
-  id             String                        @id
+  id             String                 @id
   namePt         String
   nameEn         String
   primaryGroups  String[]

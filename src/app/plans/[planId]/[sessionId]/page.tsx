@@ -1,6 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 
+import { pickShownTrainingPlanVersion } from "@/features/training/application/list-training-plans";
 import {
   queryTodayScheduledTrainingStarts,
   queryTrainingPlanWorkout,
@@ -18,6 +19,10 @@ export default async function PlanWorkoutPage({
   const { planId, sessionId } = await params;
   const workout = await queryTrainingPlanWorkout(planId, sessionId);
   if (!workout) notFound();
+  // An earlier composition of the plan opens the workout in the current one.
+  const shown = pickShownTrainingPlanVersion(workout.plan.versions);
+  if (shown && shown.id !== workout.plan.id)
+    redirect(`/plans/${encodeURIComponent(shown.id)}/${encodeURIComponent(sessionId)}`);
   const startable = workout.plan.active && workout.workout.role === "main";
   const scheduledStarts = startable ? await queryTodayScheduledTrainingStarts() : {};
 
