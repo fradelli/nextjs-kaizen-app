@@ -25,7 +25,11 @@ import {
   toCivilDateDatabaseValue,
   toCivilDateString,
 } from "../domain/training-day.rules";
-import { formatPlannedClock, planTrainingStartToday } from "../domain/training-schedule-time";
+import {
+  formatPlannedClock,
+  planTrainingStartToday,
+  planWarmupBefore,
+} from "../domain/training-schedule-time";
 import type {
   CivilDate,
   TrainingActivitySnapshot,
@@ -62,6 +66,8 @@ import {
   withTrainingSessionNames,
   type TrainingSessionNames,
 } from "./training-session-names";
+
+const MANUAL_WARMUP_DURATION_MINUTES = 10;
 
 type TrainingReadClient = PrismaClient | Prisma.TransactionClient;
 type TrainingDayActivityRow = Prisma.TrainingDayActivityGetPayload<{
@@ -324,13 +330,22 @@ export class PrismaTrainingRepository
             },
           });
           if (!result.count) return conflictOrMissingActivity(transaction, input);
-          const preparationEnd = activityData.plannedStartMinute;
+          const warmup = planWarmupBefore(
+            activityData.plannedStartMinute,
+            MANUAL_WARMUP_DURATION_MINUTES,
+          );
+          // At 00:00 a manual activity has no warm-up for lack of room, not by choice.
+          const hadNoRoomForWarmup =
+            existing.source === "manual" && existing.plannedStartMinute === 0;
           if (
+            !warmup ||
             input.type === "mobility" ||
             input.type === "structured_training" ||
             definition.preparationSessionDefinitionId ||
             input.preparationSessionId === null ||
-            (input.preparationSessionId === "keep" && existing.preparations.length === 0)
+            (input.preparationSessionId === "keep" &&
+              existing.preparations.length === 0 &&
+              !hadNoRoomForWarmup)
           ) {
             await transaction.trainingDayActivity.updateMany({
               where: {
@@ -351,8 +366,7 @@ export class PrismaTrainingRepository
             const preparationData = {
               name: input.sport ? `Aquecimento de ${input.sport}` : "Mobilidade pré-treino",
               sport: input.sport,
-              plannedStartMinute: Math.max(0, preparationEnd - 10),
-              plannedEndMinute: preparationEnd,
+              ...warmup,
             };
             if (preparation) {
               await transaction.trainingDayActivity.update({
@@ -479,15 +493,19 @@ export class PrismaTrainingRepository
         });
         if (existing && existing.revision !== input.expectedRevision) return conflict();
         if (!existing && input.expectedRevision !== null) return conflict();
+        if (existing) {
+          const updated = await transaction.trainingActivityExerciseExecution.updateMany({
+            where: { id: existing.id, revision: existing.revision },
+            data: {
+              completedAt: input.completed ? new Date() : null,
+              comment,
+              revision: { increment: 1 },
+            },
+          });
+          if (!updated.count) return conflict();
+        }
         const execution = existing
-          ? await transaction.trainingActivityExerciseExecution.update({
-              where: { id: existing.id },
-              data: {
-                completedAt: input.completed ? new Date() : null,
-                comment,
-                revision: { increment: 1 },
-              },
-            })
+          ? { id: existing.id, revision: existing.revision + 1 }
           : await transaction.trainingActivityExerciseExecution.create({
               data: {
                 workspaceId: input.workspaceId,
@@ -630,13 +648,14 @@ async function createManualTrainingActivity(
       ...definition,
     },
   });
+  const warmup = planWarmupBefore(activityData.plannedStartMinute, MANUAL_WARMUP_DURATION_MINUTES);
   if (
+    warmup &&
     input.type !== "mobility" &&
     input.type !== "structured_training" &&
     !definition.preparationSessionDefinitionId &&
     input.preparationSessionId === undefined
   ) {
-    const preparationEnd = activityData.plannedStartMinute;
     await transaction.trainingDayActivity.create({
       data: {
         workspaceId: input.workspaceId,
@@ -646,8 +665,7 @@ async function createManualTrainingActivity(
         parentActivityId: activity.id,
         name: input.sport ? `Aquecimento de ${input.sport}` : "Mobilidade pré-treino",
         sport: input.sport,
-        plannedStartMinute: Math.max(0, preparationEnd - 10),
-        plannedEndMinute: preparationEnd,
+        ...warmup,
       },
     });
   }
@@ -958,12 +976,7 @@ async function completeTrainingActivityFromDraft(
       expectedRevision: null,
       sets,
     };
-    const setError =
-      role === "main"
-        ? validateCompleteExerciseSetInput(command, prescription.sets, dose)
-        : sets.length
-          ? invalid("Aquecimento não aceita séries.", "sets")
-          : null;
+    const setError = validateCompleteExerciseSetInput(command, prescription.sets, dose);
     if (setError) return setError;
     const normalizedSets = [];
     for (const set of sets) {
@@ -1336,7 +1349,7 @@ function mapTrainingActivity(activity: TrainingDayActivityRow): TrainingActivity
           sessionDatabaseId: execution.sessionDefinitionId,
           role: execution.role,
           itemStatus: execution.completedAt
-            ? execution.sets.some(hasSetExecutionMeasurement)
+            ? execution.role === "preparation" || execution.sets.some(hasSetExecutionMeasurement)
               ? ("completed" as const)
               : ("skipped" as const)
             : ("pending" as const),
@@ -1610,6 +1623,9 @@ function validateCompleteExerciseSetInput(
   prescribedSetCount: number,
   dose: NormalizedTrainingDose,
 ): TrainingMutationResult | null {
+  if (input.role !== "main") {
+    return input.sets.length ? invalid("Aquecimento não aceita séries.", "sets") : null;
+  }
   if (input.sets.every((set) => typeof set.confirmed === "boolean")) {
     if (
       input.sets.length > 100 ||

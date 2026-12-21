@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-21 — Fix corrections of completed workouts and activities at midnight (KZ-E06-T36)
+
+### Added
+
+- Sem alterações nesta categoria.
+
+### Changed
+
+- Sem alterações nesta categoria.
+
+### Fixed
+
+- Two simultaneous corrections of the same exercise no longer overwrite each other: the second one returns a conflict.
+- The warm-up of a completed workout can be marked as done or not done; the server refused it because a warm-up has no sets.
+- A warm-up marked as done reads as completed instead of skipped.
+- A sport activity can start at 00:00. It has no generic warm-up, because there is no time before it on the same date: moving an activity to 00:00 removes the warm-up, and moving it to a later time adds it back.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-17 — Create and edit training plans in the database (KZ-E06-T29)
 
 ### Added
