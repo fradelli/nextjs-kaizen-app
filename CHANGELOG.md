@@ -21,6 +21,24 @@
 
 - Sem alterações nesta categoria.
 
+## 2026-12-21 — Remediate the mysql2 3.24.4 audit advisory (KZ-E12-T27)
+
+### Added
+
+- Sem alterações nesta categoria.
+
+### Changed
+
+- Sem alterações nesta categoria.
+
+### Fixed
+
+- The dependency audit passes again. A narrow override resolves `mysql2` 3.26.7 instead of 3.24.4, which GHSA-f763-mv98-7rv9 marks as high. `prisma` 7.10.1, the latest 7.x release, pins 3.24.4, so a lockfile refresh cannot reach the patched version. Kaizen uses PostgreSQL; `mysql2` arrives only through the Prisma CLI.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-17 — Create and edit training plans in the database (KZ-E06-T29)
 
 ### Added
