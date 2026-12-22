@@ -1,4 +1,4 @@
-import { roundUpToQuarterHour } from "../domain/training-schedule-time";
+import { planWarmupBefore, roundUpToQuarterHour } from "../domain/training-schedule-time";
 import { readTrainingSessionNames, withTrainingSessionNames } from "./training-session-names";
 import "server-only";
 import { createHash } from "node:crypto";
@@ -20,6 +20,8 @@ import type {
   TrainingWeeklyScheduleEntry,
 } from "../domain/training-weekly-schedule.types";
 import { trainingPlanInclude } from "./prisma-training-repository.types";
+
+const LEGACY_WARMUP_DURATION_MINUTES = 15;
 
 const clockSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const scheduleEntrySchema = z.object({
@@ -206,6 +208,11 @@ export async function ensureScheduledTrainingDayInTransaction(
   for (const data of schedule.activities) {
     const created = await transaction.trainingDayActivity.create({ data });
     if (schedule.legacy && (data.type === "specific_training" || data.type === "sport_practice")) {
+      const warmup =
+        typeof data.plannedStartMinute === "number"
+          ? planWarmupBefore(data.plannedStartMinute, LEGACY_WARMUP_DURATION_MINUTES)
+          : { plannedStartMinute: null, plannedEndMinute: null };
+      if (!warmup) continue;
       await transaction.trainingDayActivity.create({
         data: {
           workspaceId: input.workspaceId,
@@ -216,11 +223,7 @@ export async function ensureScheduledTrainingDayInTransaction(
           parentActivityId: created.id,
           name: "Aquecimento de futevôlei",
           sport: "Futevôlei",
-          plannedStartMinute:
-            typeof data.plannedStartMinute === "number"
-              ? Math.max(0, data.plannedStartMinute - 15)
-              : null,
-          plannedEndMinute: data.plannedStartMinute ?? null,
+          ...warmup,
           trainingPlanVersionId: schedule.plan.id,
         },
       });

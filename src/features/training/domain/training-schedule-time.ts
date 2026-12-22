@@ -33,6 +33,21 @@ export function planTrainingStartToday(
   return { plannedStartMinute, plannedEndMinute };
 }
 
+/**
+ * Planned interval of a warm-up that ends when its activity starts. It stays on the civil date of
+ * the activity, so an activity at 00:00 has no room for one.
+ */
+export function planWarmupBefore(
+  activityStartMinute: number,
+  durationMinutes: number,
+): Readonly<{ plannedStartMinute: number; plannedEndMinute: number }> | null {
+  if (activityStartMinute <= 0) return null;
+  return {
+    plannedStartMinute: Math.max(0, activityStartMinute - durationMinutes),
+    plannedEndMinute: activityStartMinute,
+  };
+}
+
 export function formatPlannedClock(minute: number): string {
   return `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 }

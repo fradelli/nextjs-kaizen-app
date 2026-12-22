@@ -4,6 +4,7 @@ import { readTrainingClock } from "./training-edit-window";
 import {
   formatPlannedClock,
   planTrainingStartToday,
+  planWarmupBefore,
   roundToNearestQuarterHour,
 } from "./training-schedule-time";
 
@@ -19,6 +20,23 @@ describe("roundToNearestQuarterHour", () => {
     expect(formatPlannedClock(roundToNearestQuarterHour(at("10:00")))).toBe("10:00");
     expect(formatPlannedClock(roundToNearestQuarterHour(at("10:52")))).toBe("10:45");
     expect(formatPlannedClock(roundToNearestQuarterHour(at("10:53")))).toBe("11:00");
+  });
+});
+
+describe("planWarmupBefore", () => {
+  it("ends when the activity starts", () => {
+    expect(planWarmupBefore(at("18:00"), 10)).toEqual({
+      plannedStartMinute: at("17:50"),
+      plannedEndMinute: at("18:00"),
+    });
+  });
+
+  it("stays on the civil date of the activity", () => {
+    expect(planWarmupBefore(at("00:05"), 10)).toEqual({
+      plannedStartMinute: 0,
+      plannedEndMinute: 5,
+    });
+    expect(planWarmupBefore(at("00:00"), 10)).toBeNull();
   });
 });
 
