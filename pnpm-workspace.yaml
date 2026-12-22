@@ -9,6 +9,8 @@ allowBuilds:
 overrides:
   # GHSA-7589-6fvf-x4pw: @prisma/config 7.10.1 pins effect 3.20.0; 3.22.1 is the first patched release.
   effect: 3.22.1
+  # GHSA-f763-mv98-7rv9: prisma 7.10.1, the latest 7.x release, pins mysql2 3.24.4; 3.25.0 is the first patched release and 3.26.7 adds later security fixes.
+  "prisma@7.10.1>mysql2": 3.26.7
   # GHSA-68fv-2mgg-jv7q: magicast declares source-map-js ^1.2.1; 1.2.2 is the first patched release.
   "magicast@0.5.4>source-map-js": 1.2.2
   # GHSA-vfj7-8cjw-p6xm, withdrawn on 2026-10-23: internal fork with a depth limit; see vendor/braces/README.kaizen.md.
