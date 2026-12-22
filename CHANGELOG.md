@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-22 — Add the training page (KZ-E06-T37)
+
+### Added
+
+- "Treino" (`/training`) in the main navigation, between "Alimentação" and "Agenda". It shows the name of the active plan, its workouts in plan order, and its warm-ups in a separate section, with a link to change the plan in Plans. Without an active plan, or with a plan that has no workouts, it says so and links to Plans.
+- `docs/product/telas/treino.md`, the screen document.
+
+### Changed
+
+- "Back" on the workout page returns to the training page when the workout was opened from there, and to the plan otherwise. "Treino" stays the current navigation item in the first case.
+- The mobile navigation divides its width by the number of items, now four.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-17 — Create and edit training plans in the database (KZ-E06-T29)
 
 ### Added

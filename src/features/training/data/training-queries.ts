@@ -3,6 +3,7 @@ import "server-only";
 import { getDatabaseClient } from "@/lib/db/client";
 import { getServerEnvironment } from "@/lib/env/server";
 import { resolveFixedWorkspace } from "@/lib/security/workspace";
+import { getActiveTrainingPlan } from "../application/get-active-training-plan";
 import { getPublicTrainingPlan } from "../application/get-public-training-plan";
 import { getTrainingPlan } from "../application/get-training-plan";
 import { getTrainingPlanWorkout } from "../application/get-training-plan-workout";
@@ -55,6 +56,16 @@ export async function queryTrainingPlan(
     },
     { planVersionId },
   );
+}
+
+export async function queryActiveTrainingPlan(): Promise<TrainingPlanDetailDto | null> {
+  const environment = getServerEnvironment();
+
+  return getActiveTrainingPlan({
+    repository: new PrismaTrainingPlanCatalogRepository(getDatabaseClient()),
+    environment: environment.APP_ENV,
+    resolveWorkspace: resolveFixedWorkspace,
+  });
 }
 
 export async function queryTrainingPlanWorkout(

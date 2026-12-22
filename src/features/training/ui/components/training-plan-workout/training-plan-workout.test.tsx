@@ -51,6 +51,25 @@ describe("TrainingPlanWorkout", () => {
     expect(screen.getByRole("button", { name: "Iniciar treino" })).toBeVisible();
   });
 
+  it("goes back to the training page when opened from there, and can still start", () => {
+    render(
+      <TrainingPlanWorkout
+        workout={trainingPlanWorkoutFixture()}
+        scheduledStart={null}
+        startAction={startAction}
+        origin="training"
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Voltar ao Treino" })).toHaveAttribute(
+      "href",
+      "/training",
+    );
+    expect(screen.queryByRole("link", { name: "Voltar ao plano" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Iniciar treino" }));
+    expect(screen.getByRole("combobox", { name: "Aquecimento" })).toHaveValue("pre_t1");
+  });
+
   it("shows the suggested warm-up on demand", () => {
     render(
       <TrainingPlanWorkout

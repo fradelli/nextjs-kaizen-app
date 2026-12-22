@@ -167,4 +167,5 @@ function managementDependencies() {
 function revalidatePlans(planVersionId: string): void {
   revalidatePath("/plans");
   revalidatePath(`/plans/${planVersionId}`);
+  revalidatePath("/training");
 }

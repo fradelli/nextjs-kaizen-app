@@ -53,6 +53,7 @@ describe("AppShellNavigation", () => {
 
     expect(links.map((link) => link.getAttribute("aria-label"))).toEqual([
       "Alimentação",
+      "Treino",
       "Agenda",
       "Planos",
     ]);
@@ -63,6 +64,10 @@ describe("AppShellNavigation", () => {
     expect(within(navigation).getByRole("link", { name: "Alimentação" })).toHaveAttribute(
       "aria-current",
       "page",
+    );
+    expect(within(navigation).getByRole("link", { name: "Treino" })).toHaveAttribute(
+      "href",
+      "/training",
     );
     expect(within(navigation).getByRole("link", { name: "Agenda" })).toHaveAttribute(
       "href",
@@ -94,6 +99,38 @@ describe("AppShellNavigation", () => {
     expect(screen.getByRole("link", { name: "Planos" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Agenda" })).not.toHaveAttribute("aria-current");
     expect(screen.getByRole("link", { name: "Alimentação" })).not.toHaveAttribute("aria-current");
+  });
+});
+
+describe("AppShellNavigation current item", () => {
+  function currentItems(pathname: string, search = "") {
+    vi.mocked(usePathname).mockReturnValue(pathname);
+    vi.mocked(useSearchParams).mockReturnValue(
+      new URLSearchParams(search) as ReturnType<typeof useSearchParams>,
+    );
+    render(<AppShellNavigation />);
+    return screen
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("aria-current") === "page")
+      .map((link) => link.getAttribute("aria-label"));
+  }
+
+  it.each([
+    ["/training", ""],
+    ["/plans/plan-1/t1", "from=training"],
+  ])("marks only Treino on %s?%s", (pathname, search) => {
+    expect(currentItems(pathname, search)).toEqual(["Treino"]);
+  });
+
+  it.each([
+    ["/plans/plan-1/t1", ""],
+    ["/plans/plan-1/t1", "from=https://evil"],
+    ["/plans/plan-1/t1", "from=//evil"],
+    ["/plans/plan-1/t1", "from=training&from=training"],
+    ["/plans/plan-1", "from=training"],
+    ["/plans", "from=training"],
+  ])("marks only Planos on %s?%s", (pathname, search) => {
+    expect(currentItems(pathname, search)).toEqual(["Planos"]);
   });
 });
 

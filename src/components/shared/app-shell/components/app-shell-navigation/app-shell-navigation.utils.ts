@@ -1,3 +1,22 @@
+import {
+  readTrainingWorkoutOrigin,
+  TRAINING_PAGE_HREF,
+} from "@/features/training/ui/lib/training-workout-origin/training-workout-origin";
+
+/**
+ * The path that decides the current item. A plan workout opened from the training page belongs to
+ * that page; every other path stands for itself.
+ */
+export function resolveAppShellNavigationPathname(
+  pathname: string,
+  origins: readonly string[],
+): string {
+  const openedFromTraining =
+    /^\/plans\/[^/]+\/[^/]+$/.test(pathname) &&
+    readTrainingWorkoutOrigin(origins.length === 1 ? origins[0] : origins) === "training";
+  return openedFromTraining ? TRAINING_PAGE_HREF : pathname;
+}
+
 export function isAppShellNavigationItemActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }

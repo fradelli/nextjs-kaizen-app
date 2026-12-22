@@ -7,6 +7,7 @@ import { PageState } from "@/components/shared/page-state/page-state";
 import { SectionHeader } from "@/components/shared/section-header/section-header";
 import { TrainingPlanHeader } from "./components/training-plan-header/training-plan-header";
 import { TrainingPlanWorkoutCard } from "./components/training-plan-workout-card/training-plan-workout-card";
+import { trainingWorkoutLetter } from "@/features/training/ui/lib/training-workout-letter";
 import { trainingPlanViewStyles } from "./training-plan-view.styles";
 import type { TrainingPlanViewProps } from "./training-plan-view.types";
 
@@ -55,7 +56,7 @@ export function TrainingPlanView({ plan, actions }: TrainingPlanViewProps) {
                 <TrainingPlanWorkoutCard
                   planVersionId={plan.id}
                   session={session}
-                  marker={workoutLetter(index)}
+                  marker={trainingWorkoutLetter(index)}
                   rename={actions.renameWorkout}
                 />
               </li>
@@ -82,9 +83,4 @@ export function TrainingPlanView({ plan, actions }: TrainingPlanViewProps) {
       ) : null}
     </PageLayout>
   );
-}
-
-/** A, B, C… in the plan order; past Z, the position. */
-function workoutLetter(index: number): string {
-  return index < 26 ? String.fromCharCode(65 + index) : String(index + 1);
 }

@@ -51,6 +51,7 @@ describe("saveTrainingPlanAction", () => {
     expect(command).toEqual(input);
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/plans");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/plans/version-1");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/training");
   });
 
   it("refuses a workspace, an unknown field, or another origin without saving", async () => {
