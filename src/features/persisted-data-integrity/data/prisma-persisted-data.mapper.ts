@@ -15,6 +15,7 @@ import type {
   PersistedPlanActivation,
   PersistedTrainingPlan,
   PersistedTrainingPlanActivation,
+  PersistedNutritionPlanActivation,
   PersistedTrainingPrescription,
   PersistedTrainingSession,
 } from "../domain/persisted-data-integrity.types";
@@ -117,6 +118,7 @@ export const mapPersistedNutritionPlan = (
   row: Prisma.NutritionPlanVersionGetPayload<object>,
 ): PersistedNutritionPlan => ({
   id: row.id,
+  workspaceId: row.workspaceId,
   planId: row.planId,
   version: row.version,
   lifecycleStatus: row.lifecycleStatus,
@@ -127,6 +129,11 @@ export const mapPersistedNutritionPlan = (
   effectiveUntil: serializeDate(row.effectiveUntil),
   timezone: row.timezone,
   importBatchId: row.importBatchId,
+  approval: serializeJson(row.approval),
+  usePolicy: serializeJson(row.usePolicy),
+  carbohydrateModules: serializeJson(row.carbohydrateModules),
+  foodPreferences: serializeJson(row.foodPreferences),
+  unknowns: serializeJson(row.unknowns),
 });
 export const mapPersistedMealDefinition = (
   row: Prisma.MealDefinitionGetPayload<object>,
@@ -189,6 +196,14 @@ export const mapPersistedPlanActivation = (
   trainingPlanVersionId: row.trainingPlanVersionId,
   nutritionPlanVersionId: row.nutritionPlanVersionId,
   pointerImportBatchId: row.pointerImportBatchId,
+  supersededAt: serializeDate(row.supersededAt),
+});
+export const mapPersistedNutritionPlanActivation = (
+  row: Prisma.NutritionPlanActivationGetPayload<object>,
+): PersistedNutritionPlanActivation => ({
+  id: row.id,
+  workspaceId: row.workspaceId,
+  nutritionPlanVersionId: row.nutritionPlanVersionId,
   supersededAt: serializeDate(row.supersededAt),
 });
 export const mapPersistedTrainingPlanActivation = (

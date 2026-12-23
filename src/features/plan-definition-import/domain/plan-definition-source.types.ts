@@ -134,4 +134,9 @@ export type NutritionPlan = {
     options: MealOption[];
   }[];
   timing_rules: ({ meal_id: string } & Record<string, JsonValue>)[];
+  approval?: JsonValue;
+  use_policy?: JsonValue;
+  carbohydrate_modules?: JsonValue;
+  food_preferences?: JsonValue;
+  unknowns?: JsonValue;
 };

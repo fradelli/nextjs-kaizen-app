@@ -1,4 +1,3 @@
-import type { PlanDefinitionImportEnvironment } from "../../plan-definition-import/domain/plan-definition-import.types";
 import type {
   IntegrityIssue,
   PersistedDataIntegrityReport,
@@ -12,7 +11,6 @@ import { validateImportedSourceCommits } from "./validate-imported-source-commit
 
 export async function validatePersistedData(
   dependencies: PersistedDataIntegrityDependencies,
-  environment: PlanDefinitionImportEnvironment = "local",
 ): Promise<PersistedDataIntegrityReport> {
   const canonical = await dependencies.readCanonicalSnapshot();
   dependencies.validateCanonicalSnapshot(canonical);
@@ -30,11 +28,12 @@ export async function validatePersistedData(
     dayTypeMeals: persisted.dayTypeMeals.length,
     activations: persisted.activations.length,
     trainingActivations: persisted.trainingActivations.length,
+    nutritionActivations: persisted.nutritionActivations.length,
   };
   const issues: IntegrityIssue[] = [];
   const empty = Object.values(counts).every((count) => count === 0);
   if (!empty) {
-    validateImportProvenance(canonical, persisted, environment, issues);
+    validateImportProvenance(canonical, persisted, issues);
     await validateImportedSourceCommits(
       canonical,
       persisted,

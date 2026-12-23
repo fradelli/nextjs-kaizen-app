@@ -57,7 +57,7 @@ describe("PostgreSQL e migration P0", () => {
       await rejected(
         tx,
         () =>
-          tx.$executeRaw`INSERT INTO meal_definition (nutrition_plan_version_id,meal_id,ordinal,label,required,timing_rules) VALUES (gen_random_uuid(),'missing',1,'Sintético',true,'[]'::jsonb)`,
+          tx.$executeRaw`INSERT INTO meal_definition (workspace_id,nutrition_plan_version_id,meal_id,ordinal,label,required,timing_rules) VALUES (${f.workspace.id}::uuid,gen_random_uuid(),'missing',1,'Sintético',true,'[]'::jsonb)`,
         "23503",
       );
     }));

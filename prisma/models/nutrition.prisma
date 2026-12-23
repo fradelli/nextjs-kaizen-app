@@ -9,52 +9,68 @@ enum MealExecutionStatus {
 
 model NutritionPlanVersion {
   id                              String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId                     String                       @map("workspace_id") @db.Uuid
   planId                          String                       @map("plan_id") @db.Text
   version                         String                       @db.Text
   lifecycleStatus                 String                       @map("lifecycle_status") @db.Text
-  professionalStatus              String                       @map("professional_status") @db.Text
+  /// Absent in a plan without professional review status.
+  professionalStatus              String?                      @map("professional_status") @db.Text
   sourceCreatedOn                 DateTime                     @map("source_created_on") @db.Date
   sourceUpdatedOn                 DateTime                     @map("source_updated_on") @db.Date
   effectiveFrom                   DateTime                     @map("effective_from") @db.Date
   effectiveUntil                  DateTime?                    @map("effective_until") @db.Date
   timezone                        String                       @db.Text
-  importBatchId                   String                       @map("import_batch_id") @db.Uuid
+  /// Absent in a plan written by a person.
+  importBatchId                   String?                      @map("import_batch_id") @db.Uuid
+  /// Copied from the imported document; absent when the plan has none.
+  approval                        Json?                        @db.JsonB
+  usePolicy                       Json?                        @map("use_policy") @db.JsonB
+  carbohydrateModules             Json?                        @map("carbohydrate_modules") @db.JsonB
+  foodPreferences                 Json?                        @map("food_preferences") @db.JsonB
+  unknowns                        Json?                        @db.JsonB
   createdAt                       DateTime                     @default(now()) @map("created_at") @db.Timestamptz(6)
-  importBatch                     ImportBatch                  @relation("NutritionPlanVersion_importBatch", fields: [importBatchId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_plan_version_import_batch_fk")
+  workspace                       Workspace                    @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_plan_version_workspace_fk")
+  importBatch                     ImportBatch?                 @relation("NutritionPlanVersion_importBatch", fields: [importBatchId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_plan_version_import_batch_fk")
   planActivation_nutritionPlan    PlanActivation[]             @relation("PlanActivation_nutritionPlan")
   nutritionDayTypeDefinition_plan NutritionDayTypeDefinition[] @relation("NutritionDayTypeDefinition_plan")
   mealDefinition_plan             MealDefinition[]             @relation("MealDefinition_plan")
+  plans                           NutritionPlan[]
+  activations                     NutritionPlanActivation[]
 
-  @@unique([planId, version], map: "nutrition_plan_version_u1")
+  @@unique([workspaceId, planId, version], map: "nutrition_plan_version_u1")
+  @@unique([workspaceId, id], map: "nutrition_plan_version_u3")
+  @@unique([workspaceId, id, planId], map: "nutrition_plan_version_u4")
   @@unique([importBatchId], map: "nutrition_plan_version_u2")
   @@map("nutrition_plan_version")
 }
 
 model NutritionDayTypeDefinition {
+  workspaceId                      String                     @map("workspace_id") @db.Uuid
   id                               String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   nutritionPlanVersionId           String                     @map("nutrition_plan_version_id") @db.Uuid
   dayTypeId                        String                     @map("day_type_id") @db.Text
   ordinal                          Int
   label                            String                     @db.Text
-  energyBandId                     String                     @map("energy_band_id") @db.Text
-  minimumKcal                      Int                        @map("minimum_kcal")
-  maximumKcal                      Int                        @map("maximum_kcal")
-  energyBandStatus                 String                     @map("energy_band_status") @db.Text
-  minimumModules                   Int                        @map("minimum_modules")
-  maximumModules                   Int                        @map("maximum_modules")
+  energyBandId                     String?                    @map("energy_band_id") @db.Text
+  minimumKcal                      Int?                       @map("minimum_kcal")
+  maximumKcal                      Int?                       @map("maximum_kcal")
+  energyBandStatus                 String?                    @map("energy_band_status") @db.Text
+  minimumModules                   Int?                       @map("minimum_modules")
+  maximumModules                   Int?                       @map("maximum_modules")
   mealRule                         String                     @map("meal_rule") @db.Text
   createdAt                        DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
-  plan                             NutritionPlanVersion       @relation("NutritionDayTypeDefinition_plan", fields: [nutritionPlanVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_day_type_definition_plan_fk")
+  plan                             NutritionPlanVersion       @relation("NutritionDayTypeDefinition_plan", fields: [workspaceId, nutritionPlanVersionId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_day_type_definition_plan_fk")
   nutritionDayTypeMeal_dayType     NutritionDayTypeMeal[]     @relation("NutritionDayTypeMeal_dayType")
   dailyNutritionAssignment_dayType DailyNutritionAssignment[] @relation("DailyNutritionAssignment_dayType")
 
   @@unique([nutritionPlanVersionId, dayTypeId], map: "nutrition_day_type_definition_u1")
   @@unique([nutritionPlanVersionId, ordinal], map: "nutrition_day_type_definition_u2")
-  @@unique([nutritionPlanVersionId, id], map: "nutrition_day_type_definition_u3")
+  @@unique([workspaceId, nutritionPlanVersionId, id], map: "nutrition_day_type_definition_u3")
   @@map("nutrition_day_type_definition")
 }
 
 model MealDefinition {
+  workspaceId               String                 @map("workspace_id") @db.Uuid
   id                        String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   nutritionPlanVersionId    String                 @map("nutrition_plan_version_id") @db.Uuid
   mealId                    String                 @map("meal_id") @db.Text
@@ -65,34 +81,36 @@ model MealDefinition {
   useWhen                   String?                @map("use_when") @db.Text
   timingRules               Json                   @map("timing_rules") @db.JsonB
   createdAt                 DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
-  plan                      NutritionPlanVersion   @relation("MealDefinition_plan", fields: [nutritionPlanVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "meal_definition_plan_fk")
+  plan                      NutritionPlanVersion   @relation("MealDefinition_plan", fields: [workspaceId, nutritionPlanVersionId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict, map: "meal_definition_plan_fk")
   nutritionDayTypeMeal_meal NutritionDayTypeMeal[] @relation("NutritionDayTypeMeal_meal")
   mealOptionDefinition_meal MealOptionDefinition[] @relation("MealOptionDefinition_meal")
   mealExecution_meal        MealExecution[]        @relation("MealExecution_meal")
 
   @@unique([nutritionPlanVersionId, mealId], map: "meal_definition_u1")
   @@unique([nutritionPlanVersionId, ordinal], map: "meal_definition_u2")
-  @@unique([nutritionPlanVersionId, id], map: "meal_definition_u3")
+  @@unique([workspaceId, nutritionPlanVersionId, id], map: "meal_definition_u3")
   @@map("meal_definition")
 }
 
 model NutritionDayTypeMeal {
+  workspaceId            String                     @map("workspace_id") @db.Uuid
   nutritionPlanVersionId String                     @map("nutrition_plan_version_id") @db.Uuid
   dayTypeId              String                     @map("day_type_id") @db.Uuid
   mealId                 String                     @map("meal_id") @db.Uuid
   ordinal                Int
-  dayType                NutritionDayTypeDefinition @relation("NutritionDayTypeMeal_dayType", fields: [nutritionPlanVersionId, dayTypeId], references: [nutritionPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_day_type_meal_day_type_fk")
-  meal                   MealDefinition             @relation("NutritionDayTypeMeal_meal", fields: [nutritionPlanVersionId, mealId], references: [nutritionPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_day_type_meal_meal_fk")
+  dayType                NutritionDayTypeDefinition @relation("NutritionDayTypeMeal_dayType", fields: [workspaceId, nutritionPlanVersionId, dayTypeId], references: [workspaceId, nutritionPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_day_type_meal_day_type_fk")
+  meal                   MealDefinition             @relation("NutritionDayTypeMeal_meal", fields: [workspaceId, nutritionPlanVersionId, mealId], references: [workspaceId, nutritionPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_day_type_meal_meal_fk")
 
   @@id([dayTypeId, mealId])
   @@unique([dayTypeId, ordinal], map: "nutrition_day_type_meal_u1")
   @@index([mealId], map: "nutrition_day_type_meal_i1")
-  @@index([nutritionPlanVersionId, dayTypeId], map: "nutrition_day_type_meal_i2")
-  @@index([nutritionPlanVersionId, mealId], map: "nutrition_day_type_meal_i3")
+  @@index([workspaceId, nutritionPlanVersionId, dayTypeId], map: "nutrition_day_type_meal_i2")
+  @@index([workspaceId, nutritionPlanVersionId, mealId], map: "nutrition_day_type_meal_i3")
   @@map("nutrition_day_type_meal")
 }
 
 model MealOptionDefinition {
+  workspaceId                    String                 @map("workspace_id") @db.Uuid
   id                             String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   nutritionPlanVersionId         String                 @map("nutrition_plan_version_id") @db.Uuid
   mealDefinitionId               String                 @map("meal_definition_id") @db.Uuid
@@ -105,16 +123,16 @@ model MealOptionDefinition {
   unknowns                       Json?                  @db.JsonB
   referenceOptionId              String?                @map("reference_option_id") @db.Uuid
   createdAt                      DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
-  meal                           MealDefinition         @relation("MealOptionDefinition_meal", fields: [nutritionPlanVersionId, mealDefinitionId], references: [nutritionPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "meal_option_definition_meal_fk")
-  reference                      MealOptionDefinition?  @relation("MealOptionDefinition_reference", fields: [nutritionPlanVersionId, referenceOptionId], references: [nutritionPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "meal_option_definition_reference_fk")
+  meal                           MealDefinition         @relation("MealOptionDefinition_meal", fields: [workspaceId, nutritionPlanVersionId, mealDefinitionId], references: [workspaceId, nutritionPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "meal_option_definition_meal_fk")
+  reference                      MealOptionDefinition?  @relation("MealOptionDefinition_reference", fields: [workspaceId, nutritionPlanVersionId, referenceOptionId], references: [workspaceId, nutritionPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "meal_option_definition_reference_fk")
   mealOptionDefinition_reference MealOptionDefinition[] @relation("MealOptionDefinition_reference")
   mealExecution_option           MealExecution[]        @relation("MealExecution_option")
 
   @@unique([mealDefinitionId, optionId], map: "meal_option_definition_u1")
   @@unique([mealDefinitionId, ordinal], map: "meal_option_definition_u2")
-  @@unique([nutritionPlanVersionId, mealDefinitionId, id], map: "meal_option_definition_u3")
-  @@unique([nutritionPlanVersionId, id], map: "meal_option_definition_u4")
-  @@index([nutritionPlanVersionId, referenceOptionId], map: "meal_option_definition_i1")
+  @@unique([workspaceId, nutritionPlanVersionId, mealDefinitionId, id], map: "meal_option_definition_u3")
+  @@unique([workspaceId, nutritionPlanVersionId, id], map: "meal_option_definition_u4")
+  @@index([workspaceId, nutritionPlanVersionId, referenceOptionId], map: "meal_option_definition_i1")
   @@map("meal_option_definition")
 }
 
@@ -127,14 +145,14 @@ model DailyNutritionAssignment {
   createdAt                DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt                DateTime                   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   revision                 Int                        @default(0)
-  dayType                  NutritionDayTypeDefinition @relation("DailyNutritionAssignment_dayType", fields: [nutritionPlanVersionId, dayTypeId], references: [nutritionPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "daily_nutrition_assignment_day_type_fk")
+  dayType                  NutritionDayTypeDefinition @relation("DailyNutritionAssignment_dayType", fields: [workspaceId, nutritionPlanVersionId, dayTypeId], references: [workspaceId, nutritionPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "daily_nutrition_assignment_day_type_fk")
   workspace                Workspace                  @relation("DailyNutritionAssignment_workspace", fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "daily_nutrition_assignment_workspace_fk")
   mealExecution_assignment MealExecution[]            @relation("MealExecution_assignment")
 
   @@unique([workspaceId, civilDate], map: "daily_nutrition_assignment_u1")
   @@unique([workspaceId, id, nutritionPlanVersionId], map: "daily_nutrition_assignment_u2")
   @@unique([workspaceId, id], map: "daily_nutrition_assignment_u3")
-  @@index([nutritionPlanVersionId, dayTypeId], map: "daily_nutrition_assignment_i1")
+  @@index([workspaceId, nutritionPlanVersionId, dayTypeId], map: "daily_nutrition_assignment_i1")
   @@map("daily_nutrition_assignment")
 }
 
@@ -152,14 +170,50 @@ model MealExecution {
   updatedAt              DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   revision               Int                      @default(0)
   assignment             DailyNutritionAssignment @relation("MealExecution_assignment", fields: [workspaceId, assignmentId, nutritionPlanVersionId], references: [workspaceId, id, nutritionPlanVersionId], onDelete: Restrict, onUpdate: Restrict, map: "meal_execution_assignment_fk")
-  meal                   MealDefinition           @relation("MealExecution_meal", fields: [nutritionPlanVersionId, mealDefinitionId], references: [nutritionPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "meal_execution_meal_fk")
-  option                 MealOptionDefinition?    @relation("MealExecution_option", fields: [nutritionPlanVersionId, mealDefinitionId, optionDefinitionId], references: [nutritionPlanVersionId, mealDefinitionId, id], onDelete: Restrict, onUpdate: Restrict, map: "meal_execution_option_fk")
+  meal                   MealDefinition           @relation("MealExecution_meal", fields: [workspaceId, nutritionPlanVersionId, mealDefinitionId], references: [workspaceId, nutritionPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "meal_execution_meal_fk")
+  option                 MealOptionDefinition?    @relation("MealExecution_option", fields: [workspaceId, nutritionPlanVersionId, mealDefinitionId, optionDefinitionId], references: [workspaceId, nutritionPlanVersionId, mealDefinitionId, id], onDelete: Restrict, onUpdate: Restrict, map: "meal_execution_option_fk")
   workspace              Workspace                @relation("MealExecution_workspace", fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "meal_execution_workspace_fk")
 
   @@unique([workspaceId, assignmentId, mealDefinitionId], map: "meal_execution_u1")
   @@unique([workspaceId, id], map: "meal_execution_u2")
   @@index([workspaceId, assignmentId, nutritionPlanVersionId], map: "meal_execution_i1")
-  @@index([nutritionPlanVersionId, mealDefinitionId], map: "meal_execution_i2")
-  @@index([nutritionPlanVersionId, mealDefinitionId, optionDefinitionId], map: "meal_execution_i3")
+  @@index([workspaceId, nutritionPlanVersionId, mealDefinitionId], map: "meal_execution_i2")
+  @@index([workspaceId, nutritionPlanVersionId, mealDefinitionId, optionDefinitionId], map: "meal_execution_i3")
   @@map("meal_execution")
+}
+
+/// Identity, name, and revision of a nutrition plan in a workspace.
+model NutritionPlan {
+  id               String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId      String               @map("workspace_id") @db.Uuid
+  planId           String               @map("plan_id") @db.Text
+  /// Absent until someone names the plan; the import has no name.
+  name             String?              @db.Text
+  currentVersionId String               @map("current_version_id") @db.Uuid
+  /// `0` for an imported plan never edited in the app.
+  revision         Int                  @default(0)
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime             @default(now()) @map("updated_at") @db.Timestamptz(6)
+  workspace        Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_plan_workspace_fk")
+  currentVersion   NutritionPlanVersion @relation(fields: [workspaceId, currentVersionId, planId], references: [workspaceId, id, planId], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_plan_current_version_fk")
+
+  @@unique([workspaceId, planId])
+  @@index([workspaceId, currentVersionId, planId], map: "nutrition_plan_current_version_idx")
+  @@map("nutrition_plan")
+}
+
+/// Active nutrition plan of a workspace. At most one row per workspace has no `supersededAt`
+/// (partial unique index in the migration); rows are only closed.
+model NutritionPlanActivation {
+  id                     String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId            String               @map("workspace_id") @db.Uuid
+  nutritionPlanVersionId String               @map("nutrition_plan_version_id") @db.Uuid
+  activatedAt            DateTime             @map("activated_at") @db.Timestamptz(6)
+  supersededAt           DateTime?            @map("superseded_at") @db.Timestamptz(6)
+  createdAt              DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  workspace              Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_plan_activation_workspace_fk")
+  version                NutritionPlanVersion @relation(fields: [workspaceId, nutritionPlanVersionId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_plan_activation_version_fk")
+
+  @@index([workspaceId, nutritionPlanVersionId], map: "nutrition_plan_activation_version_idx")
+  @@map("nutrition_plan_activation")
 }

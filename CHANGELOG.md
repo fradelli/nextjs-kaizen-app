@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-23 — Give nutrition plans a workspace (KZ-E17-T09)
+
+### Added
+
+- Migration `20261221020000_nutrition_plans_per_workspace` gives every nutrition plan version, day type, meal, day-type meal, and option a `workspace_id`, and adds `nutrition_plan` (identity, optional name, and revision of a plan in a workspace) and `nutrition_plan_activation`, the active nutrition plan of each workspace. It keeps every ID and link, assigns the existing plans to the only workspace, creates a `nutrition_plan` row for each imported plan, and copies the nutrition activations with their IDs. It stops without changes when there is more than one workspace with plans or more than one active nutrition plan. The rollback is in its `rollback.md`.
+- The approval, use policy, carbohydrate modules, food preferences, and unknowns of a nutrition plan are stored with the plan version, copied from the imported document. An absent value stays absent.
+- Integration tests compare every ID and link before and after the migration, store a plan without the optional fields, and check that two workspaces cannot link to each other's plans and records.
+
+### Changed
+
+- The energy range, carbohydrate modules, professional status, and import batch of a nutrition plan are optional. A day type has either a whole energy range or none.
+- The database rejects an assignment, meal execution, activation, or definition that points to a nutrition plan of another workspace.
+- The import writes nutrition plans and their activation to the fixed workspace.
+- The persisted-data integrity check accepts any nutrition plan of the workspace as active, imported or not, and compares the copied content with its source.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- The nutrition logical environment: the active nutrition plan no longer depends on the environment. `plan_activation` stays for the previous build.
+
 ## 2026-12-23 — Give training plans a workspace (KZ-E17-T08)
 
 ### Added

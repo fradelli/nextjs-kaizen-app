@@ -11,7 +11,10 @@ import type { ImportDatabaseFixtureContext } from "./import-database.fixture.typ
 
 export async function withImportDatabase(
   run: (client: PrismaClient, context: ImportDatabaseFixtureContext) => Promise<void>,
-  options: Readonly<{ beforePlansPerWorkspace?: (admin: Client) => Promise<void> }> = {},
+  options: Readonly<{
+    beforePlansPerWorkspace?: (admin: Client) => Promise<void>;
+    beforeNutritionPlansPerWorkspace?: (admin: Client) => Promise<void>;
+  }> = {},
 ): Promise<void> {
   const { directUrl: connectionString } = getTestDatabaseConfiguration(process.env);
   const schema = `kaizen_import_test_${randomUUID().replaceAll("-", "")}`;
@@ -131,19 +134,15 @@ export async function withImportDatabase(
         "utf8",
       ),
     );
-    const plansPerWorkspace = readFileSync(
-      "prisma/migrations/20261221010000_training_plans_per_workspace/migration.sql",
-      "utf8",
-    );
-    if (options.beforePlansPerWorkspace) {
-      // The test seeds the previous schema with SQL, then applies the migration itself.
-      await options.beforePlansPerWorkspace(admin);
-      await admin.query(plansPerWorkspace);
-      client = createConnection();
-      await run(client, { schema, createConnection });
-      return;
+    // A test may seed the previous schema with SQL before one of these migrations runs.
+    const lastMigrations = [
+      ["20261221010000_training_plans_per_workspace", options.beforePlansPerWorkspace],
+      ["20261221020000_nutrition_plans_per_workspace", options.beforeNutritionPlansPerWorkspace],
+    ] as const;
+    for (const [name, before] of lastMigrations) {
+      if (before) await before(admin);
+      await admin.query(readFileSync(`prisma/migrations/${name}/migration.sql`, "utf8"));
     }
-    await admin.query(plansPerWorkspace);
     client = createConnection();
     await run(client, { schema, createConnection });
   } finally {

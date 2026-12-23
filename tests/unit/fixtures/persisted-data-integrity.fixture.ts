@@ -249,6 +249,7 @@ export function createIntegrityFixture(): {
     nutritionPlans: [
       {
         id: "nutrition",
+        workspaceId: "workspace",
         planId: "nutrition",
         version: "1",
         lifecycleStatus: "active",
@@ -259,6 +260,11 @@ export function createIntegrityFixture(): {
         effectiveUntil: null,
         timezone: "America/Sao_Paulo",
         importBatchId: "batch3",
+        approval: nutrition.approval ?? null,
+        usePolicy: nutrition.use_policy ?? null,
+        carbohydrateModules: nutrition.carbohydrate_modules ?? null,
+        foodPreferences: nutrition.food_preferences ?? null,
+        unknowns: nutrition.unknowns ?? null,
       },
     ],
     meals: [
@@ -329,6 +335,14 @@ export function createIntegrityFixture(): {
         trainingPlanVersionId: null,
         nutritionPlanVersionId: "nutrition",
         pointerImportBatchId: "batch5",
+        supersededAt: null,
+      },
+    ],
+    nutritionActivations: [
+      {
+        id: "nutritionActivation",
+        workspaceId: "workspace",
+        nutritionPlanVersionId: "nutrition",
         supersededAt: null,
       },
     ],
