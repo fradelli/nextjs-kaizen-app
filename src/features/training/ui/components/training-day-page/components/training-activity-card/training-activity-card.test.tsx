@@ -746,6 +746,26 @@ describe("TrainingActivityCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar correção" }));
     await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
   });
+
+  it("keeps the corrected values when the connection fails", async () => {
+    action.mockRejectedValueOnce(new Error("offline"));
+    renderCard(
+      createStructuredActivity({
+        status: "completed",
+        completedAt: "2026-09-17T13:00:00.000Z",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { expanded: false }));
+    fireEvent.click(screen.getByRole("button", { name: "Ir para o treino" }));
+    fireEvent.click(screen.getByText("Corrigir exercício"));
+    fireEvent.change(screen.getByLabelText("Série 1 Repetições"), { target: { value: "9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar correção" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível confirmar o salvamento.",
+    );
+    expect(screen.getByLabelText("Série 1 Repetições")).toHaveValue(9);
+    expect(screen.getByRole("button", { name: "Salvar correção" })).toBeEnabled();
+  });
 });
 
 function renderCard(activity: TrainingActivityDto) {

@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 import type { TrainingActionState, TrainingFormAction } from "../training-action.types";
 
@@ -12,7 +13,18 @@ export function useTrainingActionFeedback(
   { refreshOnSaved = true }: { refreshOnSaved?: boolean } = {},
 ) {
   const router = useRouter();
-  const [state, formAction, pending] = useActionState(action, initialState);
+  const t = useTranslations("training");
+  const [state, formAction, pending] = useActionState<TrainingActionState, FormData>(
+    async (previous, formData) => {
+      try {
+        return await action(previous, formData);
+      } catch {
+        // Without this, a failed connection replaces the screen with the error page.
+        return { status: "invalid", message: t("saveUnconfirmed") };
+      }
+    },
+    initialState,
+  );
 
   useEffect(() => {
     if (refreshOnSaved && state.status === "saved") router.refresh();

@@ -8,8 +8,10 @@ import {
   waitFor,
 } from "../../../../../../tests/support/render-localized";
 import {
+  activityFixture,
   listFixture,
   patchFixture,
+  reservationFixture,
   todoFixture,
 } from "../../../../../../tests/support/schedule-fixtures";
 import type { ScheduleCommand, ScheduleResult } from "../../../application/schedule-command";
@@ -239,6 +241,34 @@ describe("schedule panels", () => {
     expect(screen.queryByRole("textbox", { name: "T\u00edtulo" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Novo grupo" })).toBeInTheDocument();
   });
+
+  it.each(["activity", "reserve"] as const)(
+    "never turns the editor of a saved item (%s) into a creation form",
+    (kind) => {
+      function OpenItem() {
+        const setEditor = useScheduleEditorAction();
+        const editor =
+          kind === "activity"
+            ? { kind, id: "work", date: "2026-11-17" }
+            : { kind, id: "reservation" };
+        return <button onClick={() => setEditor(editor)}>open item</button>;
+      }
+      const input = { ...props(), children: <OpenItem /> };
+      const range = {
+        activities: [activityFixture({ id: "work" })],
+        reservations: [reservationFixture({ parentActivityId: "work" })],
+      };
+      const view = render(<ScheduleWorkspace {...input} range={range} />);
+      fireEvent.click(screen.getByRole("button", { name: "open item" }));
+      expect(screen.getByRole("complementary", { name: "Atividade" })).toBeInTheDocument();
+
+      // Another week is on screen, without the open item.
+      view.rerender(<ScheduleWorkspace {...input} />);
+      expect(screen.queryByRole("textbox", { name: "Título" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Adicionar" })).not.toBeInTheDocument();
+      expect(screen.getByRole("complementary", { name: "Tarefas" })).toBeInTheDocument();
+    },
+  );
 
   it("does not draw the calendar again when the panel opens or closes", () => {
     const draw = vi.fn();

@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { Switch } from "@fradelli/ui/switch";
 
 import { useTrainingActionFeedback } from "@/features/training/ui/hooks/use-training-action-feedback";
+import { TrainingActionFeedback } from "../training-action-feedback/training-action-feedback";
 import { trainingWarmupToggleStyles } from "./training-warmup-toggle.styles";
 import type { TrainingWarmupToggleProps } from "./training-warmup-toggle.types";
 import {
@@ -45,7 +46,12 @@ export function TrainingWarmupToggle({
         aria-label={completed ? t("markWarmupIncomplete") : t("markWarmupComplete")}
         disabled={submission.pending}
       />
-      <span className={trainingWarmupToggleStyles.label}>{completed ? t("done") : "A fazer"}</span>
+      <span className={trainingWarmupToggleStyles.label}>
+        {completed ? t("done") : t("pending")}
+      </span>
+      {submission.state.status !== "saved" && !submission.pending ? (
+        <TrainingActionFeedback state={submission.state} pending={false} />
+      ) : null}
     </form>
   );
 }

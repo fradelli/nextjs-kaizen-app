@@ -1,14 +1,17 @@
 "use client";
+import { useContext } from "react";
 import { useTranslations } from "next-intl";
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@fradelli/ui/alert";
 import { Button } from "@fradelli/ui/button";
 
+import { TrainingWorkoutOverlayContext } from "../training-workout-overlay/training-workout-overlay.context";
 import { trainingDayUnexpectedErrorStyles } from "./training-day-unexpected-error.styles";
 import type { TrainingDayUnexpectedErrorProps } from "./training-day-unexpected-error.types";
 
 export function TrainingDayUnexpectedError({ reset }: TrainingDayUnexpectedErrorProps) {
   const t = useTranslations("training");
+  const closeOverlay = useContext(TrainingWorkoutOverlayContext);
 
   return (
     <section
@@ -23,10 +26,15 @@ export function TrainingDayUnexpectedError({ reset }: TrainingDayUnexpectedError
           {t("loadFailed")}
         </AlertTitle>
         <AlertDescription>{t("unexpectedError")}</AlertDescription>
-        <AlertAction>
+        <AlertAction className={trainingDayUnexpectedErrorStyles.actions}>
           <Button type="button" onClick={reset}>
             {t("retry")}
           </Button>
+          {closeOverlay ? (
+            <Button type="button" variant="ghost" onClick={closeOverlay}>
+              {t("backToPreviousPage")}
+            </Button>
+          ) : null}
         </AlertAction>
       </Alert>
     </section>

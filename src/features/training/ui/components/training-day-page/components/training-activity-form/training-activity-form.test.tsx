@@ -335,6 +335,31 @@ describe("preparation choice and rescheduling", () => {
     submit();
     await waitFor(() => expect(action).toHaveBeenCalledOnce());
   });
+  it("keeps the type of a specific training and still allows changing it", async () => {
+    const action = vi.fn<TrainingFormAction>(async () => ({ status: "saved", revision: 4 }));
+    renderForm(action, {
+      ...activity,
+      type: "specific_training",
+      name: "Treino de futevôlei",
+      sport: "Futevôlei",
+      structured: null,
+    });
+    expect(screen.getByLabelText("Tipo de atividade")).toHaveDisplayValue("Treino específico");
+    change("Fim planejado", "19:00");
+    submit();
+    await screen.findByText("Salvo.");
+    expect(action.mock.calls[0][1].get("type")).toBe("specific_training");
+    expect(action.mock.calls[0][1].get("preparationSessionId")).toBe("keep");
+    change("Tipo de atividade", "sport_practice");
+    submit();
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
+    expect(action.mock.calls[1][1].get("type")).toBe("sport_practice");
+    expect(action.mock.calls[1][1].get("preparationSessionId")).not.toBe("keep");
+  });
+  it("does not offer specific training for a new activity", () => {
+    renderForm();
+    expect(screen.queryByRole("option", { name: "Treino específico" })).not.toBeInTheDocument();
+  });
   it("allows rescheduling for already started activities", () => {
     renderForm(saved, { ...activity, status: "paused", startedAt: "2026-10-26T21:00:00Z" });
     expect(screen.getByLabelText("Data da atividade")).toBeEnabled();

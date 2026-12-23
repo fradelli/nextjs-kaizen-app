@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-22 — Keep training screens and editors after a failure (KZ-E06-T38)
+
+### Added
+
+- The workout opened over another page has its own error screen, with a retry and a way back, instead of replacing the whole app.
+
+### Changed
+
+- The warm-up of a completed workout that is not done reads "Pendente" (or "Pending" in English) instead of a fixed "A fazer".
+
+### Fixed
+
+- A failed connection while correcting an exercise or marking the warm-up keeps the screen and the typed values, and explains that the save was not confirmed.
+- The warm-up switch explains why it went back, for example after a change in another tab.
+- Editing a specific training keeps its type. It was sent as a sports practice, which refused the save or changed the type.
+- An open schedule editor no longer becomes a creation form when its item leaves the loaded dates, for example when changing the week.
+- Three server messages about sets and dates now have an English translation.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-22 — Add the training page (KZ-E06-T37)
 
 ### Added

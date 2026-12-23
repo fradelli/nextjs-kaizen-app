@@ -27,6 +27,7 @@ export const TRAINING_FEEDBACK_KEYS: Readonly<Record<string, keyof typeof messag
   "O rascunho não contém todos os exercícios previstos.": "missingDraftExercises",
   "O rascunho contém um exercício que não pertence a esta atividade.": "unexpectedDraftExercise",
   "Revise os valores das séries.": "invalidSets",
+  "Revise as séries e suas medidas.": "invalidSets",
   "Aquecimento não aceita séries.": "warmupCannotHaveSets",
   "Exercícios só podem ser corrigidos depois de finalizar a atividade.":
     "correctionAfterCompletionOnly",
@@ -60,4 +61,6 @@ export const TRAINING_FEEDBACK_KEYS: Readonly<Record<string, keyof typeof messag
   "A programação desta data não foi encontrada.": "scheduleNotFound",
   "A atividade não foi encontrada.": "activityNotFound",
   "A data informada é inválida.": "invalidDate",
+  "Informe uma data válida para a atividade.": "invalidDate",
+  "Informe uma data válida para organizar a atividade.": "invalidDate",
 };

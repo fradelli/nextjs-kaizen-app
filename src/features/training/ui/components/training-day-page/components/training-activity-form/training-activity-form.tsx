@@ -197,13 +197,19 @@ export function TrainingActivityForm({
                 id={`activity-type-${activity?.id ?? "new"}`}
                 name="type"
                 className="w-full"
-                value={type === "specific_training" ? "sport_practice" : type}
+                value={type}
                 onChange={(event) => schedule.changeType(event.target.value as typeof type)}
               >
                 <NativeSelectOption value="structured_training">
                   {t("planTraining")}
                 </NativeSelectOption>
                 <NativeSelectOption value="sport_practice">{t("sportPractice")}</NativeSelectOption>
+                {/* Only the imported plan creates this type; the form keeps it and does not offer it. */}
+                {activity?.type === "specific_training" ? (
+                  <NativeSelectOption value="specific_training">
+                    {t("specificTraining")}
+                  </NativeSelectOption>
+                ) : null}
                 <NativeSelectOption value="mobility">{t("mobility")}</NativeSelectOption>
               </NativeSelect>
             </Field>
