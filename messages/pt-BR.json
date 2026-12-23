@@ -3,6 +3,7 @@
     "skip": "Pular para o conteúdo",
     "home": "Kaizen — início",
     "navigation": "Navegação principal",
+    "trainingPage": "Treinos",
     "training": "Agenda",
     "nutrition": "Alimentação",
     "plans": "Planos",
@@ -244,6 +245,16 @@
     "completedNamedActivity": "Feito: {name}",
     "completionNotYetAvailable": "Disponível a partir do horário do treino"
   },
+  "trainingPage": {
+    "title": "Treinos",
+    "changePlan": "Trocar plano",
+    "noActivePlanTitle": "Nenhum plano ativo",
+    "noActivePlanDescription": "Escolha um plano de treino para ver os treinos dele aqui.",
+    "choosePlan": "Escolher em Planos",
+    "noWorkoutsTitle": "Este plano ainda não tem treinos",
+    "noWorkoutsDescription": "Os treinos que você adicionar ao plano aparecem aqui.",
+    "openPlans": "Abrir Planos"
+  },
   "plans": {
     "title": "Planos",
     "listLabel": "Planos de treino",
@@ -252,6 +263,7 @@
     "available": "Disponível",
     "backToPlans": "Planos",
     "backToPlan": "Voltar ao plano",
+    "backToTraining": "Voltar aos Treinos",
     "workouts": "Treinos",
     "exercises": "Exercícios",
     "block": "Bloco",

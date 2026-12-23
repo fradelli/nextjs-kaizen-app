@@ -25,6 +25,7 @@ Navegação por finalidade. Este catálogo não replica estados de tarefas; cons
 | [Geometria e áreas de toque do Kaizen](product/telas/medidas.md) | `docs/product/telas/medidas.md` |
 | [Meu Dia](product/telas/meu-dia.md) | `docs/product/telas/meu-dia.md` |
 | [Página de planos · experiência e primeira jornada](product/telas/planos.md) | `docs/product/telas/planos.md` |
+| [Training page](product/telas/treino.md) | `docs/product/telas/treino.md` |
 | [Mapa de navegação do Kaizen](product/telas/README.md) | `docs/product/telas/README.md` |
 
 ## Arquitetura

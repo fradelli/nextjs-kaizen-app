@@ -2,8 +2,10 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
+import { getActiveTrainingPlan } from "@/features/training/application/get-active-training-plan";
 import { listTrainingPlans } from "@/features/training/application/list-training-plans";
 import { PrismaTrainingPlanCatalogRepository } from "@/features/training/data/prisma-training-plan-catalog-repository";
+import { PrismaTrainingPlanCompositionRepository } from "@/features/training/data/prisma-training-plan-composition-repository";
 import { createDatabaseFixture } from "./fixtures/database.fixture";
 import { withImportDatabase } from "./fixtures/import-database.fixture";
 
@@ -94,6 +96,74 @@ describe("training plan names and activation with PostgreSQL", () => {
         resolveWorkspace: () => ({ workspaceId: fixture.workspace.id }),
       });
       expect(plans).toMatchObject([{ id: fixture.otherTrainingPlan.id, active: true }]);
+    }));
+
+  it("reads the workouts of the plan that becomes active, and only where the plan exists", () =>
+    withImportDatabase(async (client) => {
+      const fixture = await client.$transaction((tx) => createDatabaseFixture(tx));
+      const repository = new PrismaTrainingPlanCatalogRepository(client);
+      const activate = (planVersionId: string) =>
+        repository.activateTrainingPlanVersion({
+          workspaceId: fixture.workspace.id,
+          environment: "local",
+          planVersionId,
+        });
+      const activeWorkouts = async (workspaceId: string) => {
+        const plan = await getActiveTrainingPlan({
+          repository,
+          environment: "local",
+          resolveWorkspace: () => ({ workspaceId }),
+        });
+        return plan?.sessions.map((session) => session.sessionId) ?? null;
+      };
+      const workout = (id: string, role: "main" | "preparation") => ({
+        id,
+        role,
+        name: id,
+        targetDurationMinutes: 30,
+        shortDurationMinutes: null,
+        intensity: null,
+        notes: null,
+        preparationIds: [],
+        exercises: [],
+      });
+      const planId = randomUUID();
+      const saved = await new PrismaTrainingPlanCompositionRepository(client).saveTrainingPlan({
+        workspaceId: fixture.workspace.id,
+        environment: "local",
+        planId,
+        expectedRevision: null,
+        idempotencyKey: randomUUID(),
+        // The plan order differs from the ID order.
+        composition: {
+          name: "Viagem",
+          workouts: [
+            workout("z-first", "main"),
+            workout("a-second", "main"),
+            workout("m-warmup", "preparation"),
+          ],
+        },
+      });
+      if (saved.status !== "saved") throw new Error(saved.status);
+
+      expect(await activeWorkouts(fixture.workspace.id)).toBeNull();
+      await activate(fixture.trainingPlan.id);
+      expect(await activeWorkouts(fixture.workspace.id)).toEqual(["test_main", "test_preparation"]);
+      expect(await activeWorkouts(fixture.anotherWorkspace.id)).toEqual([
+        "test_main",
+        "test_preparation",
+      ]);
+
+      await activate(saved.planVersionId);
+      expect(await activeWorkouts(fixture.workspace.id)).toEqual([
+        "z-first",
+        "a-second",
+        "m-warmup",
+      ]);
+      // The activation is still shared by all workspaces, so the other one is left without an
+      // active plan. It never reads the workouts of a plan that belongs to this workspace; keeping
+      // its own active plan depends on KZ-E17-T08.
+      expect(await activeWorkouts(fixture.anotherWorkspace.id)).toBeNull();
     }));
 
   it("leaves one current activation when two activations race", () =>

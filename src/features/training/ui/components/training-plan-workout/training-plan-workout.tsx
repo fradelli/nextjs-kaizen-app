@@ -14,6 +14,7 @@ import { TrainingDuration } from "@/features/training/ui/components/training-dur
 import { TrainingWorkoutStart } from "@/features/training/ui/components/training-workout-start/training-workout-start";
 import { resolveTrainingWorkoutWarmups } from "@/features/training/ui/components/training-workout-start/training-workout-start.utils";
 import { formatTrainingDisplayText } from "@/features/training/ui/lib/training-display-text/training-display-text";
+import { TRAINING_PAGE_HREF } from "@/features/training/ui/lib/training-workout-origin/training-workout-origin";
 import { trainingPlanWorkoutStyles } from "./training-plan-workout.styles";
 import type { TrainingPlanWorkoutProps } from "./training-plan-workout.types";
 
@@ -25,6 +26,7 @@ export function TrainingPlanWorkout({
   workout: { plan, workout, warmup },
   scheduledStart,
   startAction,
+  origin = "plan",
 }: TrainingPlanWorkoutProps) {
   const t = useTranslations("training");
   const tPlans = useTranslations("plans");
@@ -33,7 +35,10 @@ export function TrainingPlanWorkout({
   const session = plan.sessions.find((candidate) => candidate.sessionId === workout.sessionId);
   const startOptions =
     plan.active && main && session ? resolveTrainingWorkoutWarmups(plan, session) : null;
-  const backHref = `/plans/${encodeURIComponent(plan.id)}`;
+  const back =
+    origin === "training"
+      ? { href: TRAINING_PAGE_HREF, label: tPlans("backToTraining") }
+      : { href: `/plans/${encodeURIComponent(plan.id)}`, label: tPlans("backToPlan") };
 
   function renderSession(item: TrainingDaySessionDto) {
     return (
@@ -70,7 +75,7 @@ export function TrainingPlanWorkout({
     <article className={trainingPlanWorkoutStyles.root} aria-label={workout.name}>
       <header className={trainingPlanWorkoutStyles.header}>
         <div className={trainingPlanWorkoutStyles.top}>
-          <BackButton href={backHref} label={tPlans("backToPlan")} />
+          <BackButton {...back} />
           <div className={trainingPlanWorkoutStyles.tools}>
             {warmup ? (
               <Button

@@ -13,6 +13,8 @@ O [Meu Dia](meu-dia.md) e o tratamento visual da execução têm referência apr
 | 5 | Rotinas do cronograma | Lista → horários e recorrência → exceções. Distinguir a edição de uma data da edição da rotina. |
 | 6 | Histórico e alimentação | Resultado de uma sessão → corrigir → rever a mesma sessão. Detalhes das refeições e do plano alimentar precisam de especificação própria. |
 
+The [training page](treino.md) lists the workouts of the active plan and opens each one; changing the active plan stays in Plans.
+
 A primeira revisão acompanha uma pessoa que abre Meu Dia, inicia um treino, consulta a agenda, retoma e finaliza. A segunda acompanha a criação de um treino dentro do plano até sua primeira aparição na agenda.
 
 Cada documento de tela registra entradas, ações, subtelas, destino ao voltar, estados, persistência e critérios de aceite. Quando duas telas usam o mesmo seletor, cada documento descreve o comportamento ao confirmar ou cancelar no seu contexto.

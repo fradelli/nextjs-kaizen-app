@@ -10,7 +10,7 @@ Sessões registradas com menos de um minuto mantêm a precisão dos horários re
 
 ## Composição proposta
 
-A agenda ocupa a página diretamente. Reservar cards para atividades e para a retomada do treino. No celular, a barra inferior reúne ícones e rótulos de Meu Dia, Planos e Alimentação acima da área segura. No desktop, os mesmos destinos ficam no cabeçalho. Apenas a grade rola entre as barras.
+A agenda ocupa a página diretamente. Reservar cards para atividades e para a retomada do treino. No celular, a barra inferior reúne ícones e rótulos de Alimentação, [Treinos](treino.md), Meu Dia e Planos acima da área segura. No desktop, os mesmos destinos ficam no cabeçalho. Apenas a grade rola entre as barras.
 
 Ao abrir Meu Dia, o celular mostra apenas hoje. No desktop, a primeira coluna é hoje e as seguintes vão até o fim da semana. O exemplo usa a convenção do calendário de referência, de domingo a sábado. Em uma terça aparecem cinco colunas; em um sábado aparece uma. A navegação por data continua disponível para consultar outros dias.
 

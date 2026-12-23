@@ -3,6 +3,7 @@
     "skip": "Skip to content",
     "home": "Kaizen — home",
     "navigation": "Main navigation",
+    "trainingPage": "Workouts",
     "training": "Schedule",
     "nutrition": "Nutrition",
     "plans": "Plans",
@@ -244,6 +245,16 @@
     "completedNamedActivity": "Done: {name}",
     "completionNotYetAvailable": "Available once the activity starts"
   },
+  "trainingPage": {
+    "title": "Workouts",
+    "changePlan": "Change plan",
+    "noActivePlanTitle": "No active plan",
+    "noActivePlanDescription": "Choose a training plan to see its workouts here.",
+    "choosePlan": "Choose in Plans",
+    "noWorkoutsTitle": "This plan has no workouts yet",
+    "noWorkoutsDescription": "The workouts you add to the plan appear here.",
+    "openPlans": "Open Plans"
+  },
   "plans": {
     "title": "Plans",
     "listLabel": "Training plans",
@@ -252,6 +263,7 @@
     "available": "Available",
     "backToPlans": "Plans",
     "backToPlan": "Back to the plan",
+    "backToTraining": "Back to Workouts",
     "workouts": "Workouts",
     "exercises": "Exercises",
     "block": "Block",
