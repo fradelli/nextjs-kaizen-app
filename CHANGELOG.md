@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-23 — Read the diet of a day (KZ-E07-T01)
+
+### Added
+
+- The diet of a civil date in the workspace: the active plan, its day types, the chosen day type, the meals of that day type in plan order with their options and foods, and what was recorded for each meal. Quantities, units, and food names come exactly as stored. Without an active plan the result is empty; a reference that cannot be resolved raises a defined error instead of a partial day.
+- Civil dates in America/Sao_Paulo for the diet page: today, the previous and next day, and a check that a date is real.
+- Unit tests and integration tests with two workspaces.
+
+### Changed
+
+- A day that has recorded meals keeps the plan version they were recorded with; a day without records follows the active plan and keeps its day type when the active plan has the same day type.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-23 — Create and edit nutrition plans (KZ-E07-T06)
 
 ### Added
