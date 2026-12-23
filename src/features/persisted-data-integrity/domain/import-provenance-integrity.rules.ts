@@ -52,7 +52,7 @@ export function validateImportProvenance(
         field: "completionProvenance",
       });
   }
-  validateTrainingActivation(persisted, environment, issues);
+  validateTrainingActivations(persisted, issues);
   // The training plan is chosen in the app; only nutrition still follows its imported pointer.
   validateNutritionActivation(source, persisted, environment, issues);
 }
@@ -102,27 +102,26 @@ function validateNutritionActivation(
     });
 }
 
-/** At most one current training activation, pointing to an imported version. */
-function validateTrainingActivation(
+/** At most one current training activation per workspace, of an imported version it owns. */
+function validateTrainingActivations(
   persisted: PersistedDefinitionSnapshot,
-  environment: PlanDefinitionImportEnvironment,
   issues: IntegrityIssue[],
 ): void {
-  const active = persisted.activations.filter(
-    (entry) =>
-      entry.domain === "training" &&
-      entry.logicalEnvironment === environment &&
-      entry.supersededAt === null,
-  );
-  const versionId = active[0]?.trainingPlanVersionId;
-  if (
-    active.length > 1 ||
-    (active.length === 1 && !persisted.trainingPlans.some((version) => version.id === versionId))
-  )
+  const current = persisted.trainingActivations.filter((entry) => entry.supersededAt === null);
+  const workspaces = new Set(current.map((entry) => entry.workspaceId));
+  const valid =
+    workspaces.size === current.length &&
+    current.every((entry) =>
+      persisted.trainingPlans.some(
+        (version) =>
+          version.id === entry.trainingPlanVersionId && version.workspaceId === entry.workspaceId,
+      ),
+    );
+  if (!valid)
     issues.push({
       code: "ACTIVE_PLAN_MISMATCH",
       sourcePath: "data/active.json",
-      entity: "activations",
+      entity: "trainingActivations",
       field: "selectedVersion",
     });
 }

@@ -26,7 +26,6 @@ function dependencies(records: readonly TrainingExerciseHistory[] = []) {
   return {
     repository: { listTrainingPlans: vi.fn(), findTrainingPlanVersion: vi.fn() },
     history: { listTrainingExerciseHistory: vi.fn(async () => records) },
-    environment: "local" as const,
     resolveWorkspace: () => ({ workspaceId }),
   };
 }

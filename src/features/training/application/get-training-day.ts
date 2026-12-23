@@ -32,7 +32,6 @@ export async function getTrainingDay(
   const snapshot = await dependencies.repository.findTrainingDay({
     workspaceId,
     civilDate,
-    environment: dependencies.environment,
   });
   const assignment = snapshot.assignment;
   const activities = Object.freeze(snapshot.activities.map(projectTrainingActivity));

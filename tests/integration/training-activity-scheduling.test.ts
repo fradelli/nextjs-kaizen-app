@@ -3,7 +3,7 @@ vi.mock("server-only", () => ({}));
 import { PrismaTrainingRepository } from "@/features/training/data/prisma-training-repository";
 import { ensureScheduledTrainingDay } from "@/features/training/data/ensure-scheduled-training-day";
 import type { CivilDate } from "@/features/training/domain/training-day.types";
-import { createDatabaseFixture } from "./fixtures/database.fixture";
+import { activateTrainingPlan, createDatabaseFixture } from "./fixtures/database.fixture";
 import { withImportDatabase } from "./fixtures/import-database.fixture";
 
 const sourceDate = "2026-09-16" as CivilDate;
@@ -28,19 +28,10 @@ describe("manual preparation and activity rescheduling with PostgreSQL", () => {
   it("validates an explicit preparation, supports no preparation and never accepts a main session as a warmup", () =>
     withImportDatabase(async (client) => {
       const f = await client.$transaction(createDatabaseFixture);
-      await client.planActivation.create({
-        data: {
-          domain: "training",
-          logicalEnvironment: "local",
-          trainingPlanVersionId: f.trainingPlan.id,
-          pointerImportBatchId: f.trainingPointer.id,
-          activatedAt: now,
-        },
-      });
+      await activateTrainingPlan(client, f.trainingPlan.id, now);
       const repo = new PrismaTrainingRepository(client);
       const command = {
         workspaceId: f.workspace.id,
-        environment: "local" as const,
         civilDate: sourceDate,
         type: "specific_training" as const,
         name: "Manual",
@@ -110,7 +101,7 @@ describe("manual preparation and activity rescheduling with PostgreSQL", () => {
         }),
       ).toBe(0);
 
-      const publicPlan = await repo.findActiveTrainingPlan("local");
+      const publicPlan = await repo.findActiveTrainingPlan(f.workspace.id);
       expect(publicPlan?.sessions.some((session) => session.assignmentRole === "preparation")).toBe(
         true,
       );
@@ -118,19 +109,10 @@ describe("manual preparation and activity rescheduling with PostgreSQL", () => {
   it("moves the same activity, preserves preparation and materializes the destination without recreating the source", () =>
     withImportDatabase(async (client) => {
       const f = await client.$transaction((tx) => createDatabaseFixture(tx, schedule));
-      await client.planActivation.create({
-        data: {
-          domain: "training",
-          logicalEnvironment: "local",
-          trainingPlanVersionId: f.trainingPlan.id,
-          pointerImportBatchId: f.trainingPointer.id,
-          activatedAt: now,
-        },
-      });
+      await activateTrainingPlan(client, f.trainingPlan.id, now);
       const repo = new PrismaTrainingRepository(client);
       const command = {
         workspaceId: f.workspace.id,
-        environment: "local" as const,
         civilDate: sourceDate,
         type: "specific_training" as const,
         name: "Manual remarcado",
@@ -167,12 +149,12 @@ describe("manual preparation and activity rescheduling with PostgreSQL", () => {
       });
       await ensureScheduledTrainingDay(
         client,
-        { workspaceId: f.workspace.id, environment: "local", civilDate: sourceDate },
+        { workspaceId: f.workspace.id, civilDate: sourceDate },
         now,
       );
       await ensureScheduledTrainingDay(
         client,
-        { workspaceId: f.workspace.id, environment: "local", civilDate: destinationDate },
+        { workspaceId: f.workspace.id, civilDate: destinationDate },
         now,
       );
       expect(
@@ -190,7 +172,7 @@ describe("manual preparation and activity rescheduling with PostgreSQL", () => {
           },
         }),
       ).toBe(2);
-      expect((await repo.findActiveTrainingPlan("local"))?.preparationSuggestions).toEqual([
+      expect((await repo.findActiveTrainingPlan(f.workspace.id))?.preparationSuggestions).toEqual([
         { sport: "Footvolley", sessionId: "test_preparation" },
       ]);
       await expect(repo.updateTrainingActivity(update)).resolves.not.toMatchObject({
@@ -212,7 +194,6 @@ describe("manual preparation and activity rescheduling with PostgreSQL", () => {
       const repo = new PrismaTrainingRepository(client);
       const command = {
         workspaceId: f.workspace.id,
-        environment: "local" as const,
         civilDate: sourceDate,
         type: "specific_training" as const,
         name: "Treino",
@@ -308,7 +289,6 @@ describe("manual preparation and activity rescheduling with PostgreSQL", () => {
       await expect(
         repo.updateTrainingActivity({
           workspaceId: f.workspace.id,
-          environment: "local",
           civilDate: "2026-09-13" as CivilDate,
           targetCivilDate: destinationDate,
           activityId: original.id,
@@ -351,7 +331,6 @@ describe("manual preparation and activity rescheduling with PostgreSQL", () => {
       });
       const command = {
         workspaceId: f.workspace.id,
-        environment: "local" as const,
         civilDate: "2026-09-13" as CivilDate,
         activityId: original.id,
         expectedRevision: 0,
@@ -375,15 +354,7 @@ describe("manual preparation and activity rescheduling with PostgreSQL", () => {
       const current = await client.trainingDayActivity.findUniqueOrThrow({
         where: { id: original.id },
       });
-      await client.planActivation.create({
-        data: {
-          domain: "training",
-          logicalEnvironment: "local",
-          trainingPlanVersionId: f.trainingPlan.id,
-          pointerImportBatchId: f.trainingPointer.id,
-          activatedAt: now,
-        },
-      });
+      await activateTrainingPlan(client, f.trainingPlan.id, now);
       const currentDate = current.civilDate.toISOString().slice(0, 10) as CivilDate;
       await expect(
         repo.updateTrainingActivity({

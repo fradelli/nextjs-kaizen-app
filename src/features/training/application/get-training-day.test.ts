@@ -20,7 +20,6 @@ describe("getTrainingDay", () => {
     await getTrainingDay(
       {
         repository,
-        environment: "local",
         resolveWorkspace: () => ({ workspaceId: "workspace-server" }),
       },
       { civilDate: "2026-11-10" },
@@ -69,7 +68,6 @@ describe("getTrainingDay", () => {
     const result = await getTrainingDay(
       {
         repository: repositoryWith(findTrainingDay),
-        environment: "local",
         resolveWorkspace: () => ({ workspaceId: "workspace-server" }),
       },
       { civilDate: "2026-09-16" },
@@ -78,7 +76,6 @@ describe("getTrainingDay", () => {
     expect(findTrainingDay).toHaveBeenCalledWith({
       workspaceId: "workspace-server",
       civilDate: "2026-09-16",
-      environment: "local",
     });
     expect(result).toMatchObject({
       state: "unassigned",
@@ -267,7 +264,6 @@ describe("getTrainingDay", () => {
       getTrainingDay(
         {
           repository: repositoryWith(findTrainingDay),
-          environment: "local",
           resolveWorkspace: () => ({ workspaceId: "workspace-server" }),
         },
         { civilDate: "2026-02-29" },
@@ -286,7 +282,6 @@ function dependencies(
       ...snapshot,
       activities: snapshot.activities ?? [],
     })),
-    environment: "local" as const,
     resolveWorkspace: () => ({ workspaceId: "workspace-server" }),
   };
 }

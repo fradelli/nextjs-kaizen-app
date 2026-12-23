@@ -16,6 +16,7 @@ import { activateSelectedPlanDefinitions } from "./activate-selected-plan-defini
 import { findPlanDefinitionSource } from "../domain/plan-definition-source.utils";
 export async function persistPlanDefinitionSnapshot(
   tx: ImportTransaction,
+  workspaceId: string,
   snapshot: PlanDefinitionSnapshot,
   environment: PlanDefinitionImportEnvironment,
   now: () => Date,
@@ -69,6 +70,7 @@ export async function persistPlanDefinitionSnapshot(
         source.path,
         await persistTrainingPlanDefinition(
           tx,
+          workspaceId,
           source,
           batches.get(source.path)!,
           exercises,

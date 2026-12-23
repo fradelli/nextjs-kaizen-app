@@ -34,6 +34,8 @@ model Workspace {
   trainingPlanNames                           TrainingPlanName[]
   trainingSessionNames                        TrainingSessionName[]
   trainingPlans                               TrainingPlan[]
+  trainingPlanVersions                        TrainingPlanVersion[]
+  trainingPlanActivations                     TrainingPlanActivation[]
   trainingPlanSaveReceipts                    TrainingPlanSaveReceipt[]
   id                                          String                              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   createdAt                                   DateTime                            @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -76,6 +78,8 @@ model ImportBatch {
   @@map("import_batch")
 }
 
+/// Active nutrition plan. Its training rows are only for the build before KZ-E17-T08: the active
+/// training plan is in `TrainingPlanActivation`.
 model PlanActivation {
   id                     String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   domain                 PlanDomain

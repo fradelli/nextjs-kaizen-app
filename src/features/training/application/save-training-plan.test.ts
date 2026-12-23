@@ -59,7 +59,6 @@ function dependenciesWith(repository: Partial<TrainingPlanCompositionRepository>
   };
   return {
     repository: full,
-    environment: "local" as const,
     resolveWorkspace: () => ({ workspaceId }),
   };
 }
@@ -82,7 +81,6 @@ describe("saveTrainingPlan", () => {
     ]);
     expect(dependencies.repository.saveTrainingPlan).toHaveBeenCalledWith({
       workspaceId,
-      environment: "local",
       planId,
       expectedRevision: null,
       idempotencyKey: idempotencyKey.toLowerCase(),
@@ -153,7 +151,6 @@ describe("getTrainingPlanComposition", () => {
     ]);
     expect(dependencies.repository.findTrainingPlanComposition).toHaveBeenCalledWith({
       workspaceId,
-      environment: "local",
       planVersionId: planId,
     });
   });

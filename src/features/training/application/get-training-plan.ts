@@ -1,4 +1,3 @@
-import type { TrainingEnvironment } from "../domain/training-day.types";
 import { projectAvailablePublicTrainingPlan } from "./get-public-training-plan";
 import { compareVersionsFromNewest } from "./list-training-plans";
 import { orderTrainingPlanSessionsForReading } from "./order-training-plan-sessions";
@@ -9,7 +8,6 @@ const planVersionIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[
 
 export type GetTrainingPlanDependencies = Readonly<{
   repository: TrainingPlanCatalogRepository;
-  environment: TrainingEnvironment;
   resolveWorkspace: () => Readonly<{ workspaceId: string }>;
 }>;
 
@@ -22,14 +20,10 @@ export async function getTrainingPlan(
   const { workspaceId } = dependencies.resolveWorkspace();
   const found = await dependencies.repository.findTrainingPlanVersion(
     input.planVersionId,
-    dependencies.environment,
     workspaceId,
   );
   if (!found) return null;
-  const versions = await dependencies.repository.listTrainingPlans(
-    dependencies.environment,
-    workspaceId,
-  );
+  const versions = await dependencies.repository.listTrainingPlans(workspaceId);
   const plan = projectAvailablePublicTrainingPlan(found.plan);
   const active = versions.find((version) => version.active);
   const siblings = versions

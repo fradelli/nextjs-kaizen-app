@@ -8,7 +8,6 @@ import { startTrainingWorkout } from "@/features/training/application/start-trai
 import { PrismaTrainingRepository } from "@/features/training/data/prisma-training-repository";
 import type { TrainingWorkoutStartState } from "@/features/training/ui/training-action.types";
 import { getDatabaseClient } from "@/lib/db/client";
-import { getServerEnvironment } from "@/lib/env/server";
 import { assertSameOriginRequest, InvalidRequestOriginError } from "@/lib/security/request-origin";
 import { resolveFixedWorkspace } from "@/lib/security/workspace";
 
@@ -47,13 +46,12 @@ export async function startTrainingWorkoutAction(
       ...(issue?.path[0] ? { field: String(issue.path[0]) } : {}),
     };
   }
-  const environment = getServerEnvironment().APP_ENV;
   const result = await startTrainingWorkout(
     {
-      repository: new PrismaTrainingRepository(getDatabaseClient(), environment),
+      repository: new PrismaTrainingRepository(getDatabaseClient()),
       resolveWorkspace: resolveFixedWorkspace,
     },
-    { ...parsed.data, environment },
+    parsed.data,
   );
   if (result.status === "started" && result.created) revalidatePath("/workout");
   return result;

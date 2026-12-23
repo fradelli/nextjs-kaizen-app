@@ -206,6 +206,7 @@ export function createIntegrityFixture(): {
     trainingPlans: [
       {
         id: "training",
+        workspaceId: "workspace",
         planId: "training",
         version: "1",
         sourceStatus: "active",
@@ -322,21 +323,20 @@ export function createIntegrityFixture(): {
     ],
     activations: [
       {
-        id: "trainingActivation",
-        domain: "training",
-        logicalEnvironment: "local",
-        trainingPlanVersionId: "training",
-        nutritionPlanVersionId: null,
-        pointerImportBatchId: "batch4",
-        supersededAt: null,
-      },
-      {
         id: "nutritionActivation",
         domain: "nutrition",
         logicalEnvironment: "local",
         trainingPlanVersionId: null,
         nutritionPlanVersionId: "nutrition",
         pointerImportBatchId: "batch5",
+        supersededAt: null,
+      },
+    ],
+    trainingActivations: [
+      {
+        id: "trainingActivation",
+        workspaceId: "workspace",
+        trainingPlanVersionId: "training",
         supersededAt: null,
       },
     ],

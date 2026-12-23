@@ -29,6 +29,7 @@ export async function validatePersistedData(
     dayTypes: persisted.dayTypes.length,
     dayTypeMeals: persisted.dayTypeMeals.length,
     activations: persisted.activations.length,
+    trainingActivations: persisted.trainingActivations.length,
   };
   const issues: IntegrityIssue[] = [];
   const empty = Object.values(counts).every((count) => count === 0);

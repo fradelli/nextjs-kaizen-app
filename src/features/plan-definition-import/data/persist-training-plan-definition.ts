@@ -1,4 +1,6 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
+import { compareVersionsFromNewest } from "../../training/application/list-training-plans";
 import type {
   ImportTransaction,
   CreatedDefinitionCounts,
@@ -11,6 +13,7 @@ import { toPrismaDoseJson, mapTrainingPlanVersion } from "./plan-definition.mapp
 import { toPrismaJson } from "./plan-definition.mapper";
 export async function persistTrainingPlanDefinition(
   tx: ImportTransaction,
+  workspaceId: string,
   source: PlanDefinitionSource<"training_plan">,
   batchId: string,
   exercises: ReadonlyMap<string, string>,
@@ -20,7 +23,9 @@ export async function persistTrainingPlanDefinition(
 ): Promise<string> {
   const plan = source.document;
   const existing = await tx.trainingPlanVersion.findUnique({
-    where: { planId_version: { planId: plan.plan_id, version: plan.version } },
+    where: {
+      workspaceId_planId_version: { workspaceId, planId: plan.plan_id, version: plan.version },
+    },
   });
   if (existing) {
     if (existing.importBatchId !== batchId) throwSourceConflict();
@@ -43,7 +48,7 @@ export async function persistTrainingPlanDefinition(
   }
   const version = await tx.trainingPlanVersion.create({
     data: {
-      ...mapTrainingPlanVersion(source, batchId),
+      ...mapTrainingPlanVersion(workspaceId, source, batchId),
       ...(trainingSchedule
         ? {
             weeklySchedule: toPrismaJson(trainingSchedule.document),
@@ -53,10 +58,12 @@ export async function persistTrainingPlanDefinition(
     },
   });
   recordCreatedDefinition(created, "trainingPlans");
+  await showImportedVersion(tx, version);
   for (const [sessionId, session] of Object.entries(plan.sessions)) {
     const assignment = resolveTrainingSessionAssignment(metadata, plan, sessionId);
     const definition = await tx.trainingSessionDefinition.create({
       data: {
+        workspaceId,
         trainingPlanVersionId: version.id,
         sessionId,
         name: session.name,
@@ -94,6 +101,7 @@ export async function persistTrainingPlanDefinition(
       if (!exerciseId || !dose) throwSourceConflict();
       await tx.trainingExerciseDefinition.create({
         data: {
+          workspaceId,
           trainingPlanVersionId: version.id,
           sessionDefinitionId: definition.id,
           exerciseDefinitionId: exerciseId,
@@ -114,4 +122,35 @@ export async function persistTrainingPlanDefinition(
     }
   }
   return version.id;
+}
+
+/**
+ * Point the plan at the version just imported when it is the newest one. A plan saved in the app
+ * keeps its own composition, and an active plan keeps the active version.
+ */
+async function showImportedVersion(
+  tx: ImportTransaction,
+  version: Readonly<{ id: string; workspaceId: string; planId: string; version: string }>,
+): Promise<void> {
+  const { workspaceId, planId } = version;
+  const plan = await tx.trainingPlan.findUnique({
+    where: { workspaceId_planId: { workspaceId, planId } },
+    select: { id: true, revision: true, currentVersion: { select: { version: true } } },
+  });
+  if (!plan) {
+    await tx.trainingPlan.create({
+      data: { id: randomUUID(), workspaceId, planId, currentVersionId: version.id, revision: 0 },
+    });
+    return;
+  }
+  if (plan.revision > 0 || compareVersionsFromNewest(version, plan.currentVersion) > 0) return;
+  const active = await tx.trainingPlanActivation.findFirst({
+    where: { workspaceId, supersededAt: null, version: { planId } },
+    select: { id: true },
+  });
+  if (active) return;
+  await tx.trainingPlan.update({
+    where: { id: plan.id },
+    data: { currentVersionId: version.id, updatedAt: new Date() },
+  });
 }

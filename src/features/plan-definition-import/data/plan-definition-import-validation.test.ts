@@ -106,7 +106,8 @@ describe("origem, validação e configuração de importação", () => {
     expect(toMealTime(null)).toBeNull();
     expect(toMealTime("12:30")?.toISOString()).toBe("1970-01-01T12:30:00.000Z");
     const training = snapshot.sources.find((source) => source.kind === "training_plan")!;
-    expect(mapTrainingPlanVersion(training, "batch")).toMatchObject({
+    expect(mapTrainingPlanVersion("workspace", training, "batch")).toMatchObject({
+      workspaceId: "workspace",
       planId: training.document.plan_id,
       version: training.document.version,
       importBatchId: "batch",

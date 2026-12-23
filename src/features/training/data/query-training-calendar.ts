@@ -6,7 +6,6 @@ import {
 } from "./training-session-names";
 import { Prisma } from "@/generated/prisma/client";
 import { getDatabaseClient } from "@/lib/db/client";
-import { getServerEnvironment } from "@/lib/env/server";
 import { resolveFixedWorkspace } from "@/lib/security/workspace";
 import { projectTrainingCalendarActivity } from "../application/project-training-calendar-activity";
 import type {
@@ -38,10 +37,9 @@ export async function queryTrainingCalendar(civilDate: string, count: number, al
     throw new RangeError("Invalid day count");
   const start = alignWeek && count === daysPerWeek ? civilWeekStart(date) : date;
   const { workspaceId } = resolveFixedWorkspace();
-  const environment = getServerEnvironment().APP_ENV;
   const days = await getDatabaseClient().$transaction(
     async (tx) => {
-      const plan = await loadActiveTrainingPlanForSchedule(tx, environment, workspaceId);
+      const plan = await loadActiveTrainingPlanForSchedule(tx, workspaceId);
       const names = await readTrainingSessionNames(tx, workspaceId);
       const where = {
         workspaceId,
@@ -60,7 +58,7 @@ export async function queryTrainingCalendar(civilDate: string, count: number, al
         const isOfDay = (row: { civilDate: Date }) => toCivilDateString(row.civilDate) === day;
         const scheduled = await readScheduledTrainingDay(
           tx,
-          { workspaceId, civilDate: day, environment },
+          { workspaceId, civilDate: day },
           new Date(),
           plan,
         );

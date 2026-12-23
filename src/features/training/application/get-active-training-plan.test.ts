@@ -45,7 +45,6 @@ function dependencies(versions: readonly TrainingPlanSummarySnapshot[]) {
         };
       }),
     },
-    environment: "local" as const,
     resolveWorkspace: () => ({ workspaceId }),
   };
 }
@@ -63,11 +62,7 @@ describe("getActiveTrainingPlan", () => {
       active: true,
     });
     expect(deps.repository.findTrainingPlanVersion).toHaveBeenCalledOnce();
-    expect(deps.repository.findTrainingPlanVersion).toHaveBeenCalledWith(
-      travel,
-      "local",
-      workspaceId,
-    );
+    expect(deps.repository.findTrainingPlanVersion).toHaveBeenCalledWith(travel, workspaceId);
   });
 
   it("reads the current composition of an active plan saved in the app", async () => {

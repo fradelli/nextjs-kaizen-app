@@ -5,7 +5,7 @@ import { parseCivilDate } from "@/features/training/domain/training-day.rules";
 import { getTrainingWeek } from "@/features/training/application/get-training-week";
 import { PrismaTrainingRepository } from "@/features/training/data/prisma-training-repository";
 import type { ControlTrainingActivityCommand } from "@/features/training/application/training-mutation.types";
-import { createDatabaseFixture } from "./fixtures/database.fixture";
+import { activateTrainingPlan, createDatabaseFixture } from "./fixtures/database.fixture";
 import { withImportDatabase } from "./fixtures/import-database.fixture";
 
 async function prepareWeek(client: PrismaClient) {
@@ -33,6 +33,7 @@ async function prepareWeek(client: PrismaClient) {
   const fixture = await client.$transaction((tx) => createDatabaseFixture(tx, schedule));
   const session = await client.trainingSessionDefinition.create({
     data: {
+      workspaceId: fixture.workspace.id,
       trainingPlanVersionId: fixture.trainingPlan.id,
       sessionId: "week_main",
       name: "Treino semanal",
@@ -43,6 +44,7 @@ async function prepareWeek(client: PrismaClient) {
   });
   const prescription = await client.trainingExerciseDefinition.create({
     data: {
+      workspaceId: fixture.workspace.id,
       trainingPlanVersionId: fixture.trainingPlan.id,
       sessionDefinitionId: session.id,
       exerciseDefinitionId: fixture.prescriptions[0]!.exerciseDefinitionId,
@@ -60,19 +62,11 @@ async function prepareWeek(client: PrismaClient) {
     },
     include: { exercise: true },
   });
-  await client.planActivation.create({
-    data: {
-      domain: "training",
-      logicalEnvironment: "local",
-      trainingPlanVersionId: fixture.trainingPlan.id,
-      pointerImportBatchId: fixture.trainingPointer.id,
-      activatedAt: new Date(),
-    },
-  });
+  await activateTrainingPlan(client, fixture.trainingPlan.id, new Date());
   const civilDate = parseCivilDate(
     new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()),
   );
-  const input = { workspaceId: fixture.workspace.id, civilDate, environment: "local" as const };
+  const input = { workspaceId: fixture.workspace.id, civilDate };
   const repository = new PrismaTrainingRepository(client);
   const query = () => repository.findTrainingDay(input);
   const snapshot = await query();
@@ -165,7 +159,6 @@ describe("consulta semanal e ocorrências projetadas no PostgreSQL", () => {
       ]);
       const deps = {
         repository: f.repository,
-        environment: "local" as const,
         resolveWorkspace: () => ({ workspaceId: f.input.workspaceId }),
       };
       const first = await getTrainingWeek(deps, f.input);
@@ -180,19 +173,7 @@ describe("consulta semanal e ocorrências projetadas no PostgreSQL", () => {
           client.dailyTrainingAssignment.count(),
         ]),
       ).toEqual(before);
-      await client.planActivation.updateMany({
-        where: { supersededAt: null },
-        data: { supersededAt: new Date() },
-      });
-      await client.planActivation.create({
-        data: {
-          domain: "training",
-          logicalEnvironment: "local",
-          trainingPlanVersionId: f.fixture.otherTrainingPlan.id,
-          pointerImportBatchId: f.fixture.trainingPointer.id,
-          activatedAt: new Date(),
-        },
-      });
+      await activateTrainingPlan(client, f.fixture.otherTrainingPlan.id, new Date());
       expect((await f.query()).activities.map((item) => item.id)).toContain(avulsa.id);
     }));
 
