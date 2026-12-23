@@ -312,12 +312,31 @@ version of the same workspace and plan, and `revision` (0 for an imported plan).
 `nutrition_plan_activation` holds the active nutrition plan of each workspace, with
 the same shape and rules as `training_plan_activation`.
 
+A plan written in the app has `import_batch_id` and `professional_status` null and
+`lifecycle_status = authored`. Plan content stays immutable: every save in the app
+writes a new version, moves `current_version_id`, and adds 1 to `revision`, so a
+recorded meal keeps the version it was planned with. Saving the active plan moves
+the activation to the new version. `nutrition_plan_save_receipt` keeps one row per
+save, keyed by `(workspace_id,idempotency_key)`, with the request signature, the
+revision, and the version saved; repeating a key returns the same result. The import
+activates a plan only when the workspace has no active nutrition plan.
+A save carries over, from the current version, the fields the editor does not show:
+the plan's `use_policy`, `carbohydrate_modules`, `food_preferences`, `unknowns`, and a
+future `effective_until`; each day type's module limits and, while its range is
+unchanged, its energy band and status; each meal's `timing_rules`; each option's
+`follow_up_rule`, `unknowns`, and reference while its items still match the
+referenced option; and each item's extra fields, only for an item with the same food.
+`approval` and `professional_status` are not carried. A meal new to the plan must be
+one of the six standard meals with its standard name; an active plan must keep a day
+type with a meal that has an option.
+
 ### 14. NutritionDayTypeDefinition
 
 Colunas: `id`, `nutrition_plan_version_id uuid FK NutritionPlanVersion`,
 `day_type_id text`, `ordinal integer`, `label text`, `energy_band_id text`,
 `minimum_kcal integer`, `maximum_kcal integer`, `energy_band_status text`,
-`minimum_modules integer`, `maximum_modules integer`, `meal_rule text`, `created_at`.
+`minimum_modules integer`, `maximum_modules integer`, `meal_rule text` (null for a
+day type written in the app without a note), `created_at`.
 
 UNIQUE `(nutrition_plan_version_id,day_type_id)`,
 `(nutrition_plan_version_id,ordinal)`, `(nutrition_plan_version_id,id)`;

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planos alimentares · Mockup estático Kaizen</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#191919;color:#f3f1ef;font:16px/24px "IBM Plex Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:Figtree,system-ui,sans-serif;margin:0}
+h1{font-size:24px;line-height:32px}h2{font-size:20px;line-height:28px}h3{font-size:16px;line-height:24px}
+p{margin:0}small,.muted{color:#b9b6be;font-size:14px;line-height:20px}
+.note{max-width:768px;margin:24px auto 0;padding:12px 16px;border:1px dashed #8d7dae;border-radius:8px;color:#dad7df;font-size:14px}
+.frames{display:flex;flex-wrap:wrap;gap:32px;justify-content:center;padding:24px}
+.frame{border:1px solid #3a3a3e;border-radius:12px;overflow:hidden;background:#191919}
+.frame>header{padding:8px 12px;background:#29292c;font-size:12px;color:#b9b6be}
+.desktop{width:880px}.phone{width:390px}
+.page{padding:24px;display:grid;gap:24px;max-width:768px;margin:auto}
+.phone .page{padding:16px;gap:16px}
+.switch{display:flex;gap:4px;background:#29292c;border-radius:8px;padding:4px;width:max-content}
+.switch span{padding:4px 12px;border-radius:6px;font-size:14px}.switch .on{background:#f2cf63;color:#191919}
+.card{border:1px solid #343438;border-radius:10px;background:#212123;padding:16px;display:grid;gap:8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.marker{width:40px;height:40px;border-radius:8px;display:grid;place-items:center;background:#29292c;font-weight:600}
+.title{display:flex;gap:12px;align-items:center}
+.facts{display:flex;gap:8px;color:#b9b6be;font-size:14px}
+.badge{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid #b59949;color:#f2cf63}
+.btn{font:inherit;font-size:14px;line-height:20px;padding:4px 12px;min-height:28px;border-radius:6px;border:1px solid #202023;background:#29292c;color:#f3f1ef}
+.primary{background:#bca7e8;border-color:#8d7dae;color:#211a2c}
+.phone .btn{min-height:44px}
+.empty{border:1px dashed #49484c;border-radius:10px;padding:32px;text-align:center;display:grid;gap:12px;justify-items:center}
+label{display:grid;gap:4px;font-size:14px;color:#dad7df}
+.input{font:inherit;padding:6px 10px;border:1px solid #545258;border-radius:6px;background:#29292c;color:#f3f1ef;min-height:32px}
+.input.blank{color:#77747c}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.item{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+.phone .item{grid-template-columns:1fr 1fr}.phone .item .food{grid-column:1/3}
+.error{color:#e8a0a6;font-size:14px}
+.input.invalid{border-color:#e8a0a6}
+.alert{border:1px solid #b59949;background:#2b2618;border-radius:10px;padding:12px;display:grid;gap:8px}
+.check{display:flex;gap:8px;align-items:center;font-size:14px}
+.sticky{position:sticky;bottom:0;background:#191919;padding-top:8px}
+.summary{display:flex;justify-content:space-between;color:#dad7df;font-size:14px;border-top:1px solid #343438;padding-top:8px}
+</style>
+<body>
+<p role="note"><strong>Histórico:</strong> proposta anterior à aprovação de 2026-12-22. A tela construída segue <code>planos-alimentares.md</code>.</p>
+<p class="note">Mockup estático da proposta KZ-E07-T06, com dados sintéticos. Não é código do aplicativo e nada aqui é interativo.</p>
+<div class="frames">
+
+<section class="frame desktop" aria-label="Estado vazio, computador">
+<header>1 · Sem plano · 1280 px</header>
+<div class="page">
+<div class="switch"><span>Treino</span><span class="on">Alimentação</span></div>
+<div class="empty"><h2>Você ainda não tem um plano alimentar</h2><p class="muted">Monte os tipos de dia, as refeições e as opções que você costuma seguir.</p><button class="btn primary">Criar plano</button></div>
+</div>
+</section>
+
+<section class="frame phone" aria-label="Lista de planos, celular">
+<header>2 · Lista com plano ativo · 390 px</header>
+<div class="page">
+<div class="switch"><span>Treino</span><span class="on">Alimentação</span></div>
+<div class="card"><div class="row"><div class="title"><div class="marker">★</div><div><h3>Semana comum</h3><div class="facts"><span>3 tipos de dia</span>·<span>4 refeições</span></div></div></div><span class="badge">Ativo</span></div></div>
+<div class="card"><div class="row"><div class="title"><div class="marker">F</div><div><h3>Férias</h3><div class="facts"><span>1 tipo de dia</span>·<span>3 refeições</span></div></div></div><button class="btn" aria-label="Mais ações">⋯</button></div></div>
+</div>
+</section>
+
+<section class="frame desktop" aria-label="Editor, computador">
+<header>3 · Editor · 1280 px</header>
+<div class="page">
+<div class="row"><button class="btn">← Planos</button><span class="muted">Escrito por você</span></div>
+<label>Nome do plano<span class="input">Semana comum</span></label>
+<h2>Tipos de dia</h2>
+<div class="card">
+<div class="row"><h3>1. Dia com treino</h3><div><button class="btn" aria-label="Subir">↑</button> <button class="btn" aria-label="Descer">↓</button></div></div>
+<label>Nome<span class="input">Dia com treino</span></label>
+<div class="grid2"><label>Energia mínima (kcal), opcional<span class="input blank">em branco</span></label><label>Energia máxima (kcal), opcional<span class="input blank">em branco</span></label></div>
+<div class="check">☑ Café da manhã ☑ Almoço ☑ Lanche ☑ Jantar</div>
+</div>
+<button class="btn">Adicionar tipo de dia</button>
+<h2>Refeições</h2>
+<div class="card">
+<div class="row"><h3>1. Café da manhã</h3><div><button class="btn" aria-label="Subir">↑</button> <button class="btn" aria-label="Descer">↓</button></div></div>
+<div class="grid2"><label>Nome<span class="input">Café da manhã</span></label><label>Horário, opcional<span class="input">07:30</span></label></div>
+<div class="check">● Obrigatória</div>
+<div class="card">
+<div class="row"><strong>Opção 1 · Pão e fruta</strong><button class="btn">Remover opção</button></div>
+<div class="item"><label class="food">Alimento<span class="input">pão integral</span></label><label>Quantidade<span class="input">2</span></label><label>Unidade<span class="input">fatia</span></label></div>
+<div class="item"><label class="food">Alimento<span class="input">mamão</span></label><label>Quantidade<span class="input">100</span></label><label>Unidade<span class="input">g</span></label></div>
+<div class="item"><label class="food">Alimento<span class="input invalid"></span><span class="error">Informe o alimento.</span></label><label>Quantidade<span class="input blank">opcional</span></label><label>Unidade<span class="input blank">opcional</span></label></div>
+<button class="btn">Adicionar item</button>
+</div>
+<button class="btn">Adicionar opção</button>
+</div>
+<button class="btn">Adicionar refeição</button>
+<div class="sticky row"><button class="btn">Cancelar</button><button class="btn primary">Salvar plano</button></div>
+</div>
+</section>
+
+<section class="frame phone" aria-label="Editor com conflito, celular">
+<header>4 · Conflito e refeições recolhidas · 390 px</header>
+<div class="page">
+<div class="alert" role="alert"><strong>Este plano mudou desde que você abriu</strong><p class="muted">O que você digitou continua aqui.</p><div class="row"><button class="btn">Ver versão nova</button><button class="btn primary">Manter minhas alterações</button></div></div>
+<label>Nome do plano<span class="input">Semana comum</span></label>
+<div class="card"><div class="summary"><span>1. Café da manhã · 07:30</span><span>2 opções</span></div></div>
+<div class="card"><h3>2. Almoço</h3><label>Horário, opcional<span class="input blank">em branco</span></label><p class="muted">1 opção · toque para abrir</p></div>
+<div class="card"><div class="summary"><span>3. Lanche</span><span>1 opção</span></div></div>
+<div class="sticky"><button class="btn primary" style="width:100%">Salvando…</button></div>
+</div>
+</section>
+
+<section class="frame desktop" aria-label="Ativação, computador">
+<header>5 · Tornar ativo · 1280 px</header>
+<div class="page">
+<div class="card" role="dialog" aria-label="Tornar ativo"><h2>Tornar “Férias” o plano ativo?</h2><p>“Semana comum” deixa de ser o plano ativo. As refeições já registradas continuam como foram planejadas.</p><div class="row"><button class="btn">Cancelar</button><button class="btn primary">Tornar ativo</button></div></div>
+</div>
+</section>
+
+</div>
+</body>
+</html>
