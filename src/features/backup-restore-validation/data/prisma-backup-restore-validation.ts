@@ -144,14 +144,16 @@ export async function createRecoveryCanary(client: PrismaClient): Promise<Recove
   const trainingActivation = await client.trainingPlanActivation.findFirst({
     where: { supersededAt: null },
   });
-  const nutritionActivation = await client.planActivation.findFirst({
-    where: { domain: "nutrition", logicalEnvironment: "local", supersededAt: null },
-  });
-  if (!trainingActivation || !nutritionActivation?.nutritionPlanVersionId)
-    throw new BackupRestoreValidationError("SOURCE_PREPARATION_FAILED");
   // Records may use only the plans of their own workspace.
+  const nutritionActivation = trainingActivation
+    ? await client.nutritionPlanActivation.findFirst({
+        where: { workspaceId: trainingActivation.workspaceId, supersededAt: null },
+      })
+    : null;
+  if (!trainingActivation || !nutritionActivation)
+    throw new BackupRestoreValidationError("SOURCE_PREPARATION_FAILED");
   const { workspaceId, trainingPlanVersionId } = trainingActivation;
-  const nutritionPlanVersionId = nutritionActivation.nutritionPlanVersionId;
+  const { nutritionPlanVersionId } = nutritionActivation;
   const prescription = await client.trainingExerciseDefinition.findFirst({
     where: { trainingPlanVersionId },
     orderBy: [{ sessionDefinitionId: "asc" }, { ordinal: "asc" }],
@@ -276,6 +278,8 @@ export async function readRecoverySnapshot(
     ["workspaceTrainingPlans", await client.trainingPlan.count()],
     ["trainingPlanActivations", await client.trainingPlanActivation.count()],
     ["trainingPlans", await client.trainingPlanVersion.count()],
+    ["workspaceNutritionPlans", await client.nutritionPlan.count()],
+    ["nutritionPlanActivations", await client.nutritionPlanActivation.count()],
     ["trainingSessions", await client.trainingSessionDefinition.count()],
     ["trainingPrescriptions", await client.trainingExerciseDefinition.count()],
     ["trainingAssignments", await client.dailyTrainingAssignment.count()],
@@ -298,6 +302,14 @@ export async function readRecoverySnapshot(
     [
       "trainingPlanActivations",
       await client.trainingPlanActivation.count({ where: { workspaceId: canary.workspaceId } }),
+    ],
+    [
+      "nutritionPlans",
+      await client.nutritionPlan.count({ where: { workspaceId: canary.workspaceId } }),
+    ],
+    [
+      "nutritionPlanActivations",
+      await client.nutritionPlanActivation.count({ where: { workspaceId: canary.workspaceId } }),
     ],
     [
       "pairingRateLimits",
@@ -333,9 +345,10 @@ export async function readRecoverySnapshot(
     include: { version: true },
     orderBy: { workspaceId: "asc" },
   });
-  const nutritionActivations = await client.planActivation.findMany({
-    where: { domain: "nutrition", logicalEnvironment: "local", supersededAt: null },
-    include: { nutritionPlan: true },
+  const nutritionActivations = await client.nutritionPlanActivation.findMany({
+    where: { supersededAt: null },
+    include: { version: true },
+    orderBy: { workspaceId: "asc" },
   });
   const canaryChecks = await Promise.all([
     client.workspace.findUnique({ where: { id: canary.workspaceId }, select: { id: true } }),
@@ -377,7 +390,8 @@ export async function readRecoverySnapshot(
           `training:${workspaceId}:${version.planId}:${version.version}`,
       ),
       ...nutritionActivations.map(
-        ({ nutritionPlan }) => `nutrition:${nutritionPlan?.planId}:${nutritionPlan?.version}`,
+        ({ workspaceId, version }) =>
+          `nutrition:${workspaceId}:${version.planId}:${version.version}`,
       ),
     ],
     canaryRows: canaryChecks.map((row, index) => `${index}:${row?.id ?? "missing"}`),

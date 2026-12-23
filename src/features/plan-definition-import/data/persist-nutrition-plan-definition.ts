@@ -9,20 +9,29 @@ import type { MealOption } from "../domain/plan-definition-source.types";
 import { toPrismaJson, toMealTime, mapNutritionPlanVersion } from "./plan-definition.mapper";
 export async function persistNutritionPlanDefinition(
   tx: ImportTransaction,
+  workspaceId: string,
   source: PlanDefinitionSource<"nutrition_plan">,
   batchId: string,
   created: CreatedDefinitionCounts,
 ): Promise<string> {
   const plan = source.document;
   const existing = await tx.nutritionPlanVersion.findUnique({
-    where: { planId_version: { planId: plan.plan_id, version: plan.version } },
+    where: {
+      workspaceId_planId_version: { workspaceId, planId: plan.plan_id, version: plan.version },
+    },
   });
   if (existing) {
     if (existing.importBatchId !== batchId) throwSourceConflict();
     return existing.id;
   }
   const version = await tx.nutritionPlanVersion.create({
-    data: mapNutritionPlanVersion(source, batchId),
+    data: mapNutritionPlanVersion(workspaceId, source, batchId),
+  });
+  // An imported plan has a plan row; the import shows the version its pointer activates.
+  await tx.nutritionPlan.upsert({
+    where: { workspaceId_planId: { workspaceId, planId: plan.plan_id } },
+    create: { workspaceId, planId: plan.plan_id, currentVersionId: version.id, revision: 0 },
+    update: {},
   });
   recordCreatedDefinition(created, "nutritionPlans");
   const meals = new Map<string, string>();
@@ -30,6 +39,7 @@ export async function persistNutritionPlanDefinition(
   for (const [index, meal] of plan.meals.entries()) {
     const row = await tx.mealDefinition.create({
       data: {
+        workspaceId,
         nutritionPlanVersionId: version.id,
         mealId: meal.id,
         ordinal: index + 1,
@@ -63,6 +73,7 @@ export async function persistNutritionPlanDefinition(
       : undefined;
     const row = await tx.mealOptionDefinition.create({
       data: {
+        workspaceId,
         nutritionPlanVersionId: version.id,
         mealDefinitionId: entry.mealId,
         optionId: entry.option.id,
@@ -83,6 +94,7 @@ export async function persistNutritionPlanDefinition(
     const band = plan.energy_bands[day.energy_band_id];
     const row = await tx.nutritionDayTypeDefinition.create({
       data: {
+        workspaceId,
         nutritionPlanVersionId: version.id,
         dayTypeId: day.id,
         ordinal: index + 1,
@@ -102,6 +114,7 @@ export async function persistNutritionPlanDefinition(
       if (!mealId) throwSourceConflict();
       await tx.nutritionDayTypeMeal.create({
         data: {
+          workspaceId,
           nutritionPlanVersionId: version.id,
           dayTypeId: row.id,
           mealId,

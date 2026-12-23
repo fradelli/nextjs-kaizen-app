@@ -50,6 +50,9 @@ model Workspace {
   trainingActivitySetExecution_workspace      TrainingActivitySetExecution[]      @relation("TrainingActivitySetExecution_workspace")
   dailyNutritionAssignment_workspace          DailyNutritionAssignment[]          @relation("DailyNutritionAssignment_workspace")
   mealExecution_workspace                     MealExecution[]                     @relation("MealExecution_workspace")
+  nutritionPlanVersions                       NutritionPlanVersion[]
+  nutritionPlans                              NutritionPlan[]
+  nutritionPlanActivations                    NutritionPlanActivation[]
 
   @@map("workspace")
 }
@@ -78,8 +81,8 @@ model ImportBatch {
   @@map("import_batch")
 }
 
-/// Active nutrition plan. Its training rows are only for the build before KZ-E17-T08: the active
-/// training plan is in `TrainingPlanActivation`.
+/// Kept only for the builds before KZ-E17-T08 and KZ-E17-T09: the active plans are in
+/// `TrainingPlanActivation` and `NutritionPlanActivation`.
 model PlanActivation {
   id                     String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   domain                 PlanDomain

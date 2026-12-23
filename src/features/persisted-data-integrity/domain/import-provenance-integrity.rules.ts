@@ -1,26 +1,10 @@
-import type {
-  PlanDefinitionSnapshot,
-  PlanDefinitionImportEnvironment,
-} from "../../plan-definition-import/domain/plan-definition-import.types";
-import {
-  findPlanDefinitionSource,
-  findPlanDefinitionSourceByPath,
-} from "../../plan-definition-import/domain/plan-definition-source.utils";
+import type { PlanDefinitionSnapshot } from "../../plan-definition-import/domain/plan-definition-import.types";
 import type { PersistedDefinitionSnapshot, IntegrityIssue } from "./persisted-data-integrity.types";
 import { compareDefinitionFields, findSourceBatch } from "./definition-parity.utils";
-
-function readPersistedPlanSelection(
-  document: unknown,
-): { active_plan_path?: unknown; active_plan_id?: unknown } | undefined {
-  return document && typeof document === "object" && !Array.isArray(document)
-    ? document
-    : undefined;
-}
 
 export function validateImportProvenance(
   source: PlanDefinitionSnapshot,
   persisted: PersistedDefinitionSnapshot,
-  environment: PlanDefinitionImportEnvironment,
   issues: IntegrityIssue[],
 ): void {
   for (const definition of source.sources) {
@@ -53,51 +37,32 @@ export function validateImportProvenance(
       });
   }
   validateTrainingActivations(persisted, issues);
-  // The training plan is chosen in the app; only nutrition still follows its imported pointer.
-  validateNutritionActivation(source, persisted, environment, issues);
+  validateNutritionActivations(persisted, issues);
 }
 
-function validateNutritionActivation(
-  source: PlanDefinitionSnapshot,
+/**
+ * At most one current nutrition activation per workspace, of a version the workspace owns. Any
+ * version counts, imported or written in the workspace, so a plan chosen there is not a mismatch.
+ */
+function validateNutritionActivations(
   persisted: PersistedDefinitionSnapshot,
-  environment: PlanDefinitionImportEnvironment,
   issues: IntegrityIssue[],
 ): void {
-  const pointer = findPlanDefinitionSource(source.sources, "nutrition_pointer");
-  if (!pointer) return;
-  const planSource = findPlanDefinitionSourceByPath(
-    source.sources,
-    "nutrition_plan",
-    pointer.document.active_plan_path,
-  );
-  if (!planSource) return;
-  const batch = findSourceBatch(persisted.batches, planSource.path, planSource.sha256);
-  const version = persisted.nutritionPlans.find((entry) => entry.importBatchId === batch?.id);
-  const active = persisted.activations.filter(
-    (entry) =>
-      entry.domain === "nutrition" &&
-      entry.logicalEnvironment === environment &&
-      entry.supersededAt === null,
-  );
-  // O importador reutiliza a ativação quando a versão não muda: o lote do ponteiro
-  // pode ser anterior, mas precisa documentar exatamente a mesma seleção.
-  const pointerBatch = persisted.batches.find(
-    (entry) => entry.id === active[0]?.pointerImportBatchId,
-  );
-  const selected = readPersistedPlanSelection(pointerBatch?.sourceDocument);
-  if (
-    active.length !== 1 ||
-    !version ||
-    active[0]?.nutritionPlanVersionId !== version.id ||
-    pointerBatch?.sourceKind !== "nutrition_pointer" ||
-    pointerBatch.result !== "completed" ||
-    selected?.active_plan_path !== planSource.path ||
-    selected.active_plan_id !== planSource.document.plan_id
-  )
+  const current = persisted.nutritionActivations.filter((entry) => entry.supersededAt === null);
+  const workspaces = new Set(current.map((entry) => entry.workspaceId));
+  const valid =
+    workspaces.size === current.length &&
+    current.every((entry) =>
+      persisted.nutritionPlans.some(
+        (version) =>
+          version.id === entry.nutritionPlanVersionId && version.workspaceId === entry.workspaceId,
+      ),
+    );
+  if (!valid)
     issues.push({
       code: "ACTIVE_PLAN_MISMATCH",
-      sourcePath: pointer.path,
-      entity: "activations",
+      sourcePath: "data/nutrition/active.json",
+      entity: "nutritionActivations",
       field: "selectedVersion",
     });
 }

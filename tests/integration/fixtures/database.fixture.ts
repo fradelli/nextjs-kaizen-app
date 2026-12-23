@@ -224,6 +224,7 @@ export async function createDatabaseFixture(
   const nutritionBatch = await batch("nutrition_plan");
   const nutritionPlan = await tx.nutritionPlanVersion.create({
     data: {
+      workspaceId: workspace.id,
       planId: "test_nutrition",
       version: "1",
       lifecycleStatus: "active",
@@ -241,6 +242,7 @@ export async function createDatabaseFixture(
   for (let ordinal = 1; ordinal <= 2; ordinal++) {
     const dayType = await tx.nutritionDayTypeDefinition.create({
       data: {
+        workspaceId: workspace.id,
         nutritionPlanVersionId: nutritionPlan.id,
         dayTypeId: `test_day_${ordinal}`,
         ordinal,
@@ -256,6 +258,7 @@ export async function createDatabaseFixture(
     });
     const meal = await tx.mealDefinition.create({
       data: {
+        workspaceId: workspace.id,
         nutritionPlanVersionId: nutritionPlan.id,
         mealId: `test_meal_${ordinal}`,
         ordinal,
@@ -266,6 +269,7 @@ export async function createDatabaseFixture(
     });
     await tx.nutritionDayTypeMeal.create({
       data: {
+        workspaceId: workspace.id,
         nutritionPlanVersionId: nutritionPlan.id,
         dayTypeId: dayType.id,
         mealId: meal.id,
@@ -274,6 +278,7 @@ export async function createDatabaseFixture(
     });
     const option = await tx.mealOptionDefinition.create({
       data: {
+        workspaceId: workspace.id,
         nutritionPlanVersionId: nutritionPlan.id,
         mealDefinitionId: meal.id,
         optionId: "test_option",
@@ -286,6 +291,13 @@ export async function createDatabaseFixture(
     meals.push(meal);
     options.push(option);
   }
+  await tx.nutritionPlan.create({
+    data: {
+      workspaceId: workspace.id,
+      planId: "test_nutrition",
+      currentVersionId: nutritionPlan.id,
+    },
+  });
   const nutritionAssignment = await tx.dailyNutritionAssignment.create({
     data: {
       workspaceId: workspace.id,

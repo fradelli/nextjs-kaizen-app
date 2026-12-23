@@ -66,16 +66,23 @@ export type PersistedTrainingPrescription = Readonly<{
 }>;
 export type PersistedNutritionPlan = Readonly<{
   id: string;
+  workspaceId: string;
   planId: string;
   version: string;
   lifecycleStatus: string;
-  professionalStatus: string;
+  professionalStatus: string | null;
   sourceCreatedOn: string;
   sourceUpdatedOn: string;
   effectiveFrom: string;
   effectiveUntil: string | null;
   timezone: string;
-  importBatchId: string;
+  /** Null for a plan written by a person. */
+  importBatchId: string | null;
+  approval: JsonValue;
+  usePolicy: JsonValue;
+  carbohydrateModules: JsonValue;
+  foodPreferences: JsonValue;
+  unknowns: JsonValue;
 }>;
 export type PersistedMealDefinition = Readonly<{
   id: string;
@@ -107,12 +114,12 @@ export type PersistedNutritionDayType = Readonly<{
   dayTypeId: string;
   ordinal: number;
   label: string;
-  energyBandId: string;
-  minimumKcal: number;
-  maximumKcal: number;
-  energyBandStatus: string;
-  minimumModules: number;
-  maximumModules: number;
+  energyBandId: string | null;
+  minimumKcal: number | null;
+  maximumKcal: number | null;
+  energyBandStatus: string | null;
+  minimumModules: number | null;
+  maximumModules: number | null;
   mealRule: string;
 }>;
 export type PersistedNutritionDayTypeMeal = Readonly<{
@@ -140,6 +147,14 @@ export type PersistedTrainingPlanActivation = Readonly<{
   supersededAt: string | null;
 }>;
 
+/** The active nutrition plan of a workspace, or one that was active before. */
+export type PersistedNutritionPlanActivation = Readonly<{
+  id: string;
+  workspaceId: string;
+  nutritionPlanVersionId: string;
+  supersededAt: string | null;
+}>;
+
 export type PersistedDefinitionSnapshot = Readonly<{
   batches: readonly PersistedImportBatch[];
   exercises: readonly PersistedExerciseDefinition[];
@@ -151,9 +166,10 @@ export type PersistedDefinitionSnapshot = Readonly<{
   options: readonly PersistedMealOption[];
   dayTypes: readonly PersistedNutritionDayType[];
   dayTypeMeals: readonly PersistedNutritionDayTypeMeal[];
-  /** Rows of `plan_activation`; only its nutrition rows are still in use. */
+  /** Rows of `plan_activation`, kept only for the previous build. */
   activations: readonly PersistedPlanActivation[];
   trainingActivations: readonly PersistedTrainingPlanActivation[];
+  nutritionActivations: readonly PersistedNutritionPlanActivation[];
 }>;
 export type PersistedDefinitionCountName = keyof PersistedDefinitionSnapshot;
 export type IntegrityIssue = Readonly<{

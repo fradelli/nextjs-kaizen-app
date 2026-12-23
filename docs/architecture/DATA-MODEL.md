@@ -102,9 +102,9 @@ resolvido pelo servidor, sem host, URL ou credencial. Índice único parcial
 Trocar ponteiro fecha a ativação anterior e insere outra atomicamente. Reativar
 a mesma versão ativa é no-op. Versões e dias históricos não são atualizados.
 
-Since KZ-E17-T08 the app reads and writes only nutrition activations here. Training
-rows stay for the previous build; the active training plan is in
-`TrainingPlanActivation`.
+Since KZ-E17-T08 and KZ-E17-T09 the app no longer reads or writes this table. Its rows
+stay for the previous build; the active plans are in `TrainingPlanActivation` and
+`NutritionPlanActivation`.
 
 ### 4. PairingRateLimit
 
@@ -295,6 +295,22 @@ UNIQUE `(plan_id,version)` e import_batch_id; effective_until >= effective_from 
 FK ao lote preserva approval/provenance/use_policy/unknowns sem reinterpretar null
 como zero. professional_status=not_validated permanece explícito; faixa não é
 calibrada nem consumo estimado. Tipos/opções importados nunca são editados na UI.
+
+Since KZ-E17-T09 every version has `workspace_id uuid FK Workspace` and is unique by
+`(workspace_id,plan_id,version)`. `professional_status` and `import_batch_id` are
+optional, for a plan written by a person. `approval`, `use_policy`,
+`carbohydrate_modules`, `food_preferences`, and `unknowns` (jsonb, optional) hold
+the content copied from the imported document; an absent value stays null and is
+never estimated. Day types, meals, day-type meals, and options carry the same
+`workspace_id`, and every composite FK to them includes it, including those of
+assignments and meal executions. A day type has either a whole energy range
+(`energy_band_id`, kcal limits, status) or none, and module limits or none.
+
+`nutrition_plan` holds one row per plan in a workspace: unique
+`(workspace_id,plan_id)`, optional `name`, `current_version_id` pointing to a
+version of the same workspace and plan, and `revision` (0 for an imported plan).
+`nutrition_plan_activation` holds the active nutrition plan of each workspace, with
+the same shape and rules as `training_plan_activation`.
 
 ### 14. NutritionDayTypeDefinition
 

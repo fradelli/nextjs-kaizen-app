@@ -82,15 +82,20 @@ export async function persistPlanDefinitionSnapshot(
     if (source.kind === "nutrition_plan")
       versions.set(
         source.path,
-        await persistNutritionPlanDefinition(tx, source, batches.get(source.path)!, created),
+        await persistNutritionPlanDefinition(
+          tx,
+          workspaceId,
+          source,
+          batches.get(source.path)!,
+          created,
+        ),
       );
   }
   const activationsChanged = await activateSelectedPlanDefinitions(
     tx,
+    workspaceId,
     snapshot,
-    environment,
     versions,
-    batches,
     now,
   );
   for (const id of fresh)
