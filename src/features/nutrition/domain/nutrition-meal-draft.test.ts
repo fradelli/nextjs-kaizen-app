@@ -64,4 +64,22 @@ describe("initialNutritionMealDraft", () => {
     ]);
     expect(draft.options[0]![0]!.quantity).toBe("1-2");
   });
+
+  it("opens an earlier record without foods on the option it was recorded with", () => {
+    const draft = initialNutritionMealDraft({
+      ...meal,
+      execution: {
+        id: "e",
+        status: "followed_plan",
+        optionDefinitionId: "b",
+        chosenOptionDefinitionId: "b",
+        items: null,
+        alternativeDescription: null,
+        comment: null,
+        revision: 0,
+      },
+    });
+    expect(draft.current).toBe(1);
+    expect(draft.options[1]!.map((food) => food.food)).toEqual(["iogurte"]);
+  });
 });

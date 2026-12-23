@@ -1,10 +1,9 @@
 "use client";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@fradelli/ui/button";
-import { ControlTooltip } from "@/components/shared/control-tooltip/control-tooltip";
-import { CalendarDateLink } from "./components/calendar-date-link/calendar-date-link";
+import { DateStepLink } from "@/components/shared/date-step-link/date-step-link";
+import { DateTodayControl } from "@/components/shared/date-today-control/date-today-control";
 import { CalendarDayCount } from "./components/calendar-day-count/calendar-day-count";
 import { CalendarViewMenu } from "./components/calendar-view-menu/calendar-view-menu";
 import { useDateNavigation } from "./hooks/use-date-navigation";
@@ -17,20 +16,14 @@ export function TrainingDateNavigation(props: TrainingDateNavigationProps) {
   const { count, changeCount, navigate, todayHref } = navigation;
   const previousIcon = <ChevronLeft size={12} aria-hidden="true" />;
   const nextIcon = <ChevronRight size={12} aria-hidden="true" />;
-  const todayLink = (
-    <Button variant="secondary" tone="neutral" asChild>
-      <Link
-        prefetch={false}
-        href={todayHref}
-        aria-keyshortcuts="T"
-        onNavigate={(event) => {
-          event.preventDefault();
-          navigate(todayHref);
-        }}
-      >
-        {t("today")}
-      </Link>
-    </Button>
+  const today = (tooltip: boolean) => (
+    <DateTodayControl
+      href={todayHref}
+      label={t("today")}
+      isToday={props.dateResolution.status === "valid" && props.dateResolution.isToday}
+      navigate={navigate}
+      tooltip={tooltip}
+    />
   );
   if (props.dateResolution.status === "invalid")
     return (
@@ -38,7 +31,7 @@ export function TrainingDateNavigation(props: TrainingDateNavigationProps) {
         <Button size="icon" variant="ghost" tone="neutral" aria-label={t("previous")} disabled>
           {previousIcon}
         </Button>
-        {todayLink}
+        {today(false)}
         <Button size="icon" variant="ghost" tone="neutral" aria-label={t("next")} disabled>
           {nextIcon}
         </Button>
@@ -49,47 +42,39 @@ export function TrainingDateNavigation(props: TrainingDateNavigationProps) {
       <div className="hidden md:block">
         <CalendarViewMenu count={count} onChange={changeCount} />
       </div>
-      <CalendarDateLink
+      <DateStepLink
         href={navigation.previousDayHref}
         label={t("previous")}
         navigate={navigate}
         className={styles.mobileOnly}
       >
         {previousIcon}
-      </CalendarDateLink>
-      <CalendarDateLink
+      </DateStepLink>
+      <DateStepLink
         href={navigation.previousRangeHref}
         label={t("openPreviousDay")}
         navigate={navigate}
         className={styles.desktopOnly}
       >
         {previousIcon}
-      </CalendarDateLink>
-      <ControlTooltip label={t("today")} shortcut="T">
-        {props.dateResolution.isToday ? (
-          <Button type="button" tone="neutral" variant="default" disabled aria-current="date">
-            {t("today")}
-          </Button>
-        ) : (
-          todayLink
-        )}
-      </ControlTooltip>
-      <CalendarDateLink
+      </DateStepLink>
+      {today(true)}
+      <DateStepLink
         href={navigation.nextDayHref}
         label={t("next")}
         navigate={navigate}
         className={styles.mobileOnly}
       >
         {nextIcon}
-      </CalendarDateLink>
-      <CalendarDateLink
+      </DateStepLink>
+      <DateStepLink
         href={navigation.nextRangeHref}
         label={t("next")}
         navigate={navigate}
         className={styles.desktopOnly}
       >
         {nextIcon}
-      </CalendarDateLink>
+      </DateStepLink>
       <CalendarDayCount count={count} onChange={changeCount} />
     </nav>
   );

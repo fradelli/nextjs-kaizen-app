@@ -1,5 +1,4 @@
 import { Button } from "@fradelli/ui/button";
-import { Salad } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -21,12 +20,10 @@ export function NutritionDayPage({ day, actions }: NutritionDayPageProps) {
         </h1>
         <PageState
           titleId="nutrition-day-empty"
-          layout="inline"
-          icon={<Salad />}
           title={t("noPlanTitle")}
           description={t("noPlanDescription")}
           actions={
-            <Button tone="general" asChild>
+            <Button asChild>
               <Link href="/plans/nutrition">{t("choosePlan")}</Link>
             </Button>
           }
@@ -56,8 +53,11 @@ export function NutritionDayPage({ day, actions }: NutritionDayPageProps) {
           {day.meals.map((meal) => (
             // A new date or version opens every card again on its default option.
             <NutritionMealCard
-              key={`${day.civilDate}-${day.plan.planVersionId}-${meal.mealDefinitionId}`}
+              key={`${day.civilDate}-${day.plan.planVersionId}-${meal.mealDefinitionId}-${meal.execution?.revision ?? "new"}`}
+              civilDate={day.civilDate}
+              planVersionId={day.plan.planVersionId}
               meal={meal}
+              record={actions.recordMeal}
             />
           ))}
         </div>

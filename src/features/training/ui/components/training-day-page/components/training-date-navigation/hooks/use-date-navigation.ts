@@ -44,7 +44,7 @@ export function useDateNavigation({
     next.set("date", civilDate);
     router.push(`/workout?${next}`);
   }
-  useCalendarShortcuts({ goToToday: () => navigate(hrefFor(todayDate)), changeCount });
+  useCalendarShortcuts({ changeCount });
   return {
     count,
     changeCount,

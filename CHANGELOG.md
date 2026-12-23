@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-23 — Record meals (KZ-E07-T03)
+
+### Added
+
+- "Concluir refeição" on each meal card records the meal with the option on screen, the quantity and "ate it" of each food, extra foods, and an optional comment. A concluded card shows what was recorded and can be reopened and corrected. Nothing is recorded before the switch, so a day nobody opened never looks followed.
+- Migration `20261222020000_meal_execution_details` adds to `meal_execution` the chosen option and the foods as recorded, and adds `meal_execution_receipt` for repeat-safe recording. Existing records keep every value. The rollback is in `rollback.md`.
+- A Server Action and use case record or reopen a meal, checking the workspace, the plan version of the day, the revision, and a repeat-safe operation key. The status is set from what was concluded.
+- Unit, component, and integration tests for the status mapping, restoring after a reload, two workspaces, repeated and reused keys, concurrent changes, forged plan foods, and a plan changed meanwhile.
+
+### Changed
+
+- The diet page follows the app's patterns: each meal option is its own card, in a carousel without arrows that moves by touch, mouse drag, wheel, and arrow keys, with part of the next card visible; quantity inputs share one column as in the exercise card's set table; the unit shows under the food's name; the date controls are the calendar's, extracted to shared `DateStepLink` and `DateTodayControl` and used by both screens; the empty state and route loading match Treinos.
+- The first record of a day without records moves its assignment to the active plan version the page showed.
+
+### Fixed
+
+- A meal that is already concluded can no longer be concluded again with its current revision; the server answers with a conflict, and only one option per meal can be concluded.
+
+### Removed
+
+- The option arrow buttons of the diet page and the calendar's private `CalendarDateLink`, replaced by the shared `DateStepLink`.
+
 ## 2026-12-23 — Show the diet of the day (KZ-E07-T02)
 
 ### Added
