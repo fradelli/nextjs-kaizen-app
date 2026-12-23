@@ -35,6 +35,7 @@ model NutritionPlanVersion {
   nutritionDayTypeDefinition_plan NutritionDayTypeDefinition[] @relation("NutritionDayTypeDefinition_plan")
   mealDefinition_plan             MealDefinition[]             @relation("MealDefinition_plan")
   plans                           NutritionPlan[]
+  saveReceipts                    NutritionPlanSaveReceipt[]
   activations                     NutritionPlanActivation[]
 
   @@unique([workspaceId, planId, version], map: "nutrition_plan_version_u1")
@@ -57,7 +58,7 @@ model NutritionDayTypeDefinition {
   energyBandStatus                 String?                    @map("energy_band_status") @db.Text
   minimumModules                   Int?                       @map("minimum_modules")
   maximumModules                   Int?                       @map("maximum_modules")
-  mealRule                         String                     @map("meal_rule") @db.Text
+  mealRule                         String?                    @map("meal_rule") @db.Text
   createdAt                        DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
   plan                             NutritionPlanVersion       @relation("NutritionDayTypeDefinition_plan", fields: [workspaceId, nutritionPlanVersionId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_day_type_definition_plan_fk")
   nutritionDayTypeMeal_dayType     NutritionDayTypeMeal[]     @relation("NutritionDayTypeMeal_dayType")
@@ -197,6 +198,8 @@ model NutritionPlan {
   workspace        Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_plan_workspace_fk")
   currentVersion   NutritionPlanVersion @relation(fields: [workspaceId, currentVersionId, planId], references: [workspaceId, id, planId], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_plan_current_version_fk")
 
+  saveReceipts NutritionPlanSaveReceipt[]
+
   @@unique([workspaceId, planId])
   @@index([workspaceId, currentVersionId, planId], map: "nutrition_plan_current_version_idx")
   @@map("nutrition_plan")
@@ -216,4 +219,23 @@ model NutritionPlanActivation {
 
   @@index([workspaceId, nutritionPlanVersionId], map: "nutrition_plan_activation_version_idx")
   @@map("nutrition_plan_activation")
+}
+
+/// One save of a nutrition plan written in the app; repeating its key returns the same result.
+model NutritionPlanSaveReceipt {
+  workspaceId            String               @map("workspace_id") @db.Uuid
+  idempotencyKey         String               @map("idempotency_key") @db.Uuid
+  signature              String               @db.Char(64)
+  planId                 String               @map("plan_id")
+  revision               Int
+  nutritionPlanVersionId String               @map("nutrition_plan_version_id") @db.Uuid
+  createdAt              DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  workspace              Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_plan_save_receipt_workspace_fk")
+  plan                   NutritionPlan        @relation(fields: [workspaceId, planId], references: [workspaceId, planId], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_plan_save_receipt_plan_fk")
+  version                NutritionPlanVersion @relation(fields: [workspaceId, nutritionPlanVersionId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_plan_save_receipt_version_fk")
+
+  @@id([workspaceId, idempotencyKey])
+  @@index([workspaceId, planId], map: "nutrition_plan_save_receipt_plan_idx")
+  @@index([workspaceId, nutritionPlanVersionId], map: "nutrition_plan_save_receipt_version_idx")
+  @@map("nutrition_plan_save_receipt")
 }

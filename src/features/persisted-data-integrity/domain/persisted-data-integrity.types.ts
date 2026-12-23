@@ -120,7 +120,8 @@ export type PersistedNutritionDayType = Readonly<{
   energyBandStatus: string | null;
   minimumModules: number | null;
   maximumModules: number | null;
-  mealRule: string;
+  /** Null for a day type written in the app without a note. */
+  mealRule: string | null;
 }>;
 export type PersistedNutritionDayTypeMeal = Readonly<{
   nutritionPlanVersionId: string;

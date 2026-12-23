@@ -53,6 +53,7 @@ model Workspace {
   nutritionPlanVersions                       NutritionPlanVersion[]
   nutritionPlans                              NutritionPlan[]
   nutritionPlanActivations                    NutritionPlanActivation[]
+  nutritionPlanSaveReceipts                   NutritionPlanSaveReceipt[]
 
   @@map("workspace")
 }

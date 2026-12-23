@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-12-23 — Create and edit nutrition plans (KZ-E07-T06)
+
+### Added
+
+- Nutrition plans under Planos, beside training (`/plans/nutrition`): the list with the active plan first, "Tornar ativo" and "Editar" on each plan, the plan page, and the editor for day types, meals, options, and foods with quantity and unit. Meals come from the fixed list (Café da manhã, Lanche da manhã, Almoço, Lanche da tarde, Jantar, Ceia); the first option of a meal is its default. The editor shows field errors, a conflict with a newer version that keeps what was typed, and a confirmation before leaving with unsaved changes.
+- Rules, use cases, and Server Actions to create, save, reopen, list, and activate a nutrition plan in the workspace. A save sends the whole plan with a repeat-safe key and the revision the edit started from. Energy range, times, notes, quantities, and units may stay blank, and the app fills in none of them.
+- Migration `20261222010000_editable_nutrition_plans` adds `nutrition_plan_save_receipt` and lets a day type have no meal rule. Its rollback is in `rollback.md`.
+- Unit and integration tests for creating, editing, repeating, concurrent saves, two workspaces, a meal recorded before an edit, the fixed meal list, the activation minimum, the content an edit keeps, and the import activation.
+
+- Component tests for the nutrition plan list (hidden page title, "Criar plano" beside the switch, activation and the incomplete-plan notice), the confirm dialog, and the editor (required name, save with revision, conflict that keeps the typed plan, leaving with unsaved changes, removal, and the save bar above the phone navigation).
+
+### Changed
+
+- Every save of a nutrition plan writes a new version; recorded meals keep the version they were planned with. Saving the active plan keeps it active with the new version, and a save that would leave it without a day type with a meal that has an option is refused.
+- Saving an existing plan keeps, on the server, what the editor does not show: item alternatives and other item fields (only for the same food), carbohydrate modules and limits, energy band and status, timing rules, follow-up rules, unknowns, option references, and plan policy. Approval and professional status are not carried: the new version is written by the person.
+- The import activates its nutrition plan only when the workspace has no active nutrition plan.
+- The training plans page shows the "Treino · Alimentação" switch.
+- The nutrition plan screen document is approved and records the owner's decisions; the static mockup is marked as the earlier proposal.
+- The nutrition plan list shows no visible page title, as Planos; "Criar plano" sits in the row of the "Treino · Alimentação" switch.
+
+### Fixed
+
+- On a phone, the editor's save bar was hidden behind the bottom navigation; it now sits above it.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-23 — Give nutrition plans a workspace (KZ-E17-T09)
 
 ### Added

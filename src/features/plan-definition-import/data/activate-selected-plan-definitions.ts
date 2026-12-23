@@ -5,9 +5,9 @@ import type { PlanDefinitionSnapshot } from "../domain/plan-definition-import.ty
 import { findPlanDefinitionSource } from "../domain/plan-definition-source.utils";
 
 /**
- * Follow the imported nutrition pointer in the workspace that receives the import. The active
- * training plan is chosen in the app and lives only in the database, so the import never creates
- * or changes a training activation.
+ * Activate the plan of the imported nutrition pointer when the workspace has no active nutrition
+ * plan. The active plans are chosen in the app, so the import never replaces one and never
+ * creates or changes a training activation.
  */
 export async function activateSelectedPlanDefinitions(
   tx: ImportTransaction,
@@ -22,13 +22,9 @@ export async function activateSelectedPlanDefinitions(
   const existing = await tx.nutritionPlanActivation.findFirst({
     where: { workspaceId, supersededAt: null },
   });
-  if (existing?.nutritionPlanVersionId === versionId) return 0;
+  // A plan chosen or saved in the app stays active: the import only fills an empty choice.
+  if (existing) return 0;
   const activatedAt = now();
-  if (existing)
-    await tx.nutritionPlanActivation.update({
-      where: { id: existing.id },
-      data: { supersededAt: activatedAt },
-    });
   await tx.nutritionPlanActivation.create({
     data: { workspaceId, nutritionPlanVersionId: versionId, activatedAt },
   });

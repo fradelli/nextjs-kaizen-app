@@ -1,0 +1,93 @@
+import {
+  normalizeNutritionPlanComposition,
+  validateNutritionPlanComposition,
+} from "../domain/nutrition-plan-composition.rules";
+import type { NutritionPlanComposition } from "../domain/nutrition-plan-composition.types";
+import type {
+  ActivateNutritionPlanResult,
+  NutritionPlanCompositionSnapshot,
+  NutritionPlanDependencies,
+  NutritionPlanListItem,
+  SaveNutritionPlanResult,
+} from "./nutrition-plan.types";
+
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const planIdPattern = /^[A-Za-z0-9_.:-]{1,200}$/;
+
+export type SaveNutritionPlanInput = Readonly<{
+  planId: string;
+  expectedRevision: number | null;
+  idempotencyKey: string;
+  composition: NutritionPlanComposition;
+}>;
+
+/**
+ * Create a plan, or store a new version of one, in a single transaction. The workspace comes
+ * from the server; the plan ID, expected revision, and idempotency key from the editor.
+ */
+export async function saveNutritionPlan(
+  dependencies: NutritionPlanDependencies,
+  input: SaveNutritionPlanInput,
+): Promise<SaveNutritionPlanResult> {
+  const creating = input.expectedRevision === null;
+  if (creating ? !uuidPattern.test(input.planId) : !planIdPattern.test(input.planId))
+    return invalid("planId");
+  if (
+    input.expectedRevision !== null &&
+    (!Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 0)
+  )
+    return invalid("expectedRevision");
+  if (!uuidPattern.test(input.idempotencyKey)) return invalid("idempotencyKey");
+  const composition = normalizeNutritionPlanComposition(input.composition);
+  const issues = validateNutritionPlanComposition(composition);
+  if (issues.length > 0) return { status: "invalid", issues };
+  const { workspaceId } = dependencies.resolveWorkspace();
+  return dependencies.repository.saveNutritionPlan({
+    workspaceId,
+    planId: input.planId,
+    expectedRevision: input.expectedRevision,
+    idempotencyKey: input.idempotencyKey.toLowerCase(),
+    composition,
+  });
+}
+
+/** The current content of the plan the address names; an earlier address opens the current one. */
+export async function getNutritionPlanComposition(
+  dependencies: NutritionPlanDependencies,
+  input: Readonly<{ planVersionId: string }>,
+): Promise<NutritionPlanCompositionSnapshot | null> {
+  if (!uuidPattern.test(input.planVersionId)) return null;
+  const { workspaceId } = dependencies.resolveWorkspace();
+  return dependencies.repository.findNutritionPlanComposition({
+    workspaceId,
+    planVersionId: input.planVersionId,
+  });
+}
+
+/** The plans of the workspace, the active one first. */
+export async function listNutritionPlans(
+  dependencies: NutritionPlanDependencies,
+): Promise<readonly NutritionPlanListItem[]> {
+  const { workspaceId } = dependencies.resolveWorkspace();
+  const plans = await dependencies.repository.listNutritionPlans(workspaceId);
+  return Object.freeze(
+    [...plans].sort((left, right) => Number(right.active) - Number(left.active)),
+  );
+}
+
+/** Make the plan version the only active nutrition plan of the workspace. */
+export async function activateNutritionPlan(
+  dependencies: NutritionPlanDependencies,
+  input: Readonly<{ planVersionId: string }>,
+): Promise<ActivateNutritionPlanResult> {
+  if (!uuidPattern.test(input.planVersionId)) return { status: "invalid" };
+  const { workspaceId } = dependencies.resolveWorkspace();
+  return dependencies.repository.activateNutritionPlan({
+    workspaceId,
+    planVersionId: input.planVersionId,
+  });
+}
+
+function invalid(field: string): SaveNutritionPlanResult {
+  return { status: "invalid", issues: [{ itemId: null, field, code: "invalid" }] };
+}
