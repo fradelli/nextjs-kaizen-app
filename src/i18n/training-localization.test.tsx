@@ -39,9 +39,9 @@ describe("localized training interface", () => {
             })}
           >
             <FeaturePlaceholder
-              title={messages.nutrition.title}
+              title={messages.nutrition.pageTitle}
               headingId="nutrition-title"
-              description={messages.nutrition.description}
+              description={messages.nutrition.noPlanDescription}
             />
             <TrainingActivityCompletionForm
               id="feedback"

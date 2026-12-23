@@ -1,6 +1,11 @@
 import "server-only";
 
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+import type {
+  ChooseNutritionDayTypeCommand,
+  ChooseNutritionDayTypeResult,
+  NutritionDayTypeRepository,
+} from "../application/choose-nutrition-day-type";
 import type { NutritionDayRepository } from "../application/get-nutrition-day";
 import type {
   MealExecutionStatus,
@@ -25,7 +30,9 @@ const versionInclude = {
 type Version = Prisma.NutritionPlanVersionGetPayload<{ include: typeof versionInclude }>;
 
 /** The diet of a date, read from the plan version of that day and its records. */
-export class PrismaNutritionDayRepository implements NutritionDayRepository {
+export class PrismaNutritionDayRepository
+  implements NutritionDayRepository, NutritionDayTypeRepository
+{
   constructor(private readonly client: PrismaClient) {}
 
   async findNutritionDay(
@@ -88,6 +95,60 @@ export class PrismaNutritionDayRepository implements NutritionDayRepository {
     });
   }
 
+  /** The day type of a date, always in the active plan version. */
+  async chooseDayType(
+    command: ChooseNutritionDayTypeCommand & Readonly<{ workspaceId: string }>,
+  ): Promise<ChooseNutritionDayTypeResult> {
+    const { workspaceId, civilDate } = command;
+    return this.client.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT id FROM workspace WHERE id = ${workspaceId}::uuid FOR UPDATE`;
+      const activation = await transaction.nutritionPlanActivation.findFirst({
+        where: { workspaceId, supersededAt: null },
+        select: { nutritionPlanVersionId: true },
+      });
+      if (!activation) return { status: "not_found" };
+      const dayType = await transaction.nutritionDayTypeDefinition.findFirst({
+        where: {
+          id: command.dayTypeDefinitionId,
+          workspaceId,
+          nutritionPlanVersionId: activation.nutritionPlanVersionId,
+        },
+        select: { id: true },
+      });
+      if (!dayType) return { status: "not_found" };
+      const date = new Date(`${civilDate}T00:00:00.000Z`);
+      const assignment = await transaction.dailyNutritionAssignment.findUnique({
+        where: { workspaceId_civilDate: { workspaceId, civilDate: date } },
+      });
+      if (!assignment) {
+        if (command.expectedRevision !== null) return { status: "conflict" };
+        await transaction.dailyNutritionAssignment.create({
+          data: {
+            workspaceId,
+            civilDate: date,
+            nutritionPlanVersionId: activation.nutritionPlanVersionId,
+            dayTypeId: dayType.id,
+          },
+        });
+        return { status: "saved", revision: 0 };
+      }
+      if (assignment.revision !== command.expectedRevision) return { status: "conflict" };
+      const recorded = await transaction.mealExecution.count({
+        where: { workspaceId, assignmentId: assignment.id },
+      });
+      if (recorded > 0) return { status: "frozen" };
+      const updated = await transaction.dailyNutritionAssignment.update({
+        where: { id: assignment.id },
+        data: {
+          nutritionPlanVersionId: activation.nutritionPlanVersionId,
+          dayTypeId: dayType.id,
+          revision: { increment: 1 },
+        },
+      });
+      return { status: "saved", revision: updated.revision };
+    });
+  }
+
   /**
    * The day type definition of the day in the version shown. A day without records whose
    * assignment points to an earlier version keeps its choice when the active version has a day
@@ -131,7 +192,7 @@ type ExecutionRow = Readonly<{
   alternativeDescription: string | null;
   comment: string | null;
   revision: number;
-}> & { items?: Prisma.JsonValue | null };
+}> & { items?: Prisma.JsonValue | null; chosenOptionDefinitionId?: string | null };
 
 function mapMeals(
   version: Version,
@@ -192,6 +253,8 @@ function mapMeals(
                 id: execution.id,
                 status: execution.status,
                 optionDefinitionId: execution.optionDefinitionId,
+                chosenOptionDefinitionId:
+                  execution.chosenOptionDefinitionId ?? execution.optionDefinitionId,
                 items: readEatenItems(execution.items ?? null),
                 alternativeDescription: execution.alternativeDescription,
                 comment: execution.comment,
