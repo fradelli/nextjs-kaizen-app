@@ -13,7 +13,7 @@ import type {
   TrainingPlanComposition,
   TrainingPlanSet,
 } from "@/features/training/domain/training-plan-composition.types";
-import { createDatabaseFixture } from "./fixtures/database.fixture";
+import { activateTrainingPlan, createDatabaseFixture } from "./fixtures/database.fixture";
 import { withImportDatabase } from "./fixtures/import-database.fixture";
 
 type Client = Parameters<Parameters<typeof withImportDatabase>[0]>[0];
@@ -76,28 +76,20 @@ function withSecondRest(restSeconds: number): TrainingPlanComposition {
 function dependencies(client: Client, workspaceId: string) {
   return {
     repository: new PrismaTrainingPlanCompositionRepository(client),
-    environment: "local" as const,
     resolveWorkspace: () => ({ workspaceId }),
   };
 }
 
 async function snapshotOfScheduleAndActivation(client: Client) {
   return {
-    activations: await client.planActivation.findMany({ orderBy: { activatedAt: "asc" } }),
+    activations: await client.trainingPlanActivation.findMany({ orderBy: { activatedAt: "asc" } }),
     assignments: await client.dailyTrainingAssignment.findMany({ orderBy: { id: "asc" } }),
     activities: await client.trainingDayActivity.findMany({ orderBy: { id: "asc" } }),
   };
 }
 
 async function activateFixturePlan(client: Client, fixture: Fixture) {
-  await client.planActivation.create({
-    data: {
-      domain: "training",
-      logicalEnvironment: "local",
-      trainingPlanVersionId: fixture.trainingPlan.id,
-      activatedAt: new Date("2026-09-13T12:00:00Z"),
-    },
-  });
+  await activateTrainingPlan(client, fixture.trainingPlan.id, new Date("2026-09-13T12:00:00Z"));
 }
 
 function restsOf(composition: TrainingPlanComposition | undefined) {
@@ -136,7 +128,6 @@ describe("training plan creation and editing with PostgreSQL", () => {
       });
       const plans = await listTrainingPlans({
         repository: new PrismaTrainingPlanCatalogRepository(client),
-        environment: "local",
         resolveWorkspace: deps.resolveWorkspace,
       });
       expect(plans).toContainEqual(
@@ -251,7 +242,6 @@ describe("training plan creation and editing with PostgreSQL", () => {
       expect(fromOldAddress?.planVersionId).toBe(edited.planVersionId);
       expect(restsOf(fromOldAddress?.composition)).toEqual([45, 75, 120]);
       const listed = await new PrismaTrainingPlanCatalogRepository(client).listTrainingPlans(
-        "local",
         fixture.workspace.id,
       );
       expect(
@@ -271,7 +261,6 @@ describe("training plan creation and editing with PostgreSQL", () => {
       await expect(
         new PrismaTrainingPlanCompositionRepository(client).saveTrainingPlan({
           workspaceId: fixture.workspace.id,
-          environment: "local",
           planId,
           expectedRevision: null,
           idempotencyKey: randomUUID(),
@@ -370,7 +359,7 @@ describe("training plan creation and editing with PostgreSQL", () => {
       ).resolves.toEqual({ status: "not_found" });
       const catalog = new PrismaTrainingPlanCatalogRepository(client);
       expect(
-        (await catalog.listTrainingPlans("local", fixture.anotherWorkspace.id)).map(
+        (await catalog.listTrainingPlans(fixture.anotherWorkspace.id)).map(
           (version) => version.planId,
         ),
       ).not.toContain(planId);
@@ -385,7 +374,6 @@ describe("training plan creation and editing with PostgreSQL", () => {
       await expect(
         catalog.activateTrainingPlanVersion({
           workspaceId: fixture.workspace.id,
-          environment: "local",
           planVersionId: created.planVersionId,
         }),
       ).resolves.toEqual({ status: "saved" });
@@ -432,7 +420,6 @@ describe("training plan creation and editing with PostgreSQL", () => {
       ).toBe(2);
       const plans = await listTrainingPlans({
         repository: new PrismaTrainingPlanCatalogRepository(client),
-        environment: "local",
         resolveWorkspace: deps.resolveWorkspace,
       });
       expect(plans.filter((plan) => plan.planId === "test_training")).toEqual([

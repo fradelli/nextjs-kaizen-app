@@ -89,22 +89,22 @@ describe("activateTrainingPlan", () => {
   it("activates the version in the given environment for the server workspace", async () => {
     const deps = dependencies();
 
-    await expect(
-      activateTrainingPlan(deps, { planVersionId, environment: "local" }),
-    ).resolves.toEqual({ status: "saved" });
+    await expect(activateTrainingPlan(deps, { planVersionId })).resolves.toEqual({
+      status: "saved",
+    });
     expect(deps.repository.activateTrainingPlanVersion).toHaveBeenCalledWith({
       workspaceId: deps.resolveWorkspace().workspaceId,
       planVersionId,
-      environment: "local",
     });
   });
 
   it("rejects a malformed plan ID without writing", async () => {
     const deps = dependencies();
 
-    await expect(
-      activateTrainingPlan(deps, { planVersionId: "not-a-uuid", environment: "local" }),
-    ).resolves.toEqual({ status: "invalid", field: "planVersionId" });
+    await expect(activateTrainingPlan(deps, { planVersionId: "not-a-uuid" })).resolves.toEqual({
+      status: "invalid",
+      field: "planVersionId",
+    });
     expect(deps.repository.activateTrainingPlanVersion).not.toHaveBeenCalled();
   });
 });

@@ -21,9 +21,9 @@ describe("readScheduledTrainingDay", () => {
       dailyTrainingAssignment: { findUnique: async () => null, create },
       trainingDayActivity: { findMany: async () => [], create },
       trainingSessionName: { findMany: async () => [] },
-      planActivation: {
+      trainingPlanActivation: {
         findFirst: async () => ({
-          trainingPlan: {
+          version: {
             id: "plan",
             trainingSessionDefinition_plan: [],
             weeklySchedule: {
@@ -43,7 +43,6 @@ describe("readScheduledTrainingDay", () => {
     const input = {
       workspaceId: "workspace",
       civilDate: parseCivilDate("2026-11-10"),
-      environment: "local" as const,
     };
     const first = await readScheduledTrainingDay(client, input);
     const second = await readScheduledTrainingDay(client, input);
@@ -62,10 +61,10 @@ describe("readScheduledTrainingDay", () => {
       dailyTrainingAssignment: { findUnique: async () => null },
       trainingDayActivity: { findMany: async () => [] },
       trainingSessionName: { findMany: async () => [] },
-      planActivation: {
+      trainingPlanActivation: {
         findFirst: async () => ({
           activatedAt: new Date("2026-10-20T12:00:00Z"),
-          trainingPlan: {
+          version: {
             id: "plan",
             trainingSessionDefinition_plan: [],
             weeklySchedule: {
@@ -88,7 +87,6 @@ describe("readScheduledTrainingDay", () => {
       readScheduledTrainingDay(client, {
         workspaceId: "workspace",
         civilDate: parseCivilDate(civilDate),
-        environment: "local",
       });
     expect((await read("2026-10-27"))?.activities).toHaveLength(1);
     expect(await read("2026-10-13")).toBeUndefined();
@@ -99,7 +97,6 @@ describe("weekly projection validation", () => {
   const input = {
     workspaceId: "workspace",
     civilDate: parseCivilDate("2026-11-10"),
-    environment: "local" as const,
   };
   const now = new Date("2026-11-10T15:00:00Z");
   const main = {
@@ -116,9 +113,9 @@ describe("weekly projection validation", () => {
       dailyTrainingAssignment: { findUnique: vi.fn().mockResolvedValue(null) },
       trainingDayActivity: { findMany: vi.fn().mockResolvedValue([]) },
       trainingSessionName: { findMany: async () => [] },
-      planActivation: {
+      trainingPlanActivation: {
         findFirst: vi.fn().mockResolvedValue({
-          trainingPlan: {
+          version: {
             id: "plan",
             trainingSessionDefinition_plan: sessions,
             weeklySchedule: { schema_version: "2.0.0", entries },
@@ -185,8 +182,8 @@ describe("weekly projection validation", () => {
     "handles missing active definitions %#",
     async (plan) => {
       const c = client([]);
-      vi.mocked(c.planActivation.findFirst).mockResolvedValue(
-        plan ? ({ trainingPlan: plan } as never) : null,
+      vi.mocked(c.trainingPlanActivation.findFirst).mockResolvedValue(
+        plan ? ({ version: plan } as never) : null,
       );
       expect(await readScheduledTrainingDay(c, input, now)).toBeUndefined();
     },
@@ -214,7 +211,6 @@ describe("legacy schedule compatibility", () => {
   const input = {
     workspaceId: "workspace",
     civilDate: parseCivilDate("2026-11-10"),
-    environment: "local" as const,
   };
   const now = new Date("2026-11-10T15:00:00Z");
   function client(
@@ -227,9 +223,9 @@ describe("legacy schedule compatibility", () => {
       dailyTrainingAssignment: { findUnique: vi.fn().mockResolvedValue(null) },
       trainingDayActivity: { findMany: vi.fn().mockResolvedValue([]) },
       trainingSessionName: { findMany: async () => [] },
-      planActivation: {
+      trainingPlanActivation: {
         findFirst: vi.fn().mockResolvedValue({
-          trainingPlan: {
+          version: {
             id: "plan",
             trainingSessionDefinition_plan: options.main
               ? [
@@ -307,7 +303,6 @@ describe("materialization idempotency", () => {
     await ensureScheduledTrainingDayInTransaction(transaction, {
       workspaceId: "workspace",
       civilDate: parseCivilDate("2026-11-10"),
-      environment: "local",
     });
     expect(findFirst).toHaveBeenCalledOnce();
     expect(create).not.toHaveBeenCalled();
@@ -318,12 +313,11 @@ describe("materialization idempotency", () => {
       trainingDayActivity: { findFirst: vi.fn().mockResolvedValue(null), create },
       dailyTrainingAssignment: { findUnique: vi.fn().mockResolvedValue(null), create },
       trainingSessionName: { findMany: async () => [] },
-      planActivation: { findFirst: vi.fn().mockResolvedValue(null) },
+      trainingPlanActivation: { findFirst: vi.fn().mockResolvedValue(null) },
     } as unknown as Prisma.TransactionClient;
     await ensureScheduledTrainingDayInTransaction(transaction, {
       workspaceId: "workspace",
       civilDate: parseCivilDate("2026-11-10"),
-      environment: "local",
     });
     expect(create).not.toHaveBeenCalled();
   });

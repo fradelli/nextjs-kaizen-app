@@ -1,4 +1,3 @@
-import type { TrainingEnvironment } from "../domain/training-day.types";
 import type { TrainingPlanManagementResult } from "./training-plan-management.types";
 import type { TrainingPlanManagementRepository } from "./training-repository";
 
@@ -56,19 +55,18 @@ function normalizeName(value: string): string | null {
 }
 
 /**
- * Make the plan version the only active training plan. Recorded workouts keep the version they
+ * Make the plan version the only active training plan of the workspace. Recorded workouts keep the version they
  * used, and future workouts already on the schedule stay until KZ-E06-T13 reconciles them.
  */
 export async function activateTrainingPlan(
   dependencies: ManageTrainingPlansDependencies,
-  input: Readonly<{ planVersionId: string; environment: TrainingEnvironment }>,
+  input: Readonly<{ planVersionId: string }>,
 ): Promise<TrainingPlanManagementResult> {
   if (!planVersionIdPattern.test(input.planVersionId))
     return { status: "invalid", field: "planVersionId" };
   const { workspaceId } = dependencies.resolveWorkspace();
   return dependencies.repository.activateTrainingPlanVersion({
     workspaceId,
-    environment: input.environment,
     planVersionId: input.planVersionId,
   });
 }

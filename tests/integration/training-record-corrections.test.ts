@@ -74,7 +74,6 @@ describe("corrections of a completed workout with PostgreSQL", () => {
         const day = await repository.findTrainingDay({
           workspaceId: fixture.workspace.id,
           civilDate,
-          environment: "local",
         });
         return day.activities[0]!.exerciseExecutions[0]!.itemStatus;
       };
@@ -147,7 +146,6 @@ describe("sport activity at midnight with PostgreSQL", () => {
       const repository = new PrismaTrainingRepository(client);
       const command = {
         workspaceId: fixture.workspace.id,
-        environment: "local" as const,
         civilDate,
         type: "sport_practice" as const,
         name: "Jogo",
@@ -231,7 +229,6 @@ describe("sport activity at midnight with PostgreSQL", () => {
         {
           workspaceId: fixture.anotherWorkspace.id,
           civilDate: "2026-09-26" as CivilDate,
-          environment: "local",
         },
         new Date("2026-09-22T12:00:00Z"),
       );

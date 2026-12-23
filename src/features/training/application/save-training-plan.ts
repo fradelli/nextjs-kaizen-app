@@ -1,4 +1,3 @@
-import type { TrainingEnvironment } from "../domain/training-day.types";
 import {
   normalizeTrainingPlanComposition,
   validateTrainingPlanComposition,
@@ -16,7 +15,6 @@ const planIdPattern = /^[A-Za-z0-9_.:-]{1,200}$/;
 
 export type TrainingPlanCompositionDependencies = Readonly<{
   repository: TrainingPlanCompositionRepository;
-  environment: TrainingEnvironment;
   resolveWorkspace: () => Readonly<{ workspaceId: string }>;
 }>;
 
@@ -57,7 +55,6 @@ export async function saveTrainingPlan(
   const { workspaceId } = dependencies.resolveWorkspace();
   return dependencies.repository.saveTrainingPlan({
     workspaceId,
-    environment: dependencies.environment,
     planId: input.planId,
     expectedRevision: input.expectedRevision,
     idempotencyKey: input.idempotencyKey.toLowerCase(),
@@ -77,7 +74,6 @@ export async function getTrainingPlanComposition(
   const { workspaceId } = dependencies.resolveWorkspace();
   const found = await dependencies.repository.findTrainingPlanComposition({
     workspaceId,
-    environment: dependencies.environment,
     planVersionId: input.planVersionId,
   });
   if (!found) return null;

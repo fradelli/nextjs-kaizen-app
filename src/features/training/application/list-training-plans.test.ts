@@ -36,9 +36,9 @@ describe("listTrainingPlans", () => {
       summary("training_2026_09_v1", "1.9.0", false, "Treino de força"),
     ]);
 
-    const plans = await listTrainingPlans({ repository, environment: "local", resolveWorkspace });
+    const plans = await listTrainingPlans({ repository, resolveWorkspace });
 
-    expect(repository.listTrainingPlans).toHaveBeenCalledWith("local", workspaceId);
+    expect(repository.listTrainingPlans).toHaveBeenCalledWith(workspaceId);
     expect(plans.map((plan) => `${plan.planId}@${plan.version}:${plan.active}`)).toEqual([
       "performance_2026_08_v2@2.1.0:true",
       "training_2026_09_v1@1.10.0:false",
@@ -61,7 +61,7 @@ describe("listTrainingPlans", () => {
       summary("training_2026_09_v1", "revision-1"),
     ]);
 
-    const plans = await listTrainingPlans({ repository, environment: "local", resolveWorkspace });
+    const plans = await listTrainingPlans({ repository, resolveWorkspace });
 
     expect(plans.map((plan) => plan.id)).toEqual(["training_2026_09_v1@revision-2"]);
   });
@@ -72,7 +72,7 @@ describe("listTrainingPlans", () => {
       summary("training_2026_09_v1", "1.1.0"),
     ]);
 
-    const plans = await listTrainingPlans({ repository, environment: "local", resolveWorkspace });
+    const plans = await listTrainingPlans({ repository, resolveWorkspace });
 
     expect(plans).toHaveLength(1);
     expect(plans[0]).toMatchObject({ version: "1.0.0", active: true, name: null });

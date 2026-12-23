@@ -1,13 +1,9 @@
-import type {
-  TrainingEnvironment,
-  TrainingPlanSummarySnapshot,
-} from "../domain/training-day.types";
+import type { TrainingPlanSummarySnapshot } from "../domain/training-day.types";
 import type { TrainingPlanListItemDto } from "./training-dto";
 import type { TrainingPlanCatalogRepository } from "./training-repository";
 
 export type ListTrainingPlansDependencies = Readonly<{
   repository: TrainingPlanCatalogRepository;
-  environment: TrainingEnvironment;
   resolveWorkspace: () => Readonly<{ workspaceId: string }>;
 }>;
 
@@ -19,10 +15,7 @@ export async function listTrainingPlans(
   dependencies: ListTrainingPlansDependencies,
 ): Promise<readonly TrainingPlanListItemDto[]> {
   const { workspaceId } = dependencies.resolveWorkspace();
-  const versions = await dependencies.repository.listTrainingPlans(
-    dependencies.environment,
-    workspaceId,
-  );
+  const versions = await dependencies.repository.listTrainingPlans(workspaceId);
   return Object.freeze(
     groupTrainingPlanVersions(versions)
       .map((group) => pickDisplayedVersion(group))

@@ -11,6 +11,7 @@ import type { ImportDatabaseFixtureContext } from "./import-database.fixture.typ
 
 export async function withImportDatabase(
   run: (client: PrismaClient, context: ImportDatabaseFixtureContext) => Promise<void>,
+  options: Readonly<{ beforePlansPerWorkspace?: (admin: Client) => Promise<void> }> = {},
 ): Promise<void> {
   const { directUrl: connectionString } = getTestDatabaseConfiguration(process.env);
   const schema = `kaizen_import_test_${randomUUID().replaceAll("-", "")}`;
@@ -130,6 +131,19 @@ export async function withImportDatabase(
         "utf8",
       ),
     );
+    const plansPerWorkspace = readFileSync(
+      "prisma/migrations/20261221010000_training_plans_per_workspace/migration.sql",
+      "utf8",
+    );
+    if (options.beforePlansPerWorkspace) {
+      // The test seeds the previous schema with SQL, then applies the migration itself.
+      await options.beforePlansPerWorkspace(admin);
+      await admin.query(plansPerWorkspace);
+      client = createConnection();
+      await run(client, { schema, createConnection });
+      return;
+    }
+    await admin.query(plansPerWorkspace);
     client = createConnection();
     await run(client, { schema, createConnection });
   } finally {

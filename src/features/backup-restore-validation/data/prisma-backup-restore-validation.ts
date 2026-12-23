@@ -89,15 +89,17 @@ export async function importCanonicalRecoverySource(
   repositoryRoot: string,
 ): Promise<string> {
   const snapshot = await readPlanDefinitionsFromGit(repositoryRoot);
+  // The import writes the training plans to a workspace that must already exist.
+  const workspace = await client.workspace.create({ data: {} });
   await importVersionedPlanDefinitions(
     {
       readSnapshot: async () => snapshot,
       validateSnapshot: validatePlanDefinitionSnapshot,
-      repository: new PrismaPlanDefinitionImportRepository(client),
+      repository: new PrismaPlanDefinitionImportRepository(client, workspace.id),
     },
     "local",
   );
-  await activateRecoveryTrainingPlan(client, snapshot);
+  await activateRecoveryTrainingPlan(client, workspace.id, snapshot);
   return snapshot.commit;
 }
 
@@ -107,6 +109,7 @@ export async function importCanonicalRecoverySource(
  */
 async function activateRecoveryTrainingPlan(
   client: PrismaClient,
+  workspaceId: string,
   snapshot: PlanDefinitionSnapshot,
 ): Promise<void> {
   const pointer = findPlanDefinitionSource(snapshot.sources, "training_pointer");
@@ -119,12 +122,18 @@ async function activateRecoveryTrainingPlan(
     : undefined;
   if (!plan) throw new BackupRestoreValidationError("SOURCE_PREPARATION_FAILED");
   const version = await client.trainingPlanVersion.findUnique({
-    where: { planId_version: { planId: plan.document.plan_id, version: plan.document.version } },
+    where: {
+      workspaceId_planId_version: {
+        workspaceId,
+        planId: plan.document.plan_id,
+        version: plan.document.version,
+      },
+    },
     select: { id: true },
   });
   if (!version) throw new BackupRestoreValidationError("SOURCE_PREPARATION_FAILED");
   const result = await new PrismaTrainingPlanCatalogRepository(client).activateTrainingPlanVersion({
-    environment: "local",
+    workspaceId,
     planVersionId: version.id,
   });
   if (result.status !== "saved" && result.status !== "unchanged")
@@ -132,15 +141,16 @@ async function activateRecoveryTrainingPlan(
 }
 
 export async function createRecoveryCanary(client: PrismaClient): Promise<RecoveryCanaryIdentity> {
-  const trainingActivation = await client.planActivation.findFirst({
-    where: { domain: "training", logicalEnvironment: "local", supersededAt: null },
+  const trainingActivation = await client.trainingPlanActivation.findFirst({
+    where: { supersededAt: null },
   });
   const nutritionActivation = await client.planActivation.findFirst({
     where: { domain: "nutrition", logicalEnvironment: "local", supersededAt: null },
   });
-  if (!trainingActivation?.trainingPlanVersionId || !nutritionActivation?.nutritionPlanVersionId)
+  if (!trainingActivation || !nutritionActivation?.nutritionPlanVersionId)
     throw new BackupRestoreValidationError("SOURCE_PREPARATION_FAILED");
-  const trainingPlanVersionId = trainingActivation.trainingPlanVersionId;
+  // Records may use only the plans of their own workspace.
+  const { workspaceId, trainingPlanVersionId } = trainingActivation;
   const nutritionPlanVersionId = nutritionActivation.nutritionPlanVersionId;
   const prescription = await client.trainingExerciseDefinition.findFirst({
     where: { trainingPlanVersionId },
@@ -176,11 +186,10 @@ export async function createRecoveryCanary(client: PrismaClient): Promise<Recove
   if (!trainingSession || !prescription || !dayType || !meal || !option)
     throw new BackupRestoreValidationError("SOURCE_PREPARATION_FAILED");
   return client.$transaction(async (transaction) => {
-    const workspace = await transaction.workspace.create({ data: {} });
     const civilDate = new Date("2026-09-15T00:00:00.000Z");
     const pairingRateLimit = await transaction.pairingRateLimit.create({
       data: {
-        workspaceId: workspace.id,
+        workspaceId,
         bucketKey: "global",
         windowStartedAt: civilDate,
         attemptCount: 1,
@@ -189,7 +198,7 @@ export async function createRecoveryCanary(client: PrismaClient): Promise<Recove
     });
     const trainingAssignment = await transaction.dailyTrainingAssignment.create({
       data: {
-        workspaceId: workspace.id,
+        workspaceId,
         civilDate,
         kind: "training",
         trainingPlanVersionId,
@@ -198,7 +207,7 @@ export async function createRecoveryCanary(client: PrismaClient): Promise<Recove
     });
     const trainingExecution = await transaction.trainingExecution.create({
       data: {
-        workspaceId: workspace.id,
+        workspaceId,
         assignmentId: trainingAssignment.id,
         trainingPlanVersionId,
         status: "in_progress",
@@ -206,7 +215,7 @@ export async function createRecoveryCanary(client: PrismaClient): Promise<Recove
     });
     const exerciseExecution = await transaction.trainingExerciseExecution.create({
       data: {
-        workspaceId: workspace.id,
+        workspaceId,
         trainingExecutionId: trainingExecution.id,
         trainingPlanVersionId,
         sessionDefinitionId: prescription.sessionDefinitionId,
@@ -217,7 +226,7 @@ export async function createRecoveryCanary(client: PrismaClient): Promise<Recove
     });
     const setExecution = await transaction.trainingSetExecution.create({
       data: {
-        workspaceId: workspace.id,
+        workspaceId,
         exerciseExecutionId: exerciseExecution.id,
         setNumber: 1,
         status: "pending",
@@ -225,7 +234,7 @@ export async function createRecoveryCanary(client: PrismaClient): Promise<Recove
     });
     const nutritionAssignment = await transaction.dailyNutritionAssignment.create({
       data: {
-        workspaceId: workspace.id,
+        workspaceId,
         civilDate,
         nutritionPlanVersionId,
         dayTypeId: dayType.id,
@@ -233,7 +242,7 @@ export async function createRecoveryCanary(client: PrismaClient): Promise<Recove
     });
     const mealExecution = await transaction.mealExecution.create({
       data: {
-        workspaceId: workspace.id,
+        workspaceId,
         assignmentId: nutritionAssignment.id,
         nutritionPlanVersionId,
         mealDefinitionId: meal.id,
@@ -242,7 +251,7 @@ export async function createRecoveryCanary(client: PrismaClient): Promise<Recove
       },
     });
     return {
-      workspaceId: workspace.id,
+      workspaceId,
       pairingRateLimitId: pairingRateLimit.id,
       trainingAssignmentId: trainingAssignment.id,
       trainingExecutionId: trainingExecution.id,
@@ -264,6 +273,8 @@ export async function readRecoverySnapshot(
     ["importBatches", await client.importBatch.count()],
     ["planActivations", await client.planActivation.count()],
     ["exerciseDefinitions", await client.exerciseDefinition.count()],
+    ["workspaceTrainingPlans", await client.trainingPlan.count()],
+    ["trainingPlanActivations", await client.trainingPlanActivation.count()],
     ["trainingPlans", await client.trainingPlanVersion.count()],
     ["trainingSessions", await client.trainingSessionDefinition.count()],
     ["trainingPrescriptions", await client.trainingExerciseDefinition.count()],
@@ -280,6 +291,14 @@ export async function readRecoverySnapshot(
     ["mealExecutions", await client.mealExecution.count()],
   ] as const);
   const workspaceCountEntries = await Promise.all([
+    [
+      "trainingPlans",
+      await client.trainingPlan.count({ where: { workspaceId: canary.workspaceId } }),
+    ],
+    [
+      "trainingPlanActivations",
+      await client.trainingPlanActivation.count({ where: { workspaceId: canary.workspaceId } }),
+    ],
     [
       "pairingRateLimits",
       await client.pairingRateLimit.count({ where: { workspaceId: canary.workspaceId } }),
@@ -309,10 +328,14 @@ export async function readRecoverySnapshot(
       await client.mealExecution.count({ where: { workspaceId: canary.workspaceId } }),
     ],
   ] as const);
-  const activations = await client.planActivation.findMany({
-    where: { logicalEnvironment: "local", supersededAt: null },
-    include: { trainingPlan: true, nutritionPlan: true },
-    orderBy: { domain: "asc" },
+  const trainingActivations = await client.trainingPlanActivation.findMany({
+    where: { supersededAt: null },
+    include: { version: true },
+    orderBy: { workspaceId: "asc" },
+  });
+  const nutritionActivations = await client.planActivation.findMany({
+    where: { domain: "nutrition", logicalEnvironment: "local", supersededAt: null },
+    include: { nutritionPlan: true },
   });
   const canaryChecks = await Promise.all([
     client.workspace.findUnique({ where: { id: canary.workspaceId }, select: { id: true } }),
@@ -348,11 +371,15 @@ export async function readRecoverySnapshot(
   return {
     entityCounts: Object.fromEntries(entityCountEntries),
     workspaceCounts: Object.fromEntries(workspaceCountEntries),
-    activePlans: activations.map((activation) =>
-      activation.trainingPlan
-        ? `training:${activation.trainingPlan.planId}:${activation.trainingPlan.version}`
-        : `nutrition:${activation.nutritionPlan?.planId}:${activation.nutritionPlan?.version}`,
-    ),
+    activePlans: [
+      ...trainingActivations.map(
+        ({ workspaceId, version }) =>
+          `training:${workspaceId}:${version.planId}:${version.version}`,
+      ),
+      ...nutritionActivations.map(
+        ({ nutritionPlan }) => `nutrition:${nutritionPlan?.planId}:${nutritionPlan?.version}`,
+      ),
+    ],
     canaryRows: canaryChecks.map((row, index) => `${index}:${row?.id ?? "missing"}`),
   };
 }

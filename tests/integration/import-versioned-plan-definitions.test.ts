@@ -16,12 +16,18 @@ import { withImportDatabase } from "./fixtures/import-database.fixture";
 import { createDatabaseFixture } from "./fixtures/database.fixture";
 import { canonicalTrainingCounts } from "./fixtures/canonical-training-counts.fixture";
 
+/** The workspace that receives the imported training plans, created once per database. */
+async function importWorkspace(client: PrismaClient): Promise<string> {
+  const existing = await client.workspace.findFirst({ orderBy: { createdAt: "asc" } });
+  return (existing ?? (await client.workspace.create({ data: {} }))).id;
+}
 async function run(client: PrismaClient, snapshot: PlanDefinitionSnapshot) {
+  const workspaceId = await importWorkspace(client);
   return importVersionedPlanDefinitions(
     {
       readSnapshot: async () => snapshot,
       validateSnapshot: validatePlanDefinitionSnapshot,
-      repository: new PrismaPlanDefinitionImportRepository(client),
+      repository: new PrismaPlanDefinitionImportRepository(client, workspaceId),
     },
     "local",
   );
@@ -39,6 +45,8 @@ async function state(client: PrismaClient) {
   return {
     batches: await client.importBatch.findMany({ orderBy: { sourcePath: "asc" } }),
     activations: await client.planActivation.findMany({ orderBy: { id: "asc" } }),
+    trainingActivations: await client.trainingPlanActivation.findMany({ orderBy: { id: "asc" } }),
+    trainingPlanRows: await client.trainingPlan.findMany({ orderBy: { id: "asc" } }),
     training: await client.trainingPlanVersion.findMany({ orderBy: { id: "asc" } }),
     nutrition: await client.nutritionPlanVersion.findMany({ orderBy: { id: "asc" } }),
   };
@@ -59,7 +67,12 @@ describe("importação canônica em PostgreSQL real", () => {
           session.exercises.map((exercise) => exercise.exercise_id),
         ),
       );
-      const repository = new PrismaPlanDefinitionImportRepository(client, undefined, true);
+      const repository = new PrismaPlanDefinitionImportRepository(
+        client,
+        await importWorkspace(client),
+        undefined,
+        true,
+      );
       const first = await repository.persistSnapshot(snapshot, "local");
       expect(first.created.trainingPlans).toBe(1);
       expect(await client.exerciseDefinition.count()).toBe(selectedExerciseIds.size);
@@ -109,6 +122,7 @@ describe("importação canônica em PostgreSQL real", () => {
       // Only nutrition follows its pointer; the active training plan is chosen in the app.
       expect(first.activationsChanged).toBe(1);
       expect(await client.planActivation.count({ where: { domain: "training" } })).toBe(0);
+      expect(await client.trainingPlanActivation.count()).toBe(0);
       const expectedTraining = canonicalTrainingCounts(snapshot);
       expect(first.created.exercises).toBe(expectedTraining.exercises);
       expect(first.created.trainingPlans).toBe(expectedTraining.trainingPlans);
@@ -226,10 +240,12 @@ describe("importação canônica em PostgreSQL real", () => {
       expect(await client.importBatch.count()).toBe(0);
       expect(await client.exerciseDefinition.count()).toBe(0);
       expect(await client.planActivation.count()).toBe(0);
+      expect(await client.trainingPlan.count()).toBe(0);
     }));
   it("concorrência confirma uma importação e um no-op sem duplicatas", () =>
     withImportDatabase(async (client) => {
       const snapshot = await readPlanDefinitionsFromGit(process.cwd());
+      await importWorkspace(client);
       const results = await Promise.all([run(client, snapshot), run(client, snapshot)]);
       expect(results.map((result) => result.result).sort()).toEqual(["imported", "no-op"]);
       expect(await client.importBatch.count()).toBe(snapshot.sources.length);
@@ -251,7 +267,7 @@ describe("importação canônica em PostgreSQL real", () => {
       });
       await expect(
         new PrismaTrainingPlanCatalogRepository(client).activateTrainingPlanVersion({
-          environment: "local",
+          workspaceId: chosen.workspaceId,
           planVersionId: chosen.id,
         }),
       ).resolves.toEqual({ status: "saved" });
@@ -281,15 +297,14 @@ describe("importação canônica em PostgreSQL real", () => {
       const report = await run(client, changed);
       expect(report.activationsChanged).toBe(0);
       expect((await run(client, snapshot)).activationsChanged).toBe(0);
-      const training = await client.planActivation.findMany({
-        where: { logicalEnvironment: "local", domain: "training" },
-      });
+      const training = await client.trainingPlanActivation.findMany();
       expect(training).toHaveLength(1);
       expect(training[0]).toMatchObject({
+        workspaceId: chosen.workspaceId,
         trainingPlanVersionId: chosen.id,
-        pointerImportBatchId: null,
         supersededAt: null,
       });
+      expect(await client.planActivation.count({ where: { domain: "training" } })).toBe(0);
       expect(
         await client.trainingExecution.findUniqueOrThrow({ where: { id: fixture.execution.id } }),
       ).toEqual(execution);

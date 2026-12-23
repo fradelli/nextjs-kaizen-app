@@ -102,6 +102,10 @@ resolvido pelo servidor, sem host, URL ou credencial. Índice único parcial
 Trocar ponteiro fecha a ativação anterior e insere outra atomicamente. Reativar
 a mesma versão ativa é no-op. Versões e dias históricos não são atualizados.
 
+Since KZ-E17-T08 the app reads and writes only nutrition activations here. Training
+rows stay for the previous build; the active training plan is in
+`TrainingPlanActivation`.
+
 ### 4. PairingRateLimit
 
 Colunas pessoais: `id`, `workspace_id`, `bucket_key text`,
@@ -150,6 +154,11 @@ Colunas: `id`, `plan_id text`, `version text`, `source_status text`,
 FK ao lote preserva schema, hash, commit e documento completo, inclusive regras
 globais e observações não projetadas. Mesmo ID/versão com outro hash é conflito.
 
+Since KZ-E17-T08 every version has `workspace_id uuid FK Workspace` and is unique
+by `(workspace_id,plan_id,version)`, so two workspaces can hold the same plan ID and
+version. Workouts, exercise items, and sets carry the same `workspace_id`, and every
+composite FK to a plan, workout, or item includes it.
+
 ### 7. TrainingSessionDefinition
 
 Colunas: `id`, `training_plan_version_id uuid FK TrainingPlanVersion`,
@@ -172,6 +181,26 @@ a versão. UNIQUE `(session_definition_id,ordinal)` e
 rest >= 0 ou null quando desconhecido. Exercício pode aparecer mais de uma vez:
 não impor unique por exercise_id. normalized_dose é exatamente a regra revisada
 daquela string, com unidade, escopo, faixa e qualifier; não parsear livremente na UI.
+
+### 8a. Training plans per workspace (KZ-E17-T08)
+
+`training_plan` holds one row per plan in a workspace: `(workspace_id,plan_id)` is
+unique and `current_version_id` points to a version of the same workspace and plan.
+Revision 0 marks a plan never saved in the app; the migration and the import create
+that row for imported plans.
+
+`training_plan_activation` holds the active training plan of each workspace:
+`id`, `workspace_id`, `training_plan_version_id`, `activated_at`,
+`superseded_at?`, `created_at`. FK `(workspace_id,training_plan_version_id)` to the
+version, a partial unique index on `workspace_id WHERE superseded_at IS NULL`, and
+`superseded_at >= activated_at`. Rows are only closed, never changed or deleted.
+Activating closes the current row and inserts another in one transaction; a
+workspace without a row has no active plan and an empty calendar.
+
+Assignments, activities, and exercise executions reference the version, workout,
+and item through FKs that include their own `workspace_id`, so no record can point
+to a plan of another workspace. A version used by any of them cannot lose its
+content.
 
 ## Operação de treino (privada)
 

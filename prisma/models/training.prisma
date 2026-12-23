@@ -114,6 +114,7 @@ model ExerciseDefinition {
 
 model TrainingPlanVersion {
   id                             String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId                    String                      @map("workspace_id") @db.Uuid
   planId                         String                      @map("plan_id") @db.Text
   version                        String                      @db.Text
   sourceStatus                   String                      @map("source_status") @db.Text
@@ -129,17 +130,21 @@ model TrainingPlanVersion {
   trainingSessionDefinition_plan TrainingSessionDefinition[] @relation("TrainingSessionDefinition_plan")
   dailyTrainingAssignment_plan   DailyTrainingAssignment[]   @relation("DailyTrainingAssignment_plan")
   trainingDayActivity_plan       TrainingDayActivity[]       @relation("TrainingDayActivity_plan")
+  workspace                      Workspace                   @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "training_plan_version_workspace_fk")
+  activations                    TrainingPlanActivation[]
   currentOf                      TrainingPlan[]
   saveReceipts                   TrainingPlanSaveReceipt[]
 
-  @@unique([planId, version], map: "training_plan_version_u1")
-  @@unique([id, planId], map: "training_plan_version_u3")
+  @@unique([workspaceId, planId, version], map: "training_plan_version_u1")
+  @@unique([workspaceId, id, planId], map: "training_plan_version_u3")
+  @@unique([workspaceId, id], map: "training_plan_version_u4")
   @@unique([importBatchId], map: "training_plan_version_u2")
   @@map("training_plan_version")
 }
 
 model TrainingSessionDefinition {
   id                                         String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId                                String                       @map("workspace_id") @db.Uuid
   trainingPlanVersionId                      String                       @map("training_plan_version_id") @db.Uuid
   sessionId                                  String                       @map("session_id") @db.Text
   name                                       String                       @db.Text
@@ -152,7 +157,7 @@ model TrainingSessionDefinition {
   /// Plan order of the workout; `null` for imported workouts, which keep their session ID order.
   ordinal                                    Int?
   createdAt                                  DateTime                     @default(now()) @map("created_at") @db.Timestamptz(6)
-  plan                                       TrainingPlanVersion          @relation("TrainingSessionDefinition_plan", fields: [trainingPlanVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "training_session_definition_plan_fk")
+  plan                                       TrainingPlanVersion          @relation("TrainingSessionDefinition_plan", fields: [workspaceId, trainingPlanVersionId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict, map: "training_session_definition_plan_fk")
   trainingExerciseDefinition_session         TrainingExerciseDefinition[] @relation("TrainingExerciseDefinition_session")
   dailyTrainingAssignment_mainSession        DailyTrainingAssignment[]    @relation("DailyTrainingAssignment_mainSession")
   dailyTrainingAssignment_preparationSession DailyTrainingAssignment[]    @relation("DailyTrainingAssignment_preparationSession")
@@ -160,12 +165,13 @@ model TrainingSessionDefinition {
   trainingDayActivity_preparationSession     TrainingDayActivity[]        @relation("TrainingDayActivity_preparationSession")
 
   @@unique([trainingPlanVersionId, sessionId], map: "training_session_definition_u1")
-  @@unique([trainingPlanVersionId, id], map: "training_session_definition_u2")
+  @@unique([workspaceId, trainingPlanVersionId, id], map: "training_session_definition_u2")
   @@map("training_session_definition")
 }
 
 model TrainingExerciseDefinition {
   id                                             String                              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId                                    String                              @map("workspace_id") @db.Uuid
   trainingPlanVersionId                          String                              @map("training_plan_version_id") @db.Uuid
   sessionDefinitionId                            String                              @map("session_definition_id") @db.Uuid
   exerciseDefinitionId                           String                              @map("exercise_definition_id") @db.Uuid
@@ -183,7 +189,7 @@ model TrainingExerciseDefinition {
   /// Identity of the exercise item across saves of its plan.
   logicalId                                      String                              @default(dbgenerated("(gen_random_uuid())::text")) @map("logical_id")
   createdAt                                      DateTime                            @default(now()) @map("created_at") @db.Timestamptz(6)
-  session                                        TrainingSessionDefinition           @relation("TrainingExerciseDefinition_session", fields: [trainingPlanVersionId, sessionDefinitionId], references: [trainingPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "training_exercise_definition_session_fk")
+  session                                        TrainingSessionDefinition           @relation("TrainingExerciseDefinition_session", fields: [workspaceId, trainingPlanVersionId, sessionDefinitionId], references: [workspaceId, trainingPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "training_exercise_definition_session_fk")
   exercise                                       ExerciseDefinition                  @relation("TrainingExerciseDefinition_exercise", fields: [exerciseDefinitionId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "training_exercise_definition_exercise_fk")
   trainingExerciseExecution_prescription         TrainingExerciseExecution[]         @relation("TrainingExerciseExecution_prescription")
   trainingActivityExerciseExecution_prescription TrainingActivityExerciseExecution[] @relation("TrainingActivityExerciseExecution_prescription")
@@ -191,7 +197,7 @@ model TrainingExerciseDefinition {
 
   @@unique([sessionDefinitionId, ordinal], map: "training_exercise_definition_u1")
   @@unique([sessionDefinitionId, logicalId], map: "training_exercise_definition_u3")
-  @@unique([trainingPlanVersionId, sessionDefinitionId, id], map: "training_exercise_definition_u2")
+  @@unique([workspaceId, trainingPlanVersionId, sessionDefinitionId, id], map: "training_exercise_definition_u2")
   @@index([exerciseDefinitionId], map: "training_exercise_definition_i1")
   @@map("training_exercise_definition")
 }
@@ -210,9 +216,9 @@ model DailyTrainingAssignment {
   createdAt                           DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt                           DateTime                   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   revision                            Int                        @default(0)
-  plan                                TrainingPlanVersion?       @relation("DailyTrainingAssignment_plan", fields: [trainingPlanVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "daily_training_assignment_plan_fk")
-  mainSession                         TrainingSessionDefinition? @relation("DailyTrainingAssignment_mainSession", fields: [trainingPlanVersionId, mainSessionId], references: [trainingPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "daily_training_assignment_main_session_fk")
-  preparationSession                  TrainingSessionDefinition? @relation("DailyTrainingAssignment_preparationSession", fields: [trainingPlanVersionId, preparationSessionId], references: [trainingPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "daily_training_assignment_preparation_session_fk")
+  plan                                TrainingPlanVersion?       @relation("DailyTrainingAssignment_plan", fields: [workspaceId, trainingPlanVersionId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict, map: "daily_training_assignment_plan_fk")
+  mainSession                         TrainingSessionDefinition? @relation("DailyTrainingAssignment_mainSession", fields: [workspaceId, trainingPlanVersionId, mainSessionId], references: [workspaceId, trainingPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "daily_training_assignment_main_session_fk")
+  preparationSession                  TrainingSessionDefinition? @relation("DailyTrainingAssignment_preparationSession", fields: [workspaceId, trainingPlanVersionId, preparationSessionId], references: [workspaceId, trainingPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "daily_training_assignment_preparation_session_fk")
   workspace                           Workspace                  @relation("DailyTrainingAssignment_workspace", fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "daily_training_assignment_workspace_fk")
   trainingExecution_assignment        TrainingExecution?         @relation("TrainingExecution_assignment")
   trainingExecution_assignmentVersion TrainingExecution[]        @relation("TrainingExecution_assignmentVersion")
@@ -221,8 +227,8 @@ model DailyTrainingAssignment {
   @@unique([workspaceId, civilDate], map: "daily_training_assignment_u1")
   @@unique([workspaceId, id, trainingPlanVersionId], map: "daily_training_assignment_u2")
   @@unique([workspaceId, id], map: "daily_training_assignment_u3")
-  @@index([trainingPlanVersionId, mainSessionId], map: "daily_training_assignment_i1")
-  @@index([trainingPlanVersionId, preparationSessionId], map: "daily_training_assignment_i2")
+  @@index([workspaceId, trainingPlanVersionId, mainSessionId], map: "daily_training_assignment_i1")
+  @@index([workspaceId, trainingPlanVersionId, preparationSessionId], map: "daily_training_assignment_i2")
   @@map("daily_training_assignment")
 }
 
@@ -267,14 +273,14 @@ model TrainingExerciseExecution {
   updatedAt                              DateTime                   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   revision                               Int                        @default(0)
   execution                              TrainingExecution          @relation("TrainingExerciseExecution_execution", fields: [workspaceId, trainingExecutionId, trainingPlanVersionId], references: [workspaceId, id, trainingPlanVersionId], onDelete: Restrict, onUpdate: Restrict, map: "training_exercise_execution_execution_fk")
-  prescription                           TrainingExerciseDefinition @relation("TrainingExerciseExecution_prescription", fields: [trainingPlanVersionId, sessionDefinitionId, exerciseDefinitionId], references: [trainingPlanVersionId, sessionDefinitionId, id], onDelete: Restrict, onUpdate: Restrict, map: "training_exercise_execution_prescription_fk")
+  prescription                           TrainingExerciseDefinition @relation("TrainingExerciseExecution_prescription", fields: [workspaceId, trainingPlanVersionId, sessionDefinitionId, exerciseDefinitionId], references: [workspaceId, trainingPlanVersionId, sessionDefinitionId, id], onDelete: Restrict, onUpdate: Restrict, map: "training_exercise_execution_prescription_fk")
   workspace                              Workspace                  @relation("TrainingExerciseExecution_workspace", fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "training_exercise_execution_workspace_fk")
   trainingSetExecution_exerciseExecution TrainingSetExecution[]     @relation("TrainingSetExecution_exerciseExecution")
 
   @@unique([workspaceId, trainingExecutionId, exerciseDefinitionId, role], map: "training_exercise_execution_u1")
   @@unique([workspaceId, id], map: "training_exercise_execution_u2")
   @@index([workspaceId, trainingExecutionId, trainingPlanVersionId], map: "training_exercise_execution_i1")
-  @@index([trainingPlanVersionId, sessionDefinitionId, exerciseDefinitionId], map: "training_exercise_execution_i2")
+  @@index([workspaceId, trainingPlanVersionId, sessionDefinitionId, exerciseDefinitionId], map: "training_exercise_execution_i2")
   @@map("training_exercise_execution")
 }
 
@@ -332,9 +338,9 @@ model TrainingDayActivity {
   parent                         TrainingDayActivity?                @relation("TrainingDayActivity_preparation", fields: [workspaceId, parentActivityId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict, map: "training_day_activity_parent_fk")
   preparations                   TrainingDayActivity[]               @relation("TrainingDayActivity_preparation")
   assignment                     DailyTrainingAssignment?            @relation("TrainingDayActivity_assignment", fields: [workspaceId, assignmentId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict, map: "training_day_activity_assignment_fk")
-  plan                           TrainingPlanVersion?                @relation("TrainingDayActivity_plan", fields: [trainingPlanVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "training_day_activity_plan_fk")
-  session                        TrainingSessionDefinition?          @relation("TrainingDayActivity_mainSession", fields: [trainingPlanVersionId, sessionDefinitionId], references: [trainingPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "training_day_activity_main_session_fk")
-  preparationSession             TrainingSessionDefinition?          @relation("TrainingDayActivity_preparationSession", fields: [trainingPlanVersionId, preparationSessionDefinitionId], references: [trainingPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "training_day_activity_preparation_session_fk")
+  plan                           TrainingPlanVersion?                @relation("TrainingDayActivity_plan", fields: [workspaceId, trainingPlanVersionId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict, map: "training_day_activity_plan_fk")
+  session                        TrainingSessionDefinition?          @relation("TrainingDayActivity_mainSession", fields: [workspaceId, trainingPlanVersionId, sessionDefinitionId], references: [workspaceId, trainingPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "training_day_activity_main_session_fk")
+  preparationSession             TrainingSessionDefinition?          @relation("TrainingDayActivity_preparationSession", fields: [workspaceId, trainingPlanVersionId, preparationSessionDefinitionId], references: [workspaceId, trainingPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "training_day_activity_preparation_session_fk")
   intervals                      TrainingActivityExecutionInterval[] @relation("TrainingActivityExecutionInterval_activity")
   exerciseExecutions             TrainingActivityExerciseExecution[] @relation("TrainingActivityExerciseExecution_activity")
 
@@ -342,8 +348,8 @@ model TrainingDayActivity {
   @@unique([workspaceId, assignmentId], map: "training_day_activity_u2")
   @@index([workspaceId, civilDate, plannedStartMinute], map: "training_day_activity_i1")
   @@index([workspaceId, parentActivityId], map: "training_day_activity_i2")
-  @@index([trainingPlanVersionId, sessionDefinitionId], map: "training_day_activity_i3")
-  @@index([trainingPlanVersionId, preparationSessionDefinitionId], map: "training_day_activity_i4")
+  @@index([workspaceId, trainingPlanVersionId, sessionDefinitionId], map: "training_day_activity_i3")
+  @@index([workspaceId, trainingPlanVersionId, preparationSessionDefinitionId], map: "training_day_activity_i4")
   @@map("training_day_activity")
 }
 
@@ -376,13 +382,13 @@ model TrainingActivityExerciseExecution {
   updatedAt             DateTime                       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   revision              Int                            @default(0)
   activity              TrainingDayActivity            @relation("TrainingActivityExerciseExecution_activity", fields: [workspaceId, activityId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict, map: "training_activity_exercise_execution_activity_fk")
-  prescription          TrainingExerciseDefinition     @relation("TrainingActivityExerciseExecution_prescription", fields: [trainingPlanVersionId, sessionDefinitionId, exerciseDefinitionId], references: [trainingPlanVersionId, sessionDefinitionId, id], onDelete: Restrict, onUpdate: Restrict, map: "training_activity_exercise_execution_prescription_fk")
+  prescription          TrainingExerciseDefinition     @relation("TrainingActivityExerciseExecution_prescription", fields: [workspaceId, trainingPlanVersionId, sessionDefinitionId, exerciseDefinitionId], references: [workspaceId, trainingPlanVersionId, sessionDefinitionId, id], onDelete: Restrict, onUpdate: Restrict, map: "training_activity_exercise_execution_prescription_fk")
   workspace             Workspace                      @relation("TrainingActivityExerciseExecution_workspace", fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "training_activity_exercise_execution_workspace_fk")
   sets                  TrainingActivitySetExecution[] @relation("TrainingActivitySetExecution_exerciseExecution")
 
   @@unique([workspaceId, activityId, exerciseDefinitionId, role], map: "training_activity_exercise_execution_u1")
   @@unique([workspaceId, id], map: "training_activity_exercise_execution_u2")
-  @@index([trainingPlanVersionId, sessionDefinitionId, exerciseDefinitionId], map: "training_activity_exercise_execution_i1")
+  @@index([workspaceId, trainingPlanVersionId, sessionDefinitionId, exerciseDefinitionId], map: "training_activity_exercise_execution_i1")
   @@map("training_activity_exercise_execution")
 }
 
@@ -411,11 +417,12 @@ model TrainingActivitySetExecution {
 
 /// Name a person gives to a training plan; every version of the plan shares it.
 model TrainingPlanName {
-  workspaceId String    @map("workspace_id") @db.Uuid
-  planId      String    @map("plan_id") @db.Text
-  name        String    @db.Text
-  updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
-  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  workspaceId String       @map("workspace_id") @db.Uuid
+  planId      String       @map("plan_id") @db.Text
+  name        String       @db.Text
+  updatedAt   DateTime     @default(now()) @map("updated_at") @db.Timestamptz(6)
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  plan        TrainingPlan @relation(fields: [workspaceId, planId], references: [workspaceId, planId], onDelete: Restrict, onUpdate: Restrict, map: "training_plan_name_plan_fk")
 
   @@id([workspaceId, planId])
   @@map("training_plan_name")
@@ -423,12 +430,13 @@ model TrainingPlanName {
 
 /// Name a person gives to a workout of a plan; every version of the plan shares it.
 model TrainingSessionName {
-  workspaceId String    @map("workspace_id") @db.Uuid
-  planId      String    @map("plan_id") @db.Text
-  sessionId   String    @map("session_id") @db.Text
-  name        String    @db.Text
-  updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
-  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  workspaceId String       @map("workspace_id") @db.Uuid
+  planId      String       @map("plan_id") @db.Text
+  sessionId   String       @map("session_id") @db.Text
+  name        String       @db.Text
+  updatedAt   DateTime     @default(now()) @map("updated_at") @db.Timestamptz(6)
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  plan        TrainingPlan @relation(fields: [workspaceId, planId], references: [workspaceId, planId], onDelete: Restrict, onUpdate: Restrict, map: "training_session_name_plan_fk")
 
   @@id([workspaceId, planId, sessionId])
   @@map("training_session_name")
@@ -440,21 +448,25 @@ model TrainingPlan {
   workspaceId      String                    @map("workspace_id") @db.Uuid
   planId           String                    @map("plan_id")
   currentVersionId String                    @map("current_version_id") @db.Uuid
+  /// `0` for an imported plan never saved in the app.
   revision         Int
   createdAt        DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime                  @default(now()) @map("updated_at") @db.Timestamptz(6)
   workspace        Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
-  currentVersion   TrainingPlanVersion       @relation(fields: [currentVersionId, planId], references: [id, planId], onDelete: Restrict, onUpdate: Restrict, map: "training_plan_current_version_id_plan_id_fkey")
+  currentVersion   TrainingPlanVersion       @relation(fields: [workspaceId, currentVersionId, planId], references: [workspaceId, id, planId], onDelete: Restrict, onUpdate: Restrict, map: "training_plan_current_version_fk")
+  planName         TrainingPlanName?
+  sessionNames     TrainingSessionName[]
   saveReceipts     TrainingPlanSaveReceipt[]
 
   @@unique([workspaceId, planId])
-  @@index([currentVersionId, planId])
+  @@index([workspaceId, currentVersionId, planId])
   @@map("training_plan")
 }
 
 /// One set prescribed in an exercise item the app wrote, in order.
 model TrainingSetPrescription {
   id                     String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId            String                     @map("workspace_id") @db.Uuid
   trainingPlanVersionId  String                     @map("training_plan_version_id") @db.Uuid
   sessionDefinitionId    String                     @map("session_definition_id") @db.Uuid
   exercisePrescriptionId String                     @map("exercise_prescription_id") @db.Uuid
@@ -466,11 +478,11 @@ model TrainingSetPrescription {
   loadKg                 Decimal?                   @map("load_kg") @db.Decimal(10, 3)
   restSeconds            Int?                       @map("rest_seconds")
   createdAt              DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
-  exercisePrescription   TrainingExerciseDefinition @relation(fields: [trainingPlanVersionId, sessionDefinitionId, exercisePrescriptionId], references: [trainingPlanVersionId, sessionDefinitionId, id], onDelete: Restrict, onUpdate: Restrict, map: "training_set_prescription_exercise_fkey")
+  exercisePrescription   TrainingExerciseDefinition @relation(fields: [workspaceId, trainingPlanVersionId, sessionDefinitionId, exercisePrescriptionId], references: [workspaceId, trainingPlanVersionId, sessionDefinitionId, id], onDelete: Restrict, onUpdate: Restrict, map: "training_set_prescription_exercise_fkey")
 
   @@unique([exercisePrescriptionId, position])
   @@unique([exercisePrescriptionId, logicalId])
-  @@index([trainingPlanVersionId])
+  @@index([workspaceId, trainingPlanVersionId, sessionDefinitionId, exercisePrescriptionId], map: "training_set_prescription_exercise_idx")
   @@map("training_set_prescription")
 }
 
@@ -485,10 +497,25 @@ model TrainingPlanSaveReceipt {
   createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   workspace             Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Restrict, map: "training_plan_save_receipt_workspace_fkey")
   plan                  TrainingPlan        @relation(fields: [workspaceId, planId], references: [workspaceId, planId], onDelete: Restrict, onUpdate: Restrict, map: "training_plan_save_receipt_plan_fkey")
-  version               TrainingPlanVersion @relation(fields: [trainingPlanVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "training_plan_save_receipt_version_fkey")
+  version               TrainingPlanVersion @relation(fields: [workspaceId, trainingPlanVersionId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict, map: "training_plan_save_receipt_version_fkey")
 
   @@id([workspaceId, idempotencyKey])
   @@index([workspaceId, planId])
-  @@index([trainingPlanVersionId])
+  @@index([workspaceId, trainingPlanVersionId], map: "training_plan_save_receipt_version_idx")
   @@map("training_plan_save_receipt")
+}
+
+/// The active training plan of a workspace (no `supersededAt`) and the ones active before it.
+model TrainingPlanActivation {
+  id                    String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId           String              @map("workspace_id") @db.Uuid
+  trainingPlanVersionId String              @map("training_plan_version_id") @db.Uuid
+  activatedAt           DateTime            @map("activated_at") @db.Timestamptz(6)
+  supersededAt          DateTime?           @map("superseded_at") @db.Timestamptz(6)
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  workspace             Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "training_plan_activation_workspace_fk")
+  version               TrainingPlanVersion @relation(fields: [workspaceId, trainingPlanVersionId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict, map: "training_plan_activation_version_fk")
+
+  @@index([workspaceId, trainingPlanVersionId], map: "training_plan_activation_version_idx")
+  @@map("training_plan_activation")
 }

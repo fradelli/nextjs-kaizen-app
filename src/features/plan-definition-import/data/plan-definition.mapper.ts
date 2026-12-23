@@ -14,11 +14,13 @@ export function toCivilDate(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
 }
 export function mapTrainingPlanVersion(
+  workspaceId: string,
   source: PlanDefinitionSource<"training_plan">,
   batchId: string,
 ): Prisma.TrainingPlanVersionUncheckedCreateInput {
   const plan = source.document;
   return {
+    workspaceId,
     planId: plan.plan_id,
     version: plan.version,
     sourceStatus: plan.status,

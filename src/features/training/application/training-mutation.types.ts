@@ -15,7 +15,6 @@ export type TrainingMutationResult =
 
 export type AddTrainingActivityCommand = Readonly<{
   workspaceId: string;
-  environment: "local" | "preview" | "staging" | "production";
   civilDate: CivilDate;
   type: TrainingActivityType;
   name: string;
@@ -111,7 +110,6 @@ export type DeleteTrainingActivityCommand = Readonly<{
 
 export type StartTrainingWorkoutCommand = Readonly<{
   workspaceId: string;
-  environment: AddTrainingActivityCommand["environment"];
   civilDate: CivilDate;
   /** Minute of the day, in the training time zone, when the start was requested. */
   currentMinute: number;

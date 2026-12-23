@@ -14,6 +14,7 @@ import type {
   PersistedNutritionPlan,
   PersistedPlanActivation,
   PersistedTrainingPlan,
+  PersistedTrainingPlanActivation,
   PersistedTrainingPrescription,
   PersistedTrainingSession,
 } from "../domain/persisted-data-integrity.types";
@@ -73,6 +74,7 @@ export const mapPersistedTrainingPlan = (
   row: Prisma.TrainingPlanVersionGetPayload<object>,
 ): PersistedTrainingPlan => ({
   id: row.id,
+  workspaceId: row.workspaceId,
   planId: row.planId,
   version: row.version,
   sourceStatus: row.sourceStatus,
@@ -187,6 +189,14 @@ export const mapPersistedPlanActivation = (
   trainingPlanVersionId: row.trainingPlanVersionId,
   nutritionPlanVersionId: row.nutritionPlanVersionId,
   pointerImportBatchId: row.pointerImportBatchId,
+  supersededAt: serializeDate(row.supersededAt),
+});
+export const mapPersistedTrainingPlanActivation = (
+  row: Prisma.TrainingPlanActivationGetPayload<object>,
+): PersistedTrainingPlanActivation => ({
+  id: row.id,
+  workspaceId: row.workspaceId,
+  trainingPlanVersionId: row.trainingPlanVersionId,
   supersededAt: serializeDate(row.supersededAt),
 });
 

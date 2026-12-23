@@ -13,7 +13,6 @@ import type {
 import type {
   CivilDate,
   TrainingDaySnapshot,
-  TrainingEnvironment,
   TrainingExerciseHistory,
   TrainingPlanSnapshot,
   TrainingPlanSummarySnapshot,
@@ -32,11 +31,10 @@ import type {
 export type FindTrainingDayInput = Readonly<{
   workspaceId: string;
   civilDate: CivilDate;
-  environment: TrainingEnvironment;
 }>;
 
 export interface TrainingRepository {
-  findActiveTrainingPlan(environment: TrainingEnvironment): Promise<TrainingPlanSnapshot | null>;
+  findActiveTrainingPlan(workspaceId: string): Promise<TrainingPlanSnapshot | null>;
   ensureScheduledTrainingDay(input: FindTrainingDayInput): Promise<void>;
   findTrainingDay(input: FindTrainingDayInput): Promise<TrainingDaySnapshot>;
 }
@@ -52,15 +50,11 @@ export interface TrainingMutationRepository {
 }
 
 export interface TrainingPlanCatalogRepository {
-  /** Every plan version, with the name the workspace gave its plan. */
-  listTrainingPlans(
-    environment: TrainingEnvironment,
-    workspaceId: string,
-  ): Promise<readonly TrainingPlanSummarySnapshot[]>;
-  /** One plan version, with the names the workspace gave its workouts. */
+  /** Every plan version of the workspace, with the name given to its plan. */
+  listTrainingPlans(workspaceId: string): Promise<readonly TrainingPlanSummarySnapshot[]>;
+  /** One plan version of the workspace, with the names the workspace gave its workouts. */
   findTrainingPlanVersion(
     planVersionId: string,
-    environment: TrainingEnvironment,
     workspaceId: string,
   ): Promise<Readonly<{ plan: TrainingPlanSnapshot; active: boolean }> | null>;
 }
@@ -92,11 +86,10 @@ export interface TrainingPlanCompositionRepository {
   ): Promise<readonly TrainingPlanExerciseOption[]>;
   /** Save the whole composition atomically, or change nothing. */
   saveTrainingPlan(command: SaveTrainingPlanCommand): Promise<SaveTrainingPlanResult>;
-  /** The current composition of the plan that owns this composition ID, if the workspace sees it. */
+  /** The current composition of the plan that owns this composition ID, if the workspace owns it. */
   findTrainingPlanComposition(
     input: Readonly<{
       workspaceId: string;
-      environment: TrainingEnvironment;
       planVersionId: string;
     }>,
   ): Promise<TrainingPlanCompositionSnapshot | null>;

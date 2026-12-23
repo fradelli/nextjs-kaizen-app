@@ -29,6 +29,7 @@ export type PersistedExerciseDefinition = Readonly<{
 }>;
 export type PersistedTrainingPlan = Readonly<{
   id: string;
+  workspaceId: string;
   planId: string;
   version: string;
   sourceStatus: string;
@@ -131,6 +132,14 @@ export type PersistedPlanActivation = Readonly<{
   supersededAt: string | null;
 }>;
 
+/** The active training plan of a workspace, or one that was active before. */
+export type PersistedTrainingPlanActivation = Readonly<{
+  id: string;
+  workspaceId: string;
+  trainingPlanVersionId: string;
+  supersededAt: string | null;
+}>;
+
 export type PersistedDefinitionSnapshot = Readonly<{
   batches: readonly PersistedImportBatch[];
   exercises: readonly PersistedExerciseDefinition[];
@@ -142,7 +151,9 @@ export type PersistedDefinitionSnapshot = Readonly<{
   options: readonly PersistedMealOption[];
   dayTypes: readonly PersistedNutritionDayType[];
   dayTypeMeals: readonly PersistedNutritionDayTypeMeal[];
+  /** Rows of `plan_activation`; only its nutrition rows are still in use. */
   activations: readonly PersistedPlanActivation[];
+  trainingActivations: readonly PersistedTrainingPlanActivation[];
 }>;
 export type PersistedDefinitionCountName = keyof PersistedDefinitionSnapshot;
 export type IntegrityIssue = Readonly<{

@@ -10,8 +10,18 @@ import { readPersistedDefinitionSnapshot } from "@/features/persisted-data-integ
 import { readPlanDefinitionsFromGit } from "@/features/plan-definition-import/data/read-plan-definitions-from-git";
 import { validatePlanDefinitionSnapshot } from "@/features/plan-definition-import/data/validate-plan-definition-snapshot";
 import { PrismaPlanDefinitionImportRepository } from "@/features/plan-definition-import/data/prisma-plan-definition-import-repository";
+import type { PlanDefinitionSnapshot } from "@/features/plan-definition-import/domain/plan-definition-import.types";
 import { withImportDatabase } from "./fixtures/import-database.fixture";
 import { canonicalTrainingCounts } from "./fixtures/canonical-training-counts.fixture";
+
+/** The import writes training plans to an existing workspace. */
+async function importInto(client: PrismaClient, canonical: PlanDefinitionSnapshot) {
+  const workspace = await client.workspace.create({ data: {} });
+  await new PrismaPlanDefinitionImportRepository(client, workspace.id).persistSnapshot(
+    canonical,
+    "local",
+  );
+}
 
 describe("integridade persistida em PostgreSQL real", () => {
   it(
@@ -20,10 +30,11 @@ describe("integridade persistida em PostgreSQL real", () => {
       withImportDatabase(async (client, { schema }) => {
         const canonical = await readPlanDefinitionsFromGit(process.cwd());
         validatePlanDefinitionSnapshot(canonical);
-        await new PrismaPlanDefinitionImportRepository(client).persistSnapshot(canonical, "local");
+        await importInto(client, canonical);
         const version = await client.trainingPlanVersion.findFirstOrThrow();
         const extra = await client.trainingSessionDefinition.create({
           data: {
+            workspaceId: version.workspaceId,
             trainingPlanVersionId: version.id,
             sessionId: "unexpected",
             name: "Valor sintético não publicado",
@@ -118,7 +129,7 @@ describe("integridade persistida em PostgreSQL real", () => {
     withImportDatabase(async (client) => {
       const canonical = await readPlanDefinitionsFromGit(process.cwd());
       validatePlanDefinitionSnapshot(canonical);
-      await new PrismaPlanDefinitionImportRepository(client).persistSnapshot(canonical, "local");
+      await importInto(client, canonical);
       const before = await readPersistedDefinitionSnapshot(client);
       const audit = () =>
         validatePersistedData({
@@ -145,6 +156,7 @@ describe("integridade persistida em PostgreSQL real", () => {
           dayTypes: 6,
           dayTypeMeals: 30,
           activations: 1,
+          trainingActivations: 0,
         },
       });
       expect(await audit()).toEqual(first);
@@ -160,7 +172,7 @@ describe("integridade persistida em PostgreSQL real", () => {
       withImportDatabase(async (client, { schema }) => {
         const canonical = await readPlanDefinitionsFromGit(process.cwd());
         validatePlanDefinitionSnapshot(canonical);
-        await new PrismaPlanDefinitionImportRepository(client).persistSnapshot(canonical, "local");
+        await importInto(client, canonical);
         const before = await readPersistedDefinitionSnapshot(client);
         const { stdout, stderr } = await promisify(execFile)(
           process.execPath,

@@ -1,6 +1,35 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 
 import type { Prisma } from "@/generated/prisma/client";
+
+type ActivationClient = Pick<
+  Prisma.TransactionClient,
+  "trainingPlanVersion" | "trainingPlanActivation" | "trainingPlan"
+>;
+
+/** Make the version the active training plan of the workspace that owns it. */
+export async function activateTrainingPlan(
+  client: ActivationClient,
+  trainingPlanVersionId: string,
+  activatedAt: Date = new Date(),
+) {
+  const { workspaceId, planId } = await client.trainingPlanVersion.findUniqueOrThrow({
+    where: { id: trainingPlanVersionId },
+    select: { workspaceId: true, planId: true },
+  });
+  // As in the app, a plan never saved there shows the version activated last.
+  await client.trainingPlan.updateMany({
+    where: { workspaceId, planId, revision: 0 },
+    data: { currentVersionId: trainingPlanVersionId },
+  });
+  await client.trainingPlanActivation.updateMany({
+    where: { workspaceId, supersededAt: null },
+    data: { supersededAt: activatedAt },
+  });
+  return client.trainingPlanActivation.create({
+    data: { workspaceId, trainingPlanVersionId, activatedAt },
+  });
+}
 
 export async function createDatabaseFixture(
   tx: Prisma.TransactionClient,
@@ -28,6 +57,7 @@ export async function createDatabaseFixture(
   const trainingBatch = await batch("training_plan");
   const trainingPlan = await tx.trainingPlanVersion.create({
     data: {
+      workspaceId: workspace.id,
       planId: "test_training",
       version: "1",
       sourceStatus: "active",
@@ -41,6 +71,7 @@ export async function createDatabaseFixture(
   const otherTrainingBatch = await batch("training_plan");
   const otherTrainingPlan = await tx.trainingPlanVersion.create({
     data: {
+      workspaceId: workspace.id,
       planId: "test_training",
       version: "2",
       sourceStatus: "active",
@@ -49,8 +80,19 @@ export async function createDatabaseFixture(
       importBatchId: otherTrainingBatch.id,
     },
   });
+  // Imported plans have a plan row; the newest version is shown until another is activated.
+  await tx.trainingPlan.create({
+    data: {
+      id: randomUUID(),
+      workspaceId: workspace.id,
+      planId: "test_training",
+      currentVersionId: otherTrainingPlan.id,
+      revision: 0,
+    },
+  });
   const mainSession = await tx.trainingSessionDefinition.create({
     data: {
+      workspaceId: workspace.id,
       trainingPlanVersionId: trainingPlan.id,
       sessionId: "test_main",
       name: "Sessão sintética",
@@ -61,6 +103,7 @@ export async function createDatabaseFixture(
   });
   const preparationSession = await tx.trainingSessionDefinition.create({
     data: {
+      workspaceId: workspace.id,
       trainingPlanVersionId: trainingPlan.id,
       sessionId: "test_preparation",
       name: "Preparação sintética",
@@ -102,6 +145,7 @@ export async function createDatabaseFixture(
     });
     const prescription = await tx.trainingExerciseDefinition.create({
       data: {
+        workspaceId: workspace.id,
         trainingPlanVersionId: trainingPlan.id,
         sessionDefinitionId: mainSession.id,
         exerciseDefinitionId: definition.id,
@@ -115,6 +159,7 @@ export async function createDatabaseFixture(
   }
   const preparationPrescription = await tx.trainingExerciseDefinition.create({
     data: {
+      workspaceId: workspace.id,
       trainingPlanVersionId: trainingPlan.id,
       sessionDefinitionId: preparationSession.id,
       exerciseDefinitionId: prescriptions[0].exerciseDefinitionId,

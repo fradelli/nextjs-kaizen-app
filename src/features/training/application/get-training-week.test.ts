@@ -24,7 +24,6 @@ describe("getTrainingWeek", () => {
       const result = await getTrainingWeek(
         {
           repository,
-          environment: "local",
           resolveWorkspace,
         },
         { civilDate },
@@ -44,7 +43,6 @@ describe("getTrainingWeek", () => {
       getTrainingWeek(
         {
           repository: {} as TrainingRepository,
-          environment: "local",
           resolveWorkspace,
         },
         { civilDate: "2026-02-30" },

@@ -15,7 +15,6 @@ import type { SaveTrainingPlanResult } from "@/features/training/application/tra
 import { PrismaTrainingPlanCatalogRepository } from "@/features/training/data/prisma-training-plan-catalog-repository";
 import { PrismaTrainingPlanCompositionRepository } from "@/features/training/data/prisma-training-plan-composition-repository";
 import { getDatabaseClient } from "@/lib/db/client";
-import { getServerEnvironment } from "@/lib/env/server";
 import { assertSameOriginRequest, InvalidRequestOriginError } from "@/lib/security/request-origin";
 import { resolveFixedWorkspace } from "@/lib/security/workspace";
 
@@ -94,7 +93,7 @@ export async function renameTrainingWorkoutAction(
   return result;
 }
 
-/** Make the plan version the only active training plan. */
+/** Make the plan version the only active training plan of the workspace. */
 export async function activateTrainingPlanAction(
   formData: FormData,
 ): Promise<TrainingPlanManagementResult> {
@@ -102,10 +101,7 @@ export async function activateTrainingPlanAction(
   if (rejected) return rejected;
   const parsed = planVersionSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { status: "invalid", field: "planVersionId" };
-  const result = await activateTrainingPlan(managementDependencies(), {
-    ...parsed.data,
-    environment: getServerEnvironment().APP_ENV,
-  });
+  const result = await activateTrainingPlan(managementDependencies(), parsed.data);
   if (result.status === "saved") {
     revalidatePlans(parsed.data.planVersionId);
     revalidatePath("/workout");
@@ -130,7 +126,6 @@ export async function saveTrainingPlanAction(input: unknown): Promise<SaveTraini
   const result = await saveTrainingPlan(
     {
       repository: new PrismaTrainingPlanCompositionRepository(getDatabaseClient()),
-      environment: getServerEnvironment().APP_ENV,
       resolveWorkspace: resolveFixedWorkspace,
     },
     parsed.data,

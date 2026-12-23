@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-23 — Give training plans a workspace (KZ-E17-T08)
+
+### Added
+
+- Migration `20261221010000_training_plans_per_workspace` gives every training plan version, workout, exercise item, and set a `workspace_id`, and adds `training_plan_activation`, the active training plan of each workspace. It keeps every ID and link, assigns the existing plans to the only workspace, creates a `training_plan` row for each imported plan, and copies the training activations with their IDs. It stops without changes when there is more than one workspace with plans, more than one active training plan, or a saved name of a plan that does not exist. The rollback is in its `rollback.md`.
+- Integration tests compare every ID and link before and after the migration, and check that two workspaces list, open, save, activate, and schedule only their own plans.
+
+### Changed
+
+- Training plans are read, saved, renamed, and activated in the workspace resolved on the server. Two workspaces can hold the same plan ID and version.
+- The database rejects a workout, assignment, activation, or definition that points to a plan of another workspace, and a used version cannot be deleted.
+- Activating a plan never saved in the app also makes that version the one the plan shows.
+- The import writes training plans to the fixed workspace; run `workspace:ensure` before `data:import`.
+- The persisted-data integrity check counts the training activations of each workspace.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- The training logical environment: the active training plan no longer depends on the environment. `plan_activation` stays for nutrition and for the previous build.
+
 ## 2026-12-22 — Keep training screens and editors after a failure (KZ-E06-T38)
 
 ### Added

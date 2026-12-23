@@ -11,6 +11,8 @@ import { persistPlanDefinitionSnapshot } from "./persist-plan-definition-snapsho
 export class PrismaPlanDefinitionImportRepository implements PlanDefinitionImportRepository {
   constructor(
     private readonly client: PrismaClient,
+    /** Workspace that receives the training plans; it must exist before the import. */
+    private readonly workspaceId: string,
     private readonly now: () => Date = () => new Date(),
     private readonly activeTrainingOnly = false,
   ) {}
@@ -27,6 +29,7 @@ export class PrismaPlanDefinitionImportRepository implements PlanDefinitionImpor
           (tx) =>
             persistPlanDefinitionSnapshot(
               tx,
+              this.workspaceId,
               snapshot,
               environment,
               this.now,

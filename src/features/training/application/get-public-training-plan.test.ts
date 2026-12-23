@@ -7,7 +7,9 @@ describe("getPublicTrainingPlan", () => {
   it("returns an explicit unavailable state when there is no active plan", async () => {
     const repository = createRepository(null);
 
-    await expect(getPublicTrainingPlan({ repository, environment: "local" })).resolves.toEqual({
+    await expect(
+      getPublicTrainingPlan({ repository, resolveWorkspace: () => ({ workspaceId: "workspace" }) }),
+    ).resolves.toEqual({
       status: "unavailable",
       reason: "active_plan_not_found",
     });
@@ -16,7 +18,9 @@ describe("getPublicTrainingPlan", () => {
   it("projects only public plan definitions", async () => {
     const repository = createRepository(trainingPlanFixture());
 
-    await expect(getPublicTrainingPlan({ repository, environment: "local" })).resolves.toEqual({
+    await expect(
+      getPublicTrainingPlan({ repository, resolveWorkspace: () => ({ workspaceId: "workspace" }) }),
+    ).resolves.toEqual({
       status: "available",
       planId: "plan-v1",
       version: "1",

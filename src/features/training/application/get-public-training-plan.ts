@@ -11,7 +11,8 @@ import { formatTrainingExerciseBlockLabel } from "./format-training-exercise-blo
 export async function getPublicTrainingPlan(
   dependencies: GetPublicTrainingPlanDependencies,
 ): Promise<PublicTrainingPlanDto> {
-  const plan = await dependencies.repository.findActiveTrainingPlan(dependencies.environment);
+  const { workspaceId } = dependencies.resolveWorkspace();
+  const plan = await dependencies.repository.findActiveTrainingPlan(workspaceId);
 
   return plan ? projectAvailablePublicTrainingPlan(plan) : unavailablePublicTrainingPlan();
 }
