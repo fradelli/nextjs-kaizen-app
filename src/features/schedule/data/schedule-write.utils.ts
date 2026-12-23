@@ -65,10 +65,16 @@ export async function activeActivity({ tx, workspaceId }: WriteContext, id: stri
   );
 }
 
-/** Color of an independent reservation: the one of the list of its task. */
-export async function listColor(context: WriteContext, todoId: string) {
-  const todo = await activeTodo(context, todoId);
-  return (await activeList(context, todo.listId)).colorKey;
+/**
+ * Color of an independent reservation: the one of the list of its task. An archived task keeps its
+ * past reservations, so neither the task nor the list has to be active.
+ */
+export async function listColor({ tx, workspaceId }: WriteContext, todoId: string) {
+  const todo = await tx.todo.findUniqueOrThrow({
+    where: { workspaceId_id: { workspaceId, id: todoId } },
+    select: { list: { select: { colorKey: true } } },
+  });
+  return todo.list.colorKey;
 }
 
 export async function inboxList({ tx, workspaceId }: WriteContext) {

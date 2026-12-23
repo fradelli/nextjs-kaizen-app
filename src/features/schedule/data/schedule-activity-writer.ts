@@ -1,6 +1,6 @@
 import "server-only";
 import type { ScheduleCommandOf, ScheduleSaved } from "../application/schedule-command";
-import { isQuarterHour, contains } from "../domain/schedule-time";
+import { contains, isMove, isQuarterHour, type Interval } from "../domain/schedule-time";
 import { recordActivityRows, recordReservationRows } from "./schedule-history";
 import {
   ensureContainedItemsFit,
@@ -20,7 +20,7 @@ import {
 } from "./schedule-write.utils";
 
 type Activity = Awaited<ReturnType<typeof activeActivity>>;
-type TimedActivity = Activity & { startsAt: Date; endsAt: Date };
+type TimedActivity = Activity & Interval;
 type LinkedChange = { shift: number; removedAt: Date | null; blockId: string | null };
 
 export async function createActivity(
@@ -47,17 +47,17 @@ export async function updateActivity(
   command: ScheduleCommandOf<"update_activity">,
 ): Promise<ScheduleSaved> {
   const { tx, workspaceId } = context;
-  let activity = await activeActivity(context, command.activityId);
+  const activity = await activeActivity(context, command.activityId);
   ensureRevision(activity, command.expectedRevision);
   const times = readTimes(command);
   const tag = await readTag(context, command.tagId);
   const affected = new AffectedDates();
   affected.addActivity(activity);
-  if (times.startsAt && isTimed(activity) && +times.startsAt !== +activity.startsAt) {
-    await moveWithLinkedItems(context, activity, times.startsAt, command.policy, affected);
-    activity = await activeActivity(context, activity.id);
+  if (isTimed(activity) && isTimed(times) && isMove(activity, times)) {
+    await moveLinkedItems(context, activity, times, command.policy, affected);
+  } else {
+    await ensureContainedItemsFit(context, activity, times);
   }
-  await ensureContainedItemsFit(context, activity, times);
   const updated = await tx.agendaActivity.update({
     where: { workspaceId_id: { workspaceId, id: activity.id } },
     data: {
@@ -127,27 +127,45 @@ async function moveWithLinkedItems(
   const { tx, workspaceId } = context;
   ensure(isQuarterHour(start), "invalid_interval");
   const delta = start.getTime() - activity.startsAt.getTime();
-  const moved = { ...activity, startsAt: start, endsAt: shifted(activity.endsAt, delta) };
+  const moved = { startsAt: start, endsAt: shifted(activity.endsAt, delta) };
   affected.addInterval(activity);
   affected.addInterval(moved);
-  await changeLinkedItems(context, moved, affected, {
-    shift: policy === "shift" ? delta : 0,
-    removedAt: null,
-    blockId: activity.id,
-  });
+  await moveLinkedItems(context, activity, moved, policy, affected);
   const updated = await tx.agendaActivity.update({
     where: { workspaceId_id: { workspaceId, id: activity.id } },
-    data: { startsAt: moved.startsAt, endsAt: moved.endsAt, revision: { increment: 1 } },
+    data: { ...moved, revision: { increment: 1 } },
   });
   await recordActivityRows(tx, workspaceId, [updated]);
   await touchBlocks(context, [activity.parentActivityId], affected);
   return updated;
 }
 
+/** Items shifted with their block have to fit its new duration; the ones that stay may leave it. */
+async function moveLinkedItems(
+  context: WriteContext,
+  activity: TimedActivity,
+  interval: Interval,
+  policy: "keep" | "shift",
+  affected: AffectedDates,
+) {
+  const shift = policy === "shift" ? +interval.startsAt - +activity.startsAt : 0;
+  if (policy === "shift") {
+    await ensureContainedItemsFit(context, activity, {
+      startsAt: activity.startsAt,
+      endsAt: shifted(interval.endsAt, -shift),
+    });
+  }
+  await changeLinkedItems(context, { id: activity.id, ...interval }, affected, {
+    shift,
+    removedAt: null,
+    blockId: activity.id,
+  });
+}
+
 /** Applies the move or the deletion of a block to the tasks and activities linked to it. */
 async function changeLinkedItems(
   context: WriteContext,
-  block: TimedActivity,
+  block: Interval & { id: string },
   affected: AffectedDates,
   { shift, removedAt, blockId }: LinkedChange,
 ) {
@@ -215,8 +233,10 @@ function readTimes(
   return { startsAt, endsAt, scheduledDate };
 }
 
-function isTimed(activity: Activity): activity is TimedActivity {
-  return activity.startsAt !== null && activity.endsAt !== null;
+function isTimed<Row extends { startsAt: Date | null; endsAt: Date | null }>(
+  row: Row,
+): row is Row & Interval {
+  return row.startsAt !== null && row.endsAt !== null;
 }
 
 function shifted(date: Date, milliseconds: number) {

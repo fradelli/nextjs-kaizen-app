@@ -48,6 +48,13 @@ export function contains(start: Date, end: Date, innerStart: Date, innerEnd: Dat
   return innerStart >= start && innerEnd <= end;
 }
 
+export type Interval = { startsAt: Date; endsAt: Date };
+
+/** In the activity form, changing both edges is a move. Changing only one is a resize. */
+export function isMove(before: Interval, after: Interval): boolean {
+  return +before.startsAt !== +after.startsAt && +before.endsAt !== +after.endsAt;
+}
+
 export function intervalDates(start: Date, end: Date): string[] {
   const first = civilDate(start);
   const last = civilDate(new Date(end.getTime() - 1));

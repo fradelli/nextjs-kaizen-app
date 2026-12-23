@@ -1,5 +1,6 @@
 import type { ScheduleInputOf } from "../../../application/schedule-command";
 import type { ScheduleActivity } from "../../../application/schedule-range";
+import { isMove } from "../../../domain/schedule-time";
 import { localParts, toInstant } from "../../schedule-format";
 import type { ActivityEditor } from "../schedule-workspace/schedule-workspace.types";
 
@@ -48,13 +49,16 @@ export function updateCommand(
   };
 }
 
-/** A new start moves a block away from its linked items. */
+/** Only a move has a policy. The server refuses a resize, or no time, that cuts an item inside. */
 export function movesLinkedItems(
-  activity: ScheduleActivity,
+  { linkedCount, startsAt, endsAt }: ScheduleActivity,
   command: ScheduleInputOf<"update_activity">,
 ) {
-  return (
-    activity.linkedCount > 0 && activity.startsAt !== null && activity.startsAt !== command.startsAt
+  if (linkedCount === 0 || !startsAt || !endsAt || !command.startsAt || !command.endsAt)
+    return false;
+  return isMove(
+    { startsAt: new Date(startsAt), endsAt: new Date(endsAt) },
+    { startsAt: new Date(command.startsAt), endsAt: new Date(command.endsAt) },
   );
 }
 
