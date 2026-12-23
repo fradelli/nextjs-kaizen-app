@@ -24,7 +24,10 @@ export type NutritionDayOption = Readonly<{
 export type NutritionMealExecution = Readonly<{
   id: string;
   status: MealExecutionStatus;
+  /** Set only for `followed_plan`, as the database requires. */
   optionDefinitionId: string | null;
+  /** The option that was on screen when the meal was concluded. */
+  chosenOptionDefinitionId: string | null;
   items: readonly NutritionEatenItem[] | null;
   alternativeDescription: string | null;
   comment: string | null;

@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-23 — Show the diet of the day (KZ-E07-T02)
+
+### Added
+
+- The nutrition page of the day (`/nutrition`): the active plan's name as the title with "Trocar plano", the previous day, "Hoje", and the next day in America/Sao_Paulo, the day type asked for when it was not chosen, and one card per meal in plan order. Each food has a quantity filled from the plan, as text, and an "ate it" checkbox that starts checked. Several options show as a carousel with "Opção 1 de 3"; "Adicionar alimento" adds a food for the day only, marked "a mais". Without an active plan the page links to Plans.
+- A Server Action records the day type of a date with its revision; another workspace's day type is refused, and the day type no longer changes once a meal is recorded.
+- The screen document `docs/product/telas/alimentacao-do-dia.md`, messages in Portuguese and English, and unit, component, and integration tests.
+
+### Changed
+
+- `/nutrition` no longer shows the placeholder.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-23 — Read the diet of a day (KZ-E07-T01)
 
 ### Added

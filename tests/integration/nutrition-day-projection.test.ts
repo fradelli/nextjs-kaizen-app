@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
+import { chooseNutritionDayType } from "@/features/nutrition/application/choose-nutrition-day-type";
 import { getNutritionDay } from "@/features/nutrition/application/get-nutrition-day";
 import {
   activateNutritionPlan,
@@ -243,5 +244,52 @@ describe("nutrition day projection", { timeout: 60_000 }, () => {
       await expect(day(client, workspace.id, "2026-12-22")).rejects.toBeInstanceOf(
         NutritionProjectionError,
       );
+    }));
+  it("records the chosen day type with a revision, per workspace, and freezes it once a meal is recorded", () =>
+    withImportDatabase(async (client) => {
+      const owner = await client.workspace.create({ data: {} });
+      const other = await client.workspace.create({ data: {} });
+      const saved = await activePlan(client, owner.id);
+      await activePlan(client, other.id);
+      const deps = (workspaceId: string) => ({
+        repository: new PrismaNutritionDayRepository(client),
+        resolveWorkspace: () => ({ workspaceId }),
+      });
+      const rest = await client.nutritionDayTypeDefinition.findFirstOrThrow({
+        where: { nutritionPlanVersionId: saved.planVersionId, dayTypeId: "rest" },
+      });
+      const training = await client.nutritionDayTypeDefinition.findFirstOrThrow({
+        where: { nutritionPlanVersionId: saved.planVersionId, dayTypeId: "training" },
+      });
+      const choose = (workspaceId: string, id: string, expectedRevision: number | null) =>
+        chooseNutritionDayType(deps(workspaceId), {
+          civilDate: "2026-12-22",
+          dayTypeDefinitionId: id,
+          expectedRevision,
+        });
+      // Another workspace cannot use this plan's day type.
+      expect(await choose(other.id, rest.id, null)).toEqual({ status: "not_found" });
+      expect(await choose(owner.id, rest.id, null)).toEqual({ status: "saved", revision: 0 });
+      expect(await choose(owner.id, training.id, null)).toEqual({ status: "conflict" });
+      expect(await choose(owner.id, training.id, 0)).toEqual({ status: "saved", revision: 1 });
+      const result = await day(client, owner.id, "2026-12-22");
+      if (result.status !== "ready") throw new Error(result.status);
+      expect(result.dayType?.dayTypeId).toBe("training");
+      const assignment = await client.dailyNutritionAssignment.findFirstOrThrow({
+        where: { workspaceId: owner.id },
+      });
+      await client.mealExecution.create({
+        data: {
+          workspaceId: owner.id,
+          assignmentId: assignment.id,
+          nutritionPlanVersionId: saved.planVersionId,
+          mealDefinitionId: result.meals[0]!.mealDefinitionId,
+          status: "skipped",
+        },
+      });
+      expect(await choose(owner.id, rest.id, 1)).toEqual({ status: "frozen" });
+      expect(
+        await client.dailyNutritionAssignment.count({ where: { workspaceId: other.id } }),
+      ).toBe(0);
     }));
 });
