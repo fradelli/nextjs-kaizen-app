@@ -544,7 +544,7 @@ SQLite, mocks do Prisma e snapshots visuais não substituem testes relacionais. 
 - Métricas não usam IDs pessoais, comentários ou descrições como labels.
 - Falha do banco mostra conteúdo público disponível quando seguro e bloqueia operações pessoais.
 - Backup/restore e deploy registram evidências separadas dos logs da aplicação.
-- A missing route, a failed route, and a failed root layout show translated screens without technical details: `src/app/not-found.tsx`, `src/app/workout/error.tsx`, and `src/app/global-error.tsx`. Routes that read the database show `loading.tsx` while they wait.
+- A missing route, a failed route, and a failed root layout show translated screens without technical details: `src/app/not-found.tsx`, `src/app/workout/error.tsx`, `src/app/@workout/error.tsx` (the workout opened over another page), and `src/app/global-error.tsx`. Routes that read the database show `loading.tsx` while they wait.
 
 ## Incrementos
 

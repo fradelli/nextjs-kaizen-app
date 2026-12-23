@@ -23,6 +23,13 @@ describe("localizeTrainingFeedback", () => {
       ),
     ).toContain("2026-11-02");
   });
+  it.each([
+    ["Revise as séries e suas medidas.", en.feedback.invalidSets],
+    ["Informe uma data válida para a atividade.", en.feedback.invalidDate],
+    ["Informe uma data válida para organizar a atividade.", en.feedback.invalidDate],
+  ])("translates %s", (message, expected) => {
+    expect(localizeTrainingFeedback(message, "en", english, [])).toBe(expected);
+  });
   it("preserves current client translations and safely handles unknown messages", () => {
     expect(
       localizeTrainingFeedback("Unable to confirm the save.", "en", english, [

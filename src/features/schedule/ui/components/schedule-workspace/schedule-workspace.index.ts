@@ -10,6 +10,8 @@ export function indexSchedule({ activities, reservations }: ScheduleRange) {
   };
 }
 
+export type ScheduleIndex = ReturnType<typeof indexSchedule>;
+
 function byId<Row extends { id: string }>(rows: readonly Row[]) {
   return new Map(rows.map((row) => [row.id, row]));
 }

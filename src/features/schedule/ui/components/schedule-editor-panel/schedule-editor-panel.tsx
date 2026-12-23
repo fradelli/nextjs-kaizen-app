@@ -7,12 +7,17 @@ import { ReservationEditor } from "../reservation-editor/reservation-editor";
 import { ScheduleActivityEditor } from "../schedule-activity-editor/schedule-activity-editor";
 import { SchedulePanel } from "../schedule-panel/schedule-panel";
 import { useScheduleWorkspace } from "../schedule-workspace/schedule-workspace.context";
+import type { ScheduleIndex } from "../schedule-workspace/schedule-workspace.index";
 import type { ScheduleEditor } from "../schedule-workspace/schedule-workspace.types";
 import { TodoPanel } from "../todo-panel/todo-panel";
 import { TodoSchedulingEditor } from "../todo-scheduling-editor/todo-scheduling-editor";
 
 export function ScheduleEditorPanel() {
-  const { editor, pending, setEditor, setPanelOpen } = useScheduleWorkspace();
+  const workspace = useScheduleWorkspace();
+  const { pending, setEditor, setPanelOpen } = workspace;
+  // A saved item may leave the loaded dates, for example in another week. Without it there is
+  // nothing to edit, and an empty form would create a second item.
+  const editor = isEditorAvailable(workspace.editor, workspace.index) ? workspace.editor : null;
   const t = useTranslations("schedule");
   const close = () => {
     setEditor(null);
@@ -43,6 +48,12 @@ export function ScheduleEditorPanel() {
       </div>
     </SchedulePanel>
   );
+}
+
+function isEditorAvailable(editor: ScheduleEditor, index: ScheduleIndex) {
+  if (editor?.kind === "reserve") return index.reservations.has(editor.id);
+  if (editor?.kind === "activity" && editor.id) return index.activities.has(editor.id);
+  return true;
 }
 
 function OpenEditor({ editor }: { editor: NonNullable<ScheduleEditor> }) {
