@@ -1,5 +1,7 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import type {
   ChooseNutritionDayTypeCommand,
@@ -7,6 +9,16 @@ import type {
   NutritionDayTypeRepository,
 } from "../application/choose-nutrition-day-type";
 import type { NutritionDayRepository } from "../application/get-nutrition-day";
+import type {
+  NutritionMealRecordRepository,
+  RecordNutritionMealCommand,
+  RecordNutritionMealResult,
+} from "../application/record-nutrition-meal";
+import {
+  nutritionMealDescription,
+  nutritionMealStatus,
+  validateNutritionMealItems,
+} from "../domain/nutrition-meal-record.rules";
 import type {
   MealExecutionStatus,
   NutritionDay,
@@ -31,7 +43,7 @@ type Version = Prisma.NutritionPlanVersionGetPayload<{ include: typeof versionIn
 
 /** The diet of a date, read from the plan version of that day and its records. */
 export class PrismaNutritionDayRepository
-  implements NutritionDayRepository, NutritionDayTypeRepository
+  implements NutritionDayRepository, NutritionDayTypeRepository, NutritionMealRecordRepository
 {
   constructor(private readonly client: PrismaClient) {}
 
@@ -146,6 +158,172 @@ export class PrismaNutritionDayRepository
         },
       });
       return { status: "saved", revision: updated.revision };
+    });
+  }
+
+  /**
+   * Conclude or reopen a meal in one transaction. The day keeps the plan version the page showed;
+   * repeating an operation returns its first result.
+   */
+  async recordMeal(
+    command: RecordNutritionMealCommand & Readonly<{ workspaceId: string }>,
+  ): Promise<RecordNutritionMealResult> {
+    const { workspaceId } = command;
+    const signature = createHash("sha256").update(JSON.stringify(command)).digest("hex");
+    return this.client.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT id FROM workspace WHERE id = ${workspaceId}::uuid FOR UPDATE`;
+      const receipt = await transaction.mealExecutionReceipt.findUnique({
+        where: { workspaceId_operationId: { workspaceId, operationId: command.operationId } },
+        include: { execution: { select: { status: true } } },
+      });
+      if (receipt)
+        return receipt.signature === signature
+          ? { status: "saved", revision: receipt.revision, mealStatus: receipt.execution.status }
+          : { status: "key_reused" };
+
+      const date = new Date(`${command.civilDate}T00:00:00.000Z`);
+      let assignment = await transaction.dailyNutritionAssignment.findUnique({
+        where: { workspaceId_civilDate: { workspaceId, civilDate: date } },
+      });
+      if (!assignment) return { status: "not_found" };
+      const recorded = await transaction.mealExecution.count({
+        where: { workspaceId, assignmentId: assignment.id },
+      });
+      if (recorded > 0) {
+        if (assignment.nutritionPlanVersionId !== command.planVersionId)
+          return { status: "conflict" };
+      } else {
+        // A day without records follows the active plan, as the page shows it.
+        const activation = await transaction.nutritionPlanActivation.findFirst({
+          where: { workspaceId, supersededAt: null },
+          select: { nutritionPlanVersionId: true },
+        });
+        if (activation?.nutritionPlanVersionId !== command.planVersionId)
+          return { status: "conflict" };
+        if (assignment.nutritionPlanVersionId !== command.planVersionId) {
+          const earlier = await transaction.nutritionDayTypeDefinition.findUnique({
+            where: { id: assignment.dayTypeId },
+            select: { dayTypeId: true },
+          });
+          const current = await transaction.nutritionDayTypeDefinition.findFirst({
+            where: {
+              workspaceId,
+              nutritionPlanVersionId: command.planVersionId,
+              dayTypeId: earlier?.dayTypeId ?? "",
+            },
+            select: { id: true },
+          });
+          if (!current) return { status: "conflict" };
+          assignment = await transaction.dailyNutritionAssignment.update({
+            where: { id: assignment.id },
+            data: {
+              nutritionPlanVersionId: command.planVersionId,
+              dayTypeId: current.id,
+              revision: { increment: 1 },
+            },
+          });
+        }
+      }
+
+      const meal = await transaction.mealDefinition.findFirst({
+        where: {
+          workspaceId,
+          nutritionPlanVersionId: command.planVersionId,
+          id: command.mealDefinitionId,
+        },
+        include: { mealOptionDefinition_meal: true },
+      });
+      const inDayType = await transaction.nutritionDayTypeMeal.findFirst({
+        where: {
+          nutritionPlanVersionId: command.planVersionId,
+          dayTypeId: assignment.dayTypeId,
+          mealId: command.mealDefinitionId,
+        },
+        select: { mealId: true },
+      });
+      if (!meal || !inDayType) return { status: "not_found" };
+      const execution = await transaction.mealExecution.findUnique({
+        where: {
+          workspaceId_assignmentId_mealDefinitionId: {
+            workspaceId,
+            assignmentId: assignment.id,
+            mealDefinitionId: meal.id,
+          },
+        },
+      });
+      if ((execution?.revision ?? null) !== command.expectedRevision) return { status: "conflict" };
+      // Only one option is concluded per meal: another must reopen the meal first.
+      if (command.action === "conclude" && execution && execution.status !== "pending")
+        return { status: "conflict" };
+
+      let saved: Readonly<{ id: string; revision: number; status: MealExecutionStatus }>;
+      if (command.action === "reopen") {
+        if (!execution) return { status: "not_found" };
+        saved = await transaction.mealExecution.update({
+          where: { id: execution.id },
+          data: {
+            status: "pending",
+            optionDefinitionId: null,
+            alternativeDescription: null,
+            revision: { increment: 1 },
+          },
+          select: { id: true, revision: true, status: true },
+        });
+      } else {
+        const option = meal.mealOptionDefinition_meal.find(
+          (entry) => entry.id === command.optionDefinitionId,
+        );
+        if (!option) return { status: "not_found" };
+        const source = option.referenceOptionId
+          ? await transaction.mealOptionDefinition.findFirst({
+              where: {
+                workspaceId,
+                nutritionPlanVersionId: command.planVersionId,
+                id: option.referenceOptionId,
+              },
+              select: { items: true },
+            })
+          : option;
+        if (!source || source.items === null) return { status: "invalid" };
+        const plan = readPlanItems(source.items);
+        if (!validateNutritionMealItems(plan, command.items)) return { status: "invalid" };
+        const status = nutritionMealStatus(plan, command.items);
+        const data = {
+          status,
+          optionDefinitionId: status === "followed_plan" ? option.id : null,
+          alternativeDescription:
+            status === "followed_different" ? nutritionMealDescription(command.items) : null,
+          chosenOptionDefinitionId: option.id,
+          items: command.items.map((item) => ({ ...item })) as Prisma.InputJsonValue,
+          comment: command.comment,
+        };
+        saved = execution
+          ? await transaction.mealExecution.update({
+              where: { id: execution.id },
+              data: { ...data, revision: { increment: 1 } },
+              select: { id: true, revision: true, status: true },
+            })
+          : await transaction.mealExecution.create({
+              data: {
+                ...data,
+                workspaceId,
+                assignmentId: assignment.id,
+                nutritionPlanVersionId: command.planVersionId,
+                mealDefinitionId: meal.id,
+              },
+              select: { id: true, revision: true, status: true },
+            });
+      }
+      await transaction.mealExecutionReceipt.create({
+        data: {
+          workspaceId,
+          operationId: command.operationId,
+          signature,
+          mealExecutionId: saved.id,
+          revision: saved.revision,
+        },
+      });
+      return { status: "saved", revision: saved.revision, mealStatus: saved.status };
     });
   }
 

@@ -410,6 +410,20 @@ CHECK seguido:
 Mudança de estado limpa os campos incompatíveis na mesma transação. Comentário
 independente até 1.000 caracteres. Não armazenar resumo diário duplicado.
 
+Since `20261222020000_meal_execution_details` (KZ-E07-T03), two optional columns
+record what was eaten. `chosen_option_definition_id` is the option on screen when
+the meal was concluded, for any status, with the same composite FK as the option;
+`option_definition_id` keeps its rule above. `items` (jsonb array) holds the foods
+as recorded: `food`, `quantity` and `unit` as text, `eaten`, and `extra` (added that
+day only). Existing rows keep both null. The app sets the status from what was
+concluded: every plan food eaten with the plan quantity and nothing added is
+`followed_plan`; nothing eaten is `skipped`; anything else is `followed_different`,
+with a description written from the recorded foods. Reopening sets `pending` and
+keeps the foods. `meal_execution_receipt` keeps one row per recording, keyed by
+`(workspace_id,operation_id)`, with the request signature, the execution, and its
+revision; repeating an operation returns the same result. A day with no record
+follows the active plan; the first record moves its assignment to that version.
+
 ## Importação, integridade e índices
 
 1. Parse/schema e referências antes da transação; calcular hashes dos bytes do commit.

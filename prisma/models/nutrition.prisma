@@ -128,6 +128,7 @@ model MealOptionDefinition {
   reference                      MealOptionDefinition?  @relation("MealOptionDefinition_reference", fields: [workspaceId, nutritionPlanVersionId, referenceOptionId], references: [workspaceId, nutritionPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "meal_option_definition_reference_fk")
   mealOptionDefinition_reference MealOptionDefinition[] @relation("MealOptionDefinition_reference")
   mealExecution_option           MealExecution[]        @relation("MealExecution_option")
+  mealExecution_chosenOption     MealExecution[]        @relation("MealExecution_chosenOption")
 
   @@unique([mealDefinitionId, optionId], map: "meal_option_definition_u1")
   @@unique([mealDefinitionId, ordinal], map: "meal_option_definition_u2")
@@ -158,28 +159,35 @@ model DailyNutritionAssignment {
 }
 
 model MealExecution {
-  id                     String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  workspaceId            String                   @map("workspace_id") @db.Uuid
-  assignmentId           String                   @map("assignment_id") @db.Uuid
-  nutritionPlanVersionId String                   @map("nutrition_plan_version_id") @db.Uuid
-  mealDefinitionId       String                   @map("meal_definition_id") @db.Uuid
-  status                 MealExecutionStatus
-  optionDefinitionId     String?                  @map("option_definition_id") @db.Uuid
-  alternativeDescription String?                  @map("alternative_description") @db.Text
-  comment                String?                  @db.Text
-  createdAt              DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt              DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  revision               Int                      @default(0)
-  assignment             DailyNutritionAssignment @relation("MealExecution_assignment", fields: [workspaceId, assignmentId, nutritionPlanVersionId], references: [workspaceId, id, nutritionPlanVersionId], onDelete: Restrict, onUpdate: Restrict, map: "meal_execution_assignment_fk")
-  meal                   MealDefinition           @relation("MealExecution_meal", fields: [workspaceId, nutritionPlanVersionId, mealDefinitionId], references: [workspaceId, nutritionPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "meal_execution_meal_fk")
-  option                 MealOptionDefinition?    @relation("MealExecution_option", fields: [workspaceId, nutritionPlanVersionId, mealDefinitionId, optionDefinitionId], references: [workspaceId, nutritionPlanVersionId, mealDefinitionId, id], onDelete: Restrict, onUpdate: Restrict, map: "meal_execution_option_fk")
-  workspace              Workspace                @relation("MealExecution_workspace", fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "meal_execution_workspace_fk")
+  id                       String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId              String                   @map("workspace_id") @db.Uuid
+  assignmentId             String                   @map("assignment_id") @db.Uuid
+  nutritionPlanVersionId   String                   @map("nutrition_plan_version_id") @db.Uuid
+  mealDefinitionId         String                   @map("meal_definition_id") @db.Uuid
+  status                   MealExecutionStatus
+  optionDefinitionId       String?                  @map("option_definition_id") @db.Uuid
+  alternativeDescription   String?                  @map("alternative_description") @db.Text
+  comment                  String?                  @db.Text
+  createdAt                DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  revision                 Int                      @default(0)
+  /// The option on screen when the meal was concluded, for any status.
+  chosenOptionDefinitionId String?                  @map("chosen_option_definition_id") @db.Uuid
+  /// The foods as recorded: food, quantity and unit as text, eaten, and extra.
+  items                    Json?
+  chosenOption             MealOptionDefinition?    @relation("MealExecution_chosenOption", fields: [workspaceId, nutritionPlanVersionId, mealDefinitionId, chosenOptionDefinitionId], references: [workspaceId, nutritionPlanVersionId, mealDefinitionId, id], onDelete: Restrict, onUpdate: Restrict, map: "meal_execution_chosen_option_fk")
+  receipts                 MealExecutionReceipt[]
+  assignment               DailyNutritionAssignment @relation("MealExecution_assignment", fields: [workspaceId, assignmentId, nutritionPlanVersionId], references: [workspaceId, id, nutritionPlanVersionId], onDelete: Restrict, onUpdate: Restrict, map: "meal_execution_assignment_fk")
+  meal                     MealDefinition           @relation("MealExecution_meal", fields: [workspaceId, nutritionPlanVersionId, mealDefinitionId], references: [workspaceId, nutritionPlanVersionId, id], onDelete: Restrict, onUpdate: Restrict, map: "meal_execution_meal_fk")
+  option                   MealOptionDefinition?    @relation("MealExecution_option", fields: [workspaceId, nutritionPlanVersionId, mealDefinitionId, optionDefinitionId], references: [workspaceId, nutritionPlanVersionId, mealDefinitionId, id], onDelete: Restrict, onUpdate: Restrict, map: "meal_execution_option_fk")
+  workspace                Workspace                @relation("MealExecution_workspace", fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "meal_execution_workspace_fk")
 
   @@unique([workspaceId, assignmentId, mealDefinitionId], map: "meal_execution_u1")
   @@unique([workspaceId, id], map: "meal_execution_u2")
   @@index([workspaceId, assignmentId, nutritionPlanVersionId], map: "meal_execution_i1")
   @@index([workspaceId, nutritionPlanVersionId, mealDefinitionId], map: "meal_execution_i2")
   @@index([workspaceId, nutritionPlanVersionId, mealDefinitionId, optionDefinitionId], map: "meal_execution_i3")
+  @@index([workspaceId, nutritionPlanVersionId, mealDefinitionId, chosenOptionDefinitionId], map: "meal_execution_i4")
   @@map("meal_execution")
 }
 
@@ -238,4 +246,20 @@ model NutritionPlanSaveReceipt {
   @@index([workspaceId, planId], map: "nutrition_plan_save_receipt_plan_idx")
   @@index([workspaceId, nutritionPlanVersionId], map: "nutrition_plan_save_receipt_version_idx")
   @@map("nutrition_plan_save_receipt")
+}
+
+/// One row per meal recording attempt; repeating an operation returns the first result.
+model MealExecutionReceipt {
+  workspaceId     String        @map("workspace_id") @db.Uuid
+  operationId     String        @map("operation_id") @db.Uuid
+  signature       String        @db.Char(64)
+  mealExecutionId String        @map("meal_execution_id") @db.Uuid
+  revision        Int
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  workspace       Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "meal_execution_receipt_workspace_fk")
+  execution       MealExecution @relation(fields: [workspaceId, mealExecutionId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict, map: "meal_execution_receipt_execution_fk")
+
+  @@id([workspaceId, operationId])
+  @@index([workspaceId, mealExecutionId], map: "meal_execution_receipt_execution_idx")
+  @@map("meal_execution_receipt")
 }

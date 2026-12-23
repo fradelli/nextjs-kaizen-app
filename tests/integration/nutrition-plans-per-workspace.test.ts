@@ -138,10 +138,17 @@ const addedColumns: Record<string, string[]> = {
   meal_option_definition: ["workspace_id"],
 };
 
+// Columns that later migrations add (KZ-E07-T03); they are null for every existing row.
+const laterColumns: Record<string, string[]> = {
+  meal_execution: ["chosen_option_definition_id", "items"],
+};
+
 async function readRows(read: (sql: string) => Promise<unknown[]>) {
   const rows: Record<string, unknown[]> = {};
   for (const table of comparedTables) {
-    const drop = (addedColumns[table] ?? []).map((column) => ` - '${column}'`).join("");
+    const drop = [...(addedColumns[table] ?? []), ...(laterColumns[table] ?? [])]
+      .map((column) => ` - '${column}'`)
+      .join("");
     rows[table] = await read(
       `SELECT to_jsonb(t)${drop} AS row FROM "${table}" t ORDER BY to_jsonb(t)->>'id', to_jsonb(t)::text`,
     );

@@ -1,9 +1,10 @@
 export const nutritionMealCardStyles = {
-  // Native scroll snapping moves between options by swipe; the arrows scroll the same track.
-  track:
-    "flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain [scrollbar-width:none] motion-safe:scroll-smooth",
-  slide: "w-full shrink-0 snap-center snap-always",
+  // Same column pattern as the set table of the exercise card: one fixed column for the inputs.
+  columns: "grid grid-cols-[minmax(0,1fr)_6rem_2.75rem] gap-1 sm:gap-2",
   status: {
-    open: "border-l-category-purple",
+    pending: "border-l-category-purple",
+    followed_plan: "border-l-status-success-border",
+    followed_different: "border-l-status-warning-border",
+    skipped: "border-l-status-destructive-border",
   },
 } as const;

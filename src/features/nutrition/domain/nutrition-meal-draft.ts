@@ -42,7 +42,9 @@ export function initialNutritionMealDraft(meal: NutritionDayMeal): NutritionMeal
         (option) => option.optionDefinitionId === execution.chosenOptionDefinitionId,
       )
     : -1;
-  if (recorded < 0 || !execution?.items) return { current: 0, options };
+  if (recorded < 0) return { current: 0, options };
+  // A record without foods still opens on the option it was recorded with.
+  if (!execution?.items) return { current: recorded, options };
   options[recorded] = execution.items.map((item, itemIndex) => ({
     key: `${recorded}-r${itemIndex}`,
     food: item.food,

@@ -8,6 +8,10 @@ import {
   chooseNutritionDayType,
   type ChooseNutritionDayTypeResult,
 } from "@/features/nutrition/application/choose-nutrition-day-type";
+import {
+  recordNutritionMeal,
+  type RecordNutritionMealResult,
+} from "@/features/nutrition/application/record-nutrition-meal";
 import { PrismaNutritionDayRepository } from "@/features/nutrition/data/prisma-nutrition-day-repository";
 import { getDatabaseClient } from "@/lib/db/client";
 import { assertSameOriginRequest, InvalidRequestOriginError } from "@/lib/security/request-origin";
@@ -19,6 +23,44 @@ const chooseSchema = z.strictObject({
   dayTypeDefinitionId: z.uuid(),
   expectedRevision: z.number().int().min(0).nullable(),
 });
+
+const itemSchema = z.strictObject({
+  food: z.string().max(400),
+  quantity: z.string().max(400).nullable(),
+  unit: z.string().max(400).nullable(),
+  eaten: z.boolean(),
+  extra: z.boolean(),
+});
+const recordBase = {
+  operationId: z.uuid(),
+  civilDate: z.string().max(10),
+  planVersionId: z.uuid(),
+  mealDefinitionId: z.uuid(),
+  expectedRevision: z.number().int().min(0).nullable(),
+};
+// Generous bounds on the payload; the domain applies the recording limits.
+const recordSchema = z.discriminatedUnion("action", [
+  z.strictObject({
+    ...recordBase,
+    action: z.literal("conclude"),
+    optionDefinitionId: z.uuid(),
+    items: z.array(itemSchema).max(200),
+    comment: z.string().max(4000).nullable(),
+  }),
+  z.strictObject({ ...recordBase, action: z.literal("reopen") }),
+]);
+
+/** Conclude a meal with the option on screen, or reopen it to correct it. */
+export async function recordNutritionMealAction(
+  input: unknown,
+): Promise<RecordNutritionMealResult> {
+  if (!(await isSameOrigin())) return { status: "invalid" };
+  const parsed = recordSchema.safeParse(input);
+  if (!parsed.success) return { status: "invalid" };
+  const result = await recordNutritionMeal(dependencies(), parsed.data);
+  if (result.status === "saved") revalidatePath("/nutrition");
+  return result;
+}
 
 /** Record the day type the person chose for a date. */
 export async function chooseNutritionDayTypeAction(
