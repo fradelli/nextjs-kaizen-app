@@ -15,8 +15,8 @@ describe("ActiveTrainingPlan", () => {
   it("lists every workout in plan order and the warm-ups apart, each marked as opened from here", () => {
     render(<ActiveTrainingPlan plan={plan} />);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Treino" })).toBeVisible();
-    expect(screen.getByText("Plano ativo: Força em casa · 2 treinos")).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Força em casa" })).toBeVisible();
+    expect(screen.getByText("2 treinos")).toBeVisible();
     expect(screen.getByRole("link", { name: "Trocar plano" })).toHaveAttribute("href", "/plans");
 
     const workouts = screen.getByRole("list", { name: "Treinos" });
@@ -52,7 +52,7 @@ describe("ActiveTrainingPlan", () => {
   it("links to Plans when no plan is active", () => {
     render(<ActiveTrainingPlan plan={null} />);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Treino" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Treinos" })).toHaveClass("sr-only");
     expect(screen.getByRole("heading", { level: 2, name: "Nenhum plano ativo" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Escolher em Planos" })).toHaveAttribute(
       "href",
@@ -65,7 +65,8 @@ describe("ActiveTrainingPlan", () => {
     const warmups = plan.sessions.filter((session) => session.assignmentRole !== "main");
     render(<ActiveTrainingPlan plan={{ ...plan, sessions: warmups }} />);
 
-    expect(screen.getByText("Plano ativo: Força em casa · 0 treinos")).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Força em casa" })).toBeVisible();
+    expect(screen.queryByText(/0 treino/)).toBeNull();
     expect(
       screen.getByRole("heading", { level: 2, name: "Este plano ainda não tem treinos" }),
     ).toBeVisible();
@@ -83,8 +84,8 @@ describe("ActiveTrainingPlan", () => {
       </NextIntlClientProvider>,
     );
 
-    expect(screen.getByRole("heading", { level: 1, name: "Training" })).toBeVisible();
-    expect(screen.getByText("Active plan: Unnamed plan · 2 workouts")).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Unnamed plan" })).toBeVisible();
+    expect(screen.getByText("2 workouts")).toBeVisible();
     expect(screen.getByRole("link", { name: "Change plan" })).toBeVisible();
   });
 });

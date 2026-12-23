@@ -61,7 +61,7 @@ describe("TrainingPlanWorkout", () => {
       />,
     );
 
-    expect(screen.getByRole("link", { name: "Voltar ao Treino" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Voltar aos Treinos" })).toHaveAttribute(
       "href",
       "/training",
     );

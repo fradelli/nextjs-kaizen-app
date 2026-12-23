@@ -16,12 +16,14 @@ import type { ActiveTrainingPlanProps } from "./active-training-plan.types";
 export function ActiveTrainingPlan({ plan }: ActiveTrainingPlanProps) {
   const t = useTranslations("trainingPage");
   const tPlans = useTranslations("plans");
-  const title = <PageTitle id="active-training-plan-title">{t("title")}</PageTitle>;
 
   if (!plan) {
     return (
       <PageLayout aria-labelledby="active-training-plan-title">
-        <PageHeader title={title} />
+        {/* Without a plan to name it, the page is named for assistive technology only. */}
+        <h1 id="active-training-plan-title" className="sr-only">
+          {t("title")}
+        </h1>
         <PageState
           titleId="active-training-plan-none"
           title={t("noActivePlanTitle")}
@@ -42,11 +44,14 @@ export function ActiveTrainingPlan({ plan }: ActiveTrainingPlanProps) {
   return (
     <PageLayout aria-labelledby="active-training-plan-title">
       <PageHeader
-        title={title}
-        description={t("activePlan", {
-          name: plan.name ?? tPlans("unnamedPlan"),
-          count: mainWorkouts.length,
-        })}
+        title={
+          <PageTitle id="active-training-plan-title">
+            {plan.name ?? tPlans("unnamedPlan")}
+          </PageTitle>
+        }
+        description={
+          mainWorkouts.length ? tPlans("workoutCount", { count: mainWorkouts.length }) : null
+        }
         actions={
           <Button asChild tone="general">
             <Link href="/plans">{t("changePlan")}</Link>

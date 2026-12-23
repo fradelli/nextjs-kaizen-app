@@ -4,17 +4,17 @@
 
 ### Added
 
-- "Treino" (`/training`) in the main navigation, between "Alimentação" and "Agenda". It shows the name of the active plan, its workouts in plan order, and its warm-ups in a separate section, with a link to change the plan in Plans. Without an active plan, or with a plan that has no workouts, it says so and links to Plans.
+- "Treinos" (`/training`) in the main navigation, between "Alimentação" and "Agenda". Its title is the name of the active plan, and it lists the workouts in plan order and the warm-ups in a separate section, with a link to change the plan in Plans. Without an active plan, or with a plan that has no workouts, it says so and links to Plans.
 - `docs/product/telas/treino.md`, the screen document.
 
 ### Changed
 
-- "Back" on the workout page returns to the training page when the workout was opened from there, and to the plan otherwise. "Treino" stays the current navigation item in the first case.
+- "Back" on the workout page returns to the training page when the workout was opened from there, and to the plan otherwise. "Treinos" stays the current navigation item in the first case.
 - The mobile navigation divides its width by the number of items, now four.
 
 ### Fixed
 
-- Sem alterações nesta categoria.
+- A page title with one very long word no longer widens the page on a phone. This also applies to the plan page.
 
 ### Removed
 

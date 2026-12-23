@@ -53,7 +53,7 @@ describe("AppShellNavigation", () => {
 
     expect(links.map((link) => link.getAttribute("aria-label"))).toEqual([
       "Alimentação",
-      "Treino",
+      "Treinos",
       "Agenda",
       "Planos",
     ]);
@@ -65,7 +65,7 @@ describe("AppShellNavigation", () => {
       "aria-current",
       "page",
     );
-    expect(within(navigation).getByRole("link", { name: "Treino" })).toHaveAttribute(
+    expect(within(navigation).getByRole("link", { name: "Treinos" })).toHaveAttribute(
       "href",
       "/training",
     );
@@ -118,8 +118,8 @@ describe("AppShellNavigation current item", () => {
   it.each([
     ["/training", ""],
     ["/plans/plan-1/t1", "from=training"],
-  ])("marks only Treino on %s?%s", (pathname, search) => {
-    expect(currentItems(pathname, search)).toEqual(["Treino"]);
+  ])("marks only Treinos on %s?%s", (pathname, search) => {
+    expect(currentItems(pathname, search)).toEqual(["Treinos"]);
   });
 
   it.each([
