@@ -121,6 +121,23 @@ describe("mobility in the day list", () => {
     expect(screen.getByRole("checkbox", { name: "Feito: Mobilidade" })).toBeChecked();
   });
 
+  it("holds the clicks until the workout loads, and releases them when it fails", async () => {
+    let fail = () => {};
+    render(
+      <TrainingListedEvent
+        activity={mobility}
+        civilDate="2026-11-29"
+        actions={{ controlActivity: action } as unknown as TrainingDayFormActions}
+        loadTrainingDay={() => new Promise((_, reject) => (fail = () => reject(new Error())))}
+        onTrainingChanged={vi.fn()}
+      />,
+    );
+    const card = screen.getByRole("article", { hidden: true });
+    expect(card.closest("[inert]")).not.toBeNull();
+    fail();
+    await waitFor(() => expect(card.closest("[inert]")).toBeNull());
+  });
+
   it("offers the correction of a recorded mobility", async () => {
     await renderListed({ status: "completed" });
     expect(screen.getByRole("checkbox", { name: "Feito: Mobilidade" })).toBeChecked();

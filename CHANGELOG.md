@@ -14,6 +14,7 @@
 
 ### Fixed
 
+- The empty checkbox of an activity is visible in the day list, and a click while the list loads no longer opens a dialog that disappears.
 - When saving an activity fails or conflicts, the form stays open with the typed values and offers to reload.
 - Back and Escape in a workout opened inside the app return to the previous page, and the start dialog closes once the workout starts.
 

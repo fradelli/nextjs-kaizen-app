@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { Button } from "@fradelli/ui/button";
 import { PendingButton } from "@fradelli/ui/pending-button";
+import { ActionMessage } from "@/components/shared/action-message/action-message";
 import { useCallback, useId, useRef, useState } from "react";
 import {
   activityEditorContext,
@@ -158,9 +159,7 @@ export function TrainingActivityEditorContent({
       {blocked && busyKind === null ? (
         <div className="grid justify-items-start gap-2 pb-2">
           {failedTarget === null ? (
-            <p role="alert" className="fd-text-interface text-status-destructive">
-              {feedback("recordChanged")}
-            </p>
+            <ActionMessage tone="error">{feedback("recordChanged")}</ActionMessage>
           ) : null}
           <Button type="button" variant="outline" disabled={lock} onClick={reload}>
             {t("reload")}
