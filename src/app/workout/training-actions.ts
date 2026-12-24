@@ -17,7 +17,6 @@ import type { TrainingMutationResult } from "@/features/training/application/tra
 import type { TrainingActionState } from "@/features/training/ui/training-action.types";
 import { PrismaTrainingRepository } from "@/features/training/data/prisma-training-repository";
 import { getDatabaseClient } from "@/lib/db/client";
-import { getServerEnvironment } from "@/lib/env/server";
 import { assertSameOriginRequest, InvalidRequestOriginError } from "@/lib/security/request-origin";
 import { resolveFixedWorkspace } from "@/lib/security/workspace";
 
@@ -140,7 +139,7 @@ export async function addTrainingActivityAction(
   formData: FormData,
 ): Promise<TrainingActionState> {
   return executeMutation(activitySchema, formData, (input) =>
-    addTrainingActivity(dependencies(), { ...input, environment: getServerEnvironment().APP_ENV }),
+    addTrainingActivity(dependencies(), input),
   );
 }
 
@@ -149,10 +148,7 @@ export async function updateTrainingActivityAction(
   formData: FormData,
 ): Promise<TrainingActionState> {
   return executeMutation(existingActivitySchema, formData, (input) =>
-    updateTrainingActivity(dependencies(), {
-      ...input,
-      environment: getServerEnvironment().APP_ENV,
-    }),
+    updateTrainingActivity(dependencies(), input),
   );
 }
 
@@ -223,7 +219,7 @@ async function executeMutation<Schema extends z.ZodType<Record<string, unknown>>
 
 function dependencies() {
   return {
-    repository: new PrismaTrainingRepository(getDatabaseClient(), getServerEnvironment().APP_ENV),
+    repository: new PrismaTrainingRepository(getDatabaseClient()),
     resolveWorkspace: resolveFixedWorkspace,
   };
 }

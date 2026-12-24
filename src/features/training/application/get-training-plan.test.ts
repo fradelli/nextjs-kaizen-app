@@ -69,14 +69,10 @@ describe("getTrainingPlan", () => {
       findTrainingPlanVersion: vi.fn(async () => ({ plan: planWithWarmupFirst(), active: false })),
     };
 
-    const plan = await getTrainingPlan(
-      { repository, environment: "local", resolveWorkspace },
-      { planVersionId },
-    );
+    const plan = await getTrainingPlan({ repository, resolveWorkspace }, { planVersionId });
 
     expect(repository.findTrainingPlanVersion).toHaveBeenCalledWith(
       planVersionId,
-      "local",
       resolveWorkspace().workspaceId,
     );
     expect(plan).toMatchObject({
@@ -100,13 +96,10 @@ describe("getTrainingPlan", () => {
     };
 
     await expect(
-      getTrainingPlan({ repository, environment: "local", resolveWorkspace }, { planVersionId }),
+      getTrainingPlan({ repository, resolveWorkspace }, { planVersionId }),
     ).resolves.toBeNull();
     await expect(
-      getTrainingPlan(
-        { repository, environment: "local", resolveWorkspace },
-        { planVersionId: "training_2026_09_v1" },
-      ),
+      getTrainingPlan({ repository, resolveWorkspace }, { planVersionId: "training_2026_09_v1" }),
     ).resolves.toBeNull();
     expect(repository.findTrainingPlanVersion).toHaveBeenCalledTimes(1);
   });

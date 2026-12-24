@@ -5,22 +5,14 @@ vi.mock("server-only", () => ({}));
 import { getPublicTrainingPlan } from "@/features/training/application/get-public-training-plan";
 import { getTrainingDay } from "@/features/training/application/get-training-day";
 import { PrismaTrainingRepository } from "@/features/training/data/prisma-training-repository";
-import { createDatabaseFixture } from "./fixtures/database.fixture";
+import { activateTrainingPlan, createDatabaseFixture } from "./fixtures/database.fixture";
 import { withImportDatabase } from "./fixtures/import-database.fixture";
 
 describe("training projections with PostgreSQL", () => {
   it("reads the active public plan and preserves the assigned historical version", async () => {
     await withImportDatabase(async (client) => {
       const fixture = await client.$transaction(createDatabaseFixture);
-      await client.planActivation.create({
-        data: {
-          domain: "training",
-          logicalEnvironment: "local",
-          trainingPlanVersionId: fixture.otherTrainingPlan.id,
-          pointerImportBatchId: fixture.trainingPointer.id,
-          activatedAt: fixture.date,
-        },
-      });
+      await activateTrainingPlan(client, fixture.otherTrainingPlan.id, fixture.date);
       await client.trainingSetExecution.create({
         data: {
           workspaceId: fixture.workspace.id,
@@ -47,11 +39,13 @@ describe("training projections with PostgreSQL", () => {
       });
 
       const repository = new PrismaTrainingRepository(client);
-      const publicPlan = await getPublicTrainingPlan({ repository, environment: "local" });
+      const publicPlan = await getPublicTrainingPlan({
+        repository,
+        resolveWorkspace: () => ({ workspaceId: fixture.workspace.id }),
+      });
       const trainingDay = await getTrainingDay(
         {
           repository,
-          environment: "local",
           resolveWorkspace: () => ({ workspaceId: fixture.workspace.id }),
         },
         { civilDate: "2026-09-13" },
@@ -82,15 +76,7 @@ describe("training projections with PostgreSQL", () => {
   it("isolates assignments by the workspace resolved on the server", async () => {
     await withImportDatabase(async (client) => {
       const fixture = await client.$transaction(createDatabaseFixture);
-      await client.planActivation.create({
-        data: {
-          domain: "training",
-          logicalEnvironment: "local",
-          trainingPlanVersionId: fixture.trainingPlan.id,
-          pointerImportBatchId: fixture.trainingPointer.id,
-          activatedAt: fixture.date,
-        },
-      });
+      await activateTrainingPlan(client, fixture.trainingPlan.id, fixture.date);
       await client.dailyTrainingAssignment.create({
         data: {
           workspaceId: fixture.anotherWorkspace.id,
@@ -118,7 +104,6 @@ describe("training projections with PostgreSQL", () => {
       const ownerDay = await getTrainingDay(
         {
           repository,
-          environment: "local",
           resolveWorkspace: () => ({ workspaceId: fixture.workspace.id }),
         },
         { civilDate: "2026-09-13" },
@@ -126,7 +111,6 @@ describe("training projections with PostgreSQL", () => {
       const otherDay = await getTrainingDay(
         {
           repository,
-          environment: "local",
           resolveWorkspace: () => ({ workspaceId: fixture.anotherWorkspace.id }),
         },
         { civilDate: "2026-09-13" },
@@ -146,7 +130,6 @@ describe("training projections with PostgreSQL", () => {
         getTrainingDay(
           {
             repository,
-            environment: "production",
             resolveWorkspace: () => ({ workspaceId: fixture.workspace.id }),
           },
           { civilDate: "2026-09-14" },

@@ -47,7 +47,6 @@ describe("saveTrainingPlanAction", () => {
 
     const [dependencies, command] = mocks.saveTrainingPlan.mock.calls[0]!;
     expect(dependencies.resolveWorkspace()).toEqual({ workspaceId: "server-workspace" });
-    expect(dependencies.environment).toBe("local");
     expect(command).toEqual(input);
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/plans");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/plans/version-1");

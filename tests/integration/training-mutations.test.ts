@@ -6,7 +6,7 @@ import { PrismaTrainingRepository } from "@/features/training/data/prisma-traini
 import { ensureScheduledTrainingDay } from "@/features/training/data/ensure-scheduled-training-day";
 import { controlTrainingActivity } from "@/features/training/application/mutate-training-day";
 import type { CivilDate } from "@/features/training/domain/training-day.types";
-import { createDatabaseFixture } from "./fixtures/database.fixture";
+import { activateTrainingPlan, createDatabaseFixture } from "./fixtures/database.fixture";
 import { withImportDatabase } from "./fixtures/import-database.fixture";
 
 describe("training mutations with PostgreSQL", () => {
@@ -176,6 +176,7 @@ describe("training mutations with PostgreSQL", () => {
       const fixture = await client.$transaction(createDatabaseFixture);
       await client.trainingSessionDefinition.create({
         data: {
+          workspaceId: fixture.workspace.id,
           trainingPlanVersionId: fixture.otherTrainingPlan.id,
           sessionId: fixture.mainSession.sessionId,
           name: "Sessão nova",
@@ -183,15 +184,7 @@ describe("training mutations with PostgreSQL", () => {
           assignmentRole: "main",
         },
       });
-      await client.planActivation.create({
-        data: {
-          domain: "training",
-          logicalEnvironment: "local",
-          trainingPlanVersionId: fixture.otherTrainingPlan.id,
-          pointerImportBatchId: fixture.trainingPointer.id,
-          activatedAt: new Date(),
-        },
-      });
+      await activateTrainingPlan(client, fixture.otherTrainingPlan.id, new Date());
       const activity = await client.trainingDayActivity.create({
         data: {
           workspaceId: fixture.workspace.id,
@@ -208,7 +201,6 @@ describe("training mutations with PostgreSQL", () => {
       const repository = new PrismaTrainingRepository(client);
       const command = {
         workspaceId: fixture.workspace.id,
-        environment: "local" as const,
         civilDate: "2026-09-13" as CivilDate,
         activityId: activity.id,
         expectedRevision: 0,
@@ -459,7 +451,6 @@ describe("training mutations with PostgreSQL", () => {
         repository.findTrainingDay({
           workspaceId: fixture.workspace.id,
           civilDate,
-          environment: "local",
         }),
       ).rejects.toMatchObject({ code: "TRAINING_REFERENCE_INVALID" });
 
@@ -488,12 +479,10 @@ describe("training mutations with PostgreSQL", () => {
       await repository.ensureScheduledTrainingDay({
         workspaceId: fixture.workspace.id,
         civilDate,
-        environment: "local",
       });
       const day = await repository.findTrainingDay({
         workspaceId: fixture.workspace.id,
         civilDate,
-        environment: "local",
       });
       expect(day.assignment?.id).toBe(assignment.id);
       expect(day.activities).toHaveLength(0);
@@ -508,20 +497,11 @@ describe("training mutations with PostgreSQL", () => {
       vi.setSystemTime(new Date("2026-09-16T15:00:00Z"));
       const fixture = await client.$transaction(createDatabaseFixture);
       const repository = new PrismaTrainingRepository(client);
-      await client.planActivation.create({
-        data: {
-          domain: "training",
-          logicalEnvironment: "local",
-          trainingPlanVersionId: fixture.trainingPlan.id,
-          pointerImportBatchId: fixture.trainingPointer.id,
-          activatedAt: new Date(),
-        },
-      });
+      await activateTrainingPlan(client, fixture.trainingPlan.id, new Date());
       const civilDate = "2026-09-16" as CivilDate;
       await repository
         .addTrainingActivity({
           workspaceId: fixture.workspace.id,
-          environment: "local",
           civilDate,
           type: "structured_training",
           name: "Treino do plano",
@@ -534,7 +514,6 @@ describe("training mutations with PostgreSQL", () => {
       const day = await repository.findTrainingDay({
         workspaceId: fixture.workspace.id,
         civilDate,
-        environment: "local",
       });
       const activity = day.activities.find((item) => item.type === "structured_training")!;
       const definitions = await client.trainingExerciseDefinition.findMany({
@@ -660,20 +639,11 @@ describe("training mutations with PostgreSQL", () => {
       vi.setSystemTime(new Date("2026-09-16T15:00:00Z"));
       const fixture = await client.$transaction(createDatabaseFixture);
       const repository = new PrismaTrainingRepository(client);
-      await client.planActivation.create({
-        data: {
-          domain: "training",
-          logicalEnvironment: "local",
-          trainingPlanVersionId: fixture.trainingPlan.id,
-          pointerImportBatchId: fixture.trainingPointer.id,
-          activatedAt: new Date(),
-        },
-      });
+      await activateTrainingPlan(client, fixture.trainingPlan.id, new Date());
       const civilDate = "2026-09-16" as CivilDate;
       await repository
         .addTrainingActivity({
           workspaceId: fixture.workspace.id,
-          environment: "local",
           civilDate,
           type: "structured_training",
           name: "Treino do plano",
@@ -686,7 +656,6 @@ describe("training mutations with PostgreSQL", () => {
       const day = await repository.findTrainingDay({
         workspaceId: fixture.workspace.id,
         civilDate,
-        environment: "local",
       });
       const activity = day.activities.find(
         (candidate) => candidate.type === "structured_training",
@@ -839,20 +808,11 @@ describe("training mutations with PostgreSQL", () => {
       vi.setSystemTime(new Date("2026-09-16T15:00:00Z"));
       const fixture = await client.$transaction(createDatabaseFixture);
       const repository = new PrismaTrainingRepository(client);
-      await client.planActivation.create({
-        data: {
-          domain: "training",
-          logicalEnvironment: "local",
-          trainingPlanVersionId: fixture.trainingPlan.id,
-          pointerImportBatchId: fixture.trainingPointer.id,
-          activatedAt: new Date(),
-        },
-      });
+      await activateTrainingPlan(client, fixture.trainingPlan.id, new Date());
       const civilDate = "2026-09-16" as CivilDate;
       await repository
         .addTrainingActivity({
           workspaceId: fixture.workspace.id,
-          environment: "local",
           civilDate,
           type: "structured_training",
           name: "Treino do plano",
@@ -865,7 +825,6 @@ describe("training mutations with PostgreSQL", () => {
       const day = await repository.findTrainingDay({
         workspaceId: fixture.workspace.id,
         civilDate,
-        environment: "local",
       });
       const activity = day.activities.find(
         (candidate) => candidate.type === "structured_training",
@@ -1067,19 +1026,10 @@ describe("training mutations with PostgreSQL", () => {
           },
         }),
       );
-      await client.planActivation.create({
-        data: {
-          domain: "training",
-          logicalEnvironment: "local",
-          trainingPlanVersionId: fixture.trainingPlan.id,
-          pointerImportBatchId: fixture.trainingPointer.id,
-          activatedAt: new Date(),
-        },
-      });
+      await activateTrainingPlan(client, fixture.trainingPlan.id, new Date());
       const wednesday = {
-        workspaceId: fixture.anotherWorkspace.id,
+        workspaceId: fixture.workspace.id,
         civilDate: "2026-09-23" as CivilDate,
-        environment: "local" as const,
       };
       const now = new Date("2026-09-22T12:00:00.000Z");
       await ensureScheduledTrainingDay(client, wednesday, now);
@@ -1134,20 +1084,11 @@ describe("training mutations with PostgreSQL", () => {
           entries: [{ sport: "Footvolley", preparation_session_id: "test_preparation" }],
         }),
       );
-      await client.planActivation.create({
-        data: {
-          domain: "training",
-          logicalEnvironment: "local",
-          trainingPlanVersionId: fixture.trainingPlan.id,
-          pointerImportBatchId: fixture.trainingPointer.id,
-          activatedAt: new Date(),
-        },
-      });
+      await activateTrainingPlan(client, fixture.trainingPlan.id, new Date());
       const repository = new PrismaTrainingRepository(client);
       await expect(
         repository.addTrainingActivity({
           workspaceId: fixture.workspace.id,
-          environment: "local",
           civilDate: "2026-09-16" as CivilDate,
           type: "sport_practice",
           name: "Jogo extra",
@@ -1160,7 +1101,6 @@ describe("training mutations with PostgreSQL", () => {
       const day = await repository.findTrainingDay({
         workspaceId: fixture.workspace.id,
         civilDate: "2026-09-16" as CivilDate,
-        environment: "local",
       });
       expect(day.activities[0]?.preparationSession?.sessionId).toBe("test_preparation");
       expect(day.activities[0]?.sport).toBe("Futevôlei");
@@ -1174,7 +1114,6 @@ describe("training mutations with PostgreSQL", () => {
       await expect(
         repository.addTrainingActivity({
           workspaceId: fixture.workspace.id,
-          environment: "local",
           civilDate: "2026-09-16" as CivilDate,
           type: "sport_practice",
           name: "Jogo extra",
@@ -1188,7 +1127,6 @@ describe("training mutations with PostgreSQL", () => {
       const day = await repository.findTrainingDay({
         workspaceId: fixture.workspace.id,
         civilDate: "2026-09-16" as CivilDate,
-        environment: "local",
       });
       expect(day.activities).toEqual([
         expect.objectContaining({
@@ -1238,7 +1176,6 @@ describe("training mutations with PostgreSQL", () => {
       const afterDeletion = await repository.findTrainingDay({
         workspaceId: fixture.workspace.id,
         civilDate: "2026-09-16" as CivilDate,
-        environment: "local",
       });
       expect(afterDeletion.activities).toHaveLength(1);
       await expect(
@@ -1252,7 +1189,6 @@ describe("training mutations with PostgreSQL", () => {
       const repository = new PrismaTrainingRepository(client);
       const common = {
         workspaceId: fixture.workspace.id,
-        environment: "local" as const,
         civilDate: "2026-09-16" as CivilDate,
         type: "specific_training" as const,
         sport: "Futevôlei",

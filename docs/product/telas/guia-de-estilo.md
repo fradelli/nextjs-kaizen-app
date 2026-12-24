@@ -88,6 +88,24 @@ A implementação destes ajustes segue o [plano do executor](../../plans/design-
 regra de contagem por medidas e ✓ exclusivo para descanso está registrada no
 [plano de execução de séries](../../plans/training/TRAINING-SET-EXECUTION-AND-HISTORY-PLAN.md#contagem-por-medidas--13112026).
 
+## Component patterns
+
+Look here before writing interface code, then follow the playbook standard `standards/frontend/component-reuse.md`. Add or update a row when a delivery extracts a component or creates one that other screens can use.
+
+| Need | Use | See it in |
+| --- | --- | --- |
+| Page with a title and an action | `PageLayout` and `PageHeader` | Alimentação do dia |
+| Move between dates | `DateStepLink` and `DateTodayControl` | Agenda, Alimentação do dia |
+| Tooltip with a keyboard shortcut | `ControlTooltip` | Agenda |
+| Card with a status and a switch | The exercise card pattern: `Card` with a colored edge and `Switch` in the header | Treino, Alimentação do dia |
+| Rows with an input and a check | The columns of the set table: `Input` in one column and `Checkbox` at the end | Treino, Alimentação do dia |
+| Unit or detail of a row | A line below the name in secondary text | Alimentação do dia |
+| Choose among cards of one group | `NutritionOptionCarousel`; move it to `src/components/shared/` when a second screen needs it | Alimentação do dia |
+| Card that opens a page | `LinkCard` with `MoreActionsMenu` | Planos |
+| Switch between training and nutrition plans | `PlanDomainSwitch` | Planos |
+| Empty or error state | `PageState` | Alimentação do dia |
+| Loading a page | `RouteLoading` | Alimentação do dia |
+
 ## Revisão antes de publicar
 
 Comparar os componentes com o preset gerado e com as adaptações registradas neste guia. Conferir no Kaizen o tema, os estados, a navegação por teclado, o retorno do foco, nomes longos, zoom e toque em desktop e celular. Publicar componentes, tipos e tema na mesma versão. [Plano de adoção no Kaizen](componentes-shadcn.md)

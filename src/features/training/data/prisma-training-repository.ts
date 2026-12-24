@@ -34,7 +34,6 @@ import type {
   CivilDate,
   TrainingActivitySnapshot,
   TrainingDaySnapshot,
-  TrainingEnvironment,
   TrainingPlanSnapshot,
   TrainingSessionSnapshot,
   NormalizedTrainingDose,
@@ -88,26 +87,21 @@ type TrainingDayActivityRow = Prisma.TrainingDayActivityGetPayload<{
 export class PrismaTrainingRepository
   implements TrainingRepository, TrainingWorkoutStartRepository
 {
-  constructor(
-    private readonly client: PrismaClient,
-    private readonly environment: TrainingEnvironment = "local",
-  ) {}
+  constructor(private readonly client: PrismaClient) {}
 
   async ensureScheduledTrainingDay(input: FindTrainingDayInput): Promise<void> {
     await ensureScheduledTrainingDay(this.client, input);
   }
 
-  async findActiveTrainingPlan(
-    environment: TrainingEnvironment,
-  ): Promise<TrainingPlanSnapshot | null> {
-    return findActiveTrainingPlan(this.client, environment);
+  async findActiveTrainingPlan(workspaceId: string): Promise<TrainingPlanSnapshot | null> {
+    return findActiveTrainingPlan(this.client, workspaceId);
   }
 
   async findTrainingDay(input: FindTrainingDayInput): Promise<TrainingDaySnapshot> {
     return this.client.$transaction(
       async (transaction) => {
         const names = await readTrainingSessionNames(transaction, input.workspaceId);
-        const activePlan = await findActiveTrainingPlan(transaction, input.environment, names);
+        const activePlan = await findActiveTrainingPlan(transaction, input.workspaceId, names);
         const schedule = await readScheduledTrainingDay(transaction, input);
         const assignment = await transaction.dailyTrainingAssignment.findUnique({
           where: {
@@ -273,7 +267,7 @@ export class PrismaTrainingRepository
       return runTrainingMutationTransaction(
         this.client,
         async (transaction) => {
-          await materializeProjectedActivity(transaction, input, this.environment);
+          await materializeProjectedActivity(transaction, input);
           const existing = await transaction.trainingDayActivity.findFirst({
             where: { ...activityMutationWhere(input), role: "primary" },
             include: activityScheduleInclude,
@@ -311,7 +305,6 @@ export class PrismaTrainingRepository
             await ensureScheduledTrainingDayInTransaction(transaction, {
               workspaceId: input.workspaceId,
               civilDate: targetDate,
-              environment: input.environment,
             });
           const result = await transaction.trainingDayActivity.updateMany({
             where: { ...activityMutationWhere(input), role: "primary" },
@@ -400,14 +393,14 @@ export class PrismaTrainingRepository
     return executePrismaMutation(() =>
       runTrainingMutationTransaction(this.client, async (transaction) => {
         if (input.action === "record_completed") {
-          await materializeProjectedActivity(transaction, input, this.environment);
+          await materializeProjectedActivity(transaction, input);
           return recordCompletedExternalActivity(transaction, input, new Date());
         }
         if (input.action === "complete") {
           if (!input.executionDraft) {
             return invalid("A finalização exige o rascunho completo da atividade.");
           }
-          await materializeProjectedActivity(transaction, input, this.environment);
+          await materializeProjectedActivity(transaction, input);
           return completeTrainingActivityFromDraft(
             transaction,
             input,
@@ -557,7 +550,7 @@ export class PrismaTrainingRepository
   ): Promise<TrainingMutationResult> {
     return executePrismaMutation(async () => {
       return runTrainingMutationTransaction(this.client, async (transaction) => {
-        await materializeProjectedActivity(transaction, input, this.environment);
+        await materializeProjectedActivity(transaction, input);
         const activity = await transaction.trainingDayActivity.findFirst({
           where: activityMutationWhere(input),
           select: { status: true },
@@ -588,21 +581,16 @@ export class PrismaTrainingRepository
   }
 }
 
-/** The active plan, with the workout names the person gave in the workspace. */
-async function findActiveTrainingPlanRow(
-  client: TrainingReadClient,
-  environment: TrainingEnvironment,
-  workspaceId: string,
-) {
-  const activation = await client.planActivation.findFirst({
-    where: { domain: "training", logicalEnvironment: environment, supersededAt: null },
-    orderBy: { activatedAt: "desc" },
-    include: { trainingPlan: { include: trainingPlanInclude } },
+/** The active plan of the workspace, with the workout names the person gave. */
+async function findActiveTrainingPlanRow(client: TrainingReadClient, workspaceId: string) {
+  const activation = await client.trainingPlanActivation.findFirst({
+    where: { workspaceId, supersededAt: null },
+    include: { version: { include: trainingPlanInclude } },
   });
-  if (!activation?.trainingPlan) return null;
+  if (!activation) return null;
   return withTrainingSessionNames(
     await readTrainingSessionNames(client, workspaceId),
-    activation.trainingPlan,
+    activation.version,
   );
 }
 
@@ -690,7 +678,7 @@ async function startTrainingWorkoutInTransaction(
       ? notFound("Este treino foi removido da agenda.")
       : started(input.requestId, toCivilDateString(replay.civilDate), false);
   }
-  const plan = await findActiveTrainingPlanRow(transaction, input.environment, input.workspaceId);
+  const plan = await findActiveTrainingPlanRow(transaction, input.workspaceId);
   const session = plan?.trainingSessionDefinition_plan.find(
     (candidate) => candidate.sessionId === input.sessionId && candidate.assignmentRole === "main",
   );
@@ -724,7 +712,6 @@ async function startTrainingWorkoutInTransaction(
   const interval = planTrainingStartToday(input.currentMinute, session.targetDurationMinutes);
   const command: AddTrainingActivityCommand = {
     workspaceId: input.workspaceId,
-    environment: input.environment,
     civilDate: input.civilDate,
     type: "structured_training",
     name: session.name,
@@ -1256,15 +1243,13 @@ function parseClockMinute(value: string): number | null {
 async function materializeProjectedActivity(
   transaction: Prisma.TransactionClient,
   input: { workspaceId: string; civilDate: CivilDate; activityId: string },
-  environment: TrainingEnvironment,
 ) {
   const existing = await transaction.trainingDayActivity.findFirst({
     where: { id: input.activityId, workspaceId: input.workspaceId },
     select: { id: true },
   });
   if (existing) return;
-  const query = { ...input, environment };
-  const schedule = await readScheduledTrainingDay(transaction, query);
+  const schedule = await readScheduledTrainingDay(transaction, input);
   const activity = schedule?.activities.find((item) => item.id === input.activityId);
   if (!activity) return;
   await transaction.trainingDayActivity.create({ data: activity });
@@ -1505,11 +1490,7 @@ async function resolveActivityDefinition(
         };
       if (input.type === "mobility")
         return invalid("Mobilidade não recebe aquecimento separado.", "preparationSessionId");
-      const selectedPlan = await findActiveTrainingPlanRow(
-        client,
-        input.environment,
-        input.workspaceId,
-      );
+      const selectedPlan = await findActiveTrainingPlanRow(client, input.workspaceId);
       const selectedPreparation = selectedPlan?.trainingSessionDefinition_plan.find(
         (session) =>
           session.sessionId === input.preparationSessionId &&
@@ -1525,7 +1506,7 @@ async function resolveActivityDefinition(
     }
     const plan =
       sportName && (input.type === "sport_practice" || input.type === "specific_training")
-        ? await findActiveTrainingPlanRow(client, input.environment, input.workspaceId)
+        ? await findActiveTrainingPlanRow(client, input.workspaceId)
         : null;
     const entries =
       plan?.weeklySchedule &&
@@ -1568,7 +1549,7 @@ async function resolveActivityDefinition(
   if (!input.sessionId) {
     return invalid("Selecione um treino estruturado.", "sessionId");
   }
-  const plan = await findActiveTrainingPlanRow(client, input.environment, input.workspaceId);
+  const plan = await findActiveTrainingPlanRow(client, input.workspaceId);
   const session = plan?.trainingSessionDefinition_plan.find(
     (candidate) => candidate.sessionId === input.sessionId && candidate.assignmentRole === "main",
   );
@@ -1758,31 +1739,16 @@ function readDatabaseErrorCode(error: unknown): string | null {
 
 async function findActiveTrainingPlan(
   client: TrainingReadClient,
-  environment: TrainingEnvironment,
+  workspaceId: string,
   names: TrainingSessionNames = new Map(),
 ): Promise<TrainingPlanSnapshot | null> {
-  const activation = await client.planActivation.findFirst({
-    where: {
-      domain: "training",
-      logicalEnvironment: environment,
-      supersededAt: null,
-    },
-    orderBy: { activatedAt: "desc" },
-    include: { trainingPlan: { include: trainingPlanInclude } },
+  const activation = await client.trainingPlanActivation.findFirst({
+    where: { workspaceId, supersededAt: null },
+    include: { version: { include: trainingPlanInclude } },
   });
-
-  if (!activation) {
-    return null;
-  }
-
-  if (!activation.trainingPlan) {
-    throw new TrainingProjectionError(
-      "TRAINING_REFERENCE_INVALID",
-      "A ativação de treino não referencia uma versão válida.",
-    );
-  }
-
-  return mapPrismaTrainingPlan(withTrainingSessionNames(names, activation.trainingPlan));
+  return activation
+    ? mapPrismaTrainingPlan(withTrainingSessionNames(names, activation.version))
+    : null;
 }
 
 /** A recorded activity with the names the person gave its plan's workouts. */

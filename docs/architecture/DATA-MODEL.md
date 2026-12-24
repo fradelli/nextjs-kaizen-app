@@ -102,6 +102,10 @@ resolvido pelo servidor, sem host, URL ou credencial. Índice único parcial
 Trocar ponteiro fecha a ativação anterior e insere outra atomicamente. Reativar
 a mesma versão ativa é no-op. Versões e dias históricos não são atualizados.
 
+Since KZ-E17-T08 and KZ-E17-T09 the app no longer reads or writes this table. Its rows
+stay for the previous build; the active plans are in `TrainingPlanActivation` and
+`NutritionPlanActivation`.
+
 ### 4. PairingRateLimit
 
 Colunas pessoais: `id`, `workspace_id`, `bucket_key text`,
@@ -150,6 +154,11 @@ Colunas: `id`, `plan_id text`, `version text`, `source_status text`,
 FK ao lote preserva schema, hash, commit e documento completo, inclusive regras
 globais e observações não projetadas. Mesmo ID/versão com outro hash é conflito.
 
+Since KZ-E17-T08 every version has `workspace_id uuid FK Workspace` and is unique
+by `(workspace_id,plan_id,version)`, so two workspaces can hold the same plan ID and
+version. Workouts, exercise items, and sets carry the same `workspace_id`, and every
+composite FK to a plan, workout, or item includes it.
+
 ### 7. TrainingSessionDefinition
 
 Colunas: `id`, `training_plan_version_id uuid FK TrainingPlanVersion`,
@@ -172,6 +181,26 @@ a versão. UNIQUE `(session_definition_id,ordinal)` e
 rest >= 0 ou null quando desconhecido. Exercício pode aparecer mais de uma vez:
 não impor unique por exercise_id. normalized_dose é exatamente a regra revisada
 daquela string, com unidade, escopo, faixa e qualifier; não parsear livremente na UI.
+
+### 8a. Training plans per workspace (KZ-E17-T08)
+
+`training_plan` holds one row per plan in a workspace: `(workspace_id,plan_id)` is
+unique and `current_version_id` points to a version of the same workspace and plan.
+Revision 0 marks a plan never saved in the app; the migration and the import create
+that row for imported plans.
+
+`training_plan_activation` holds the active training plan of each workspace:
+`id`, `workspace_id`, `training_plan_version_id`, `activated_at`,
+`superseded_at?`, `created_at`. FK `(workspace_id,training_plan_version_id)` to the
+version, a partial unique index on `workspace_id WHERE superseded_at IS NULL`, and
+`superseded_at >= activated_at`. Rows are only closed, never changed or deleted.
+Activating closes the current row and inserts another in one transaction; a
+workspace without a row has no active plan and an empty calendar.
+
+Assignments, activities, and exercise executions reference the version, workout,
+and item through FKs that include their own `workspace_id`, so no record can point
+to a plan of another workspace. A version used by any of them cannot lose its
+content.
 
 ## Operação de treino (privada)
 
@@ -267,12 +296,47 @@ FK ao lote preserva approval/provenance/use_policy/unknowns sem reinterpretar nu
 como zero. professional_status=not_validated permanece explícito; faixa não é
 calibrada nem consumo estimado. Tipos/opções importados nunca são editados na UI.
 
+Since KZ-E17-T09 every version has `workspace_id uuid FK Workspace` and is unique by
+`(workspace_id,plan_id,version)`. `professional_status` and `import_batch_id` are
+optional, for a plan written by a person. `approval`, `use_policy`,
+`carbohydrate_modules`, `food_preferences`, and `unknowns` (jsonb, optional) hold
+the content copied from the imported document; an absent value stays null and is
+never estimated. Day types, meals, day-type meals, and options carry the same
+`workspace_id`, and every composite FK to them includes it, including those of
+assignments and meal executions. A day type has either a whole energy range
+(`energy_band_id`, kcal limits, status) or none, and module limits or none.
+
+`nutrition_plan` holds one row per plan in a workspace: unique
+`(workspace_id,plan_id)`, optional `name`, `current_version_id` pointing to a
+version of the same workspace and plan, and `revision` (0 for an imported plan).
+`nutrition_plan_activation` holds the active nutrition plan of each workspace, with
+the same shape and rules as `training_plan_activation`.
+
+A plan written in the app has `import_batch_id` and `professional_status` null and
+`lifecycle_status = authored`. Plan content stays immutable: every save in the app
+writes a new version, moves `current_version_id`, and adds 1 to `revision`, so a
+recorded meal keeps the version it was planned with. Saving the active plan moves
+the activation to the new version. `nutrition_plan_save_receipt` keeps one row per
+save, keyed by `(workspace_id,idempotency_key)`, with the request signature, the
+revision, and the version saved; repeating a key returns the same result. The import
+activates a plan only when the workspace has no active nutrition plan.
+A save carries over, from the current version, the fields the editor does not show:
+the plan's `use_policy`, `carbohydrate_modules`, `food_preferences`, `unknowns`, and a
+future `effective_until`; each day type's module limits and, while its range is
+unchanged, its energy band and status; each meal's `timing_rules`; each option's
+`follow_up_rule`, `unknowns`, and reference while its items still match the
+referenced option; and each item's extra fields, only for an item with the same food.
+`approval` and `professional_status` are not carried. A meal new to the plan must be
+one of the six standard meals with its standard name; an active plan must keep a day
+type with a meal that has an option.
+
 ### 14. NutritionDayTypeDefinition
 
 Colunas: `id`, `nutrition_plan_version_id uuid FK NutritionPlanVersion`,
 `day_type_id text`, `ordinal integer`, `label text`, `energy_band_id text`,
 `minimum_kcal integer`, `maximum_kcal integer`, `energy_band_status text`,
-`minimum_modules integer`, `maximum_modules integer`, `meal_rule text`, `created_at`.
+`minimum_modules integer`, `maximum_modules integer`, `meal_rule text` (null for a
+day type written in the app without a note), `created_at`.
 
 UNIQUE `(nutrition_plan_version_id,day_type_id)`,
 `(nutrition_plan_version_id,ordinal)`, `(nutrition_plan_version_id,id)`;
@@ -345,6 +409,20 @@ CHECK seguido:
 
 Mudança de estado limpa os campos incompatíveis na mesma transação. Comentário
 independente até 1.000 caracteres. Não armazenar resumo diário duplicado.
+
+Since `20261222020000_meal_execution_details` (KZ-E07-T03), two optional columns
+record what was eaten. `chosen_option_definition_id` is the option on screen when
+the meal was concluded, for any status, with the same composite FK as the option;
+`option_definition_id` keeps its rule above. `items` (jsonb array) holds the foods
+as recorded: `food`, `quantity` and `unit` as text, `eaten`, and `extra` (added that
+day only). Existing rows keep both null. The app sets the status from what was
+concluded: every plan food eaten with the plan quantity and nothing added is
+`followed_plan`; nothing eaten is `skipped`; anything else is `followed_different`,
+with a description written from the recorded foods. Reopening sets `pending` and
+keeps the foods. `meal_execution_receipt` keeps one row per recording, keyed by
+`(workspace_id,operation_id)`, with the request signature, the execution, and its
+revision; repeating an operation returns the same result. A day with no record
+follows the active plan; the first record moves its assignment to that version.
 
 ## Importação, integridade e índices
 

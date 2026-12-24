@@ -20,7 +20,6 @@ describe("startTrainingWorkout", () => {
         now: () => new Date("2026-12-05T02:53:00.000Z"),
       },
       {
-        environment: "local",
         sessionId: "push",
         preparationSessionId: null,
         requestId: "8f0c2a61-6b1e-4c3d-9a57-2f4b1d0e9c11",
@@ -28,7 +27,6 @@ describe("startTrainingWorkout", () => {
     );
 
     expect(repository.startTrainingWorkout).toHaveBeenCalledWith({
-      environment: "local",
       sessionId: "push",
       preparationSessionId: null,
       requestId: "8f0c2a61-6b1e-4c3d-9a57-2f4b1d0e9c11",

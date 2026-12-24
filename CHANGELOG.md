@@ -19,6 +19,142 @@
 
 - Sem alterações nesta categoria.
 
+## 2026-12-23 — Record meals (KZ-E07-T03)
+
+### Added
+
+- "Concluir refeição" on each meal card records the meal with the option on screen, the quantity and "ate it" of each food, extra foods, and an optional comment. A concluded card shows what was recorded and can be reopened and corrected. Nothing is recorded before the switch, so a day nobody opened never looks followed.
+- Migration `20261222020000_meal_execution_details` adds to `meal_execution` the chosen option and the foods as recorded, and adds `meal_execution_receipt` for repeat-safe recording. Existing records keep every value. The rollback is in `rollback.md`.
+- A Server Action and use case record or reopen a meal, checking the workspace, the plan version of the day, the revision, and a repeat-safe operation key. The status is set from what was concluded.
+- Unit, component, and integration tests for the status mapping, restoring after a reload, two workspaces, repeated and reused keys, concurrent changes, forged plan foods, and a plan changed meanwhile.
+
+### Changed
+
+- The diet page follows the app's patterns: each meal option is its own card, in a carousel without arrows that moves by touch, mouse drag, wheel, and arrow keys, with part of the next card visible; quantity inputs share one column as in the exercise card's set table; the unit shows under the food's name; the date controls are the calendar's, extracted to shared `DateStepLink` and `DateTodayControl` and used by both screens; the empty state and route loading match Treinos.
+- The first record of a day without records moves its assignment to the active plan version the page showed.
+
+### Fixed
+
+- A meal that is already concluded can no longer be concluded again with its current revision; the server answers with a conflict, and only one option per meal can be concluded.
+
+### Removed
+
+- The option arrow buttons of the diet page and the calendar's private `CalendarDateLink`, replaced by the shared `DateStepLink`.
+
+## 2026-12-23 — Show the diet of the day (KZ-E07-T02)
+
+### Added
+
+- The nutrition page of the day (`/nutrition`): the active plan's name as the title with "Trocar plano", the previous day, "Hoje", and the next day in America/Sao_Paulo, the day type asked for when it was not chosen, and one card per meal in plan order. Each food has a quantity filled from the plan, as text, and an "ate it" checkbox that starts checked. Several options show as a carousel with "Opção 1 de 3"; "Adicionar alimento" adds a food for the day only, marked "a mais". Without an active plan the page links to Plans.
+- A Server Action records the day type of a date with its revision; another workspace's day type is refused, and the day type no longer changes once a meal is recorded.
+- The screen document `docs/product/telas/alimentacao-do-dia.md`, messages in Portuguese and English, and unit, component, and integration tests.
+
+### Changed
+
+- `/nutrition` no longer shows the placeholder.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
+## 2026-12-23 — Read the diet of a day (KZ-E07-T01)
+
+### Added
+
+- The diet of a civil date in the workspace: the active plan, its day types, the chosen day type, the meals of that day type in plan order with their options and foods, and what was recorded for each meal. Quantities, units, and food names come exactly as stored. Without an active plan the result is empty; a reference that cannot be resolved raises a defined error instead of a partial day.
+- Civil dates in America/Sao_Paulo for the diet page: today, the previous and next day, and a check that a date is real.
+- Unit tests and integration tests with two workspaces.
+
+### Changed
+
+- A day that has recorded meals keeps the plan version they were recorded with; a day without records follows the active plan and keeps its day type when the active plan has the same day type.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
+## 2026-12-23 — Create and edit nutrition plans (KZ-E07-T06)
+
+### Added
+
+- Nutrition plans under Planos, beside training (`/plans/nutrition`): the list with the active plan first, "Tornar ativo" and "Editar" on each plan, the plan page, and the editor for day types, meals, options, and foods with quantity and unit. Meals come from the fixed list (Café da manhã, Lanche da manhã, Almoço, Lanche da tarde, Jantar, Ceia); the first option of a meal is its default. The editor shows field errors, a conflict with a newer version that keeps what was typed, and a confirmation before leaving with unsaved changes.
+- Rules, use cases, and Server Actions to create, save, reopen, list, and activate a nutrition plan in the workspace. A save sends the whole plan with a repeat-safe key and the revision the edit started from. Energy range, times, notes, quantities, and units may stay blank, and the app fills in none of them.
+- Migration `20261222010000_editable_nutrition_plans` adds `nutrition_plan_save_receipt` and lets a day type have no meal rule. Its rollback is in `rollback.md`.
+- Unit and integration tests for creating, editing, repeating, concurrent saves, two workspaces, a meal recorded before an edit, the fixed meal list, the activation minimum, the content an edit keeps, and the import activation.
+
+- Component tests for the nutrition plan list (hidden page title, "Criar plano" beside the switch, activation and the incomplete-plan notice), the confirm dialog, and the editor (required name, save with revision, conflict that keeps the typed plan, leaving with unsaved changes, removal, and the save bar above the phone navigation).
+
+### Changed
+
+- Every save of a nutrition plan writes a new version; recorded meals keep the version they were planned with. Saving the active plan keeps it active with the new version, and a save that would leave it without a day type with a meal that has an option is refused.
+- Saving an existing plan keeps, on the server, what the editor does not show: item alternatives and other item fields (only for the same food), carbohydrate modules and limits, energy band and status, timing rules, follow-up rules, unknowns, option references, and plan policy. Approval and professional status are not carried: the new version is written by the person.
+- The import activates its nutrition plan only when the workspace has no active nutrition plan.
+- The training plans page shows the "Treino · Alimentação" switch.
+- The nutrition plan screen document is approved and records the owner's decisions; the static mockup is marked as the earlier proposal.
+- The nutrition plan list shows no visible page title, as Planos; "Criar plano" sits in the row of the "Treino · Alimentação" switch.
+
+### Fixed
+
+- On a phone, the editor's save bar was hidden behind the bottom navigation; it now sits above it.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
+## 2026-12-23 — Give nutrition plans a workspace (KZ-E17-T09)
+
+### Added
+
+- Migration `20261221020000_nutrition_plans_per_workspace` gives every nutrition plan version, day type, meal, day-type meal, and option a `workspace_id`, and adds `nutrition_plan` (identity, optional name, and revision of a plan in a workspace) and `nutrition_plan_activation`, the active nutrition plan of each workspace. It keeps every ID and link, assigns the existing plans to the only workspace, creates a `nutrition_plan` row for each imported plan, and copies the nutrition activations with their IDs. It stops without changes when there is more than one workspace with plans or more than one active nutrition plan. The rollback is in its `rollback.md`.
+- The approval, use policy, carbohydrate modules, food preferences, and unknowns of a nutrition plan are stored with the plan version, copied from the imported document. An absent value stays absent.
+- Integration tests compare every ID and link before and after the migration, store a plan without the optional fields, and check that two workspaces cannot link to each other's plans and records.
+
+### Changed
+
+- The energy range, carbohydrate modules, professional status, and import batch of a nutrition plan are optional. A day type has either a whole energy range or none.
+- The database rejects an assignment, meal execution, activation, or definition that points to a nutrition plan of another workspace.
+- The import writes nutrition plans and their activation to the fixed workspace.
+- The persisted-data integrity check accepts any nutrition plan of the workspace as active, imported or not, and compares the copied content with its source.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- The nutrition logical environment: the active nutrition plan no longer depends on the environment. `plan_activation` stays for the previous build.
+
+## 2026-12-23 — Give training plans a workspace (KZ-E17-T08)
+
+### Added
+
+- Migration `20261221010000_training_plans_per_workspace` gives every training plan version, workout, exercise item, and set a `workspace_id`, and adds `training_plan_activation`, the active training plan of each workspace. It keeps every ID and link, assigns the existing plans to the only workspace, creates a `training_plan` row for each imported plan, and copies the training activations with their IDs. It stops without changes when there is more than one workspace with plans, more than one active training plan, or a saved name of a plan that does not exist. The rollback is in its `rollback.md`.
+- Integration tests compare every ID and link before and after the migration, and check that two workspaces list, open, save, activate, and schedule only their own plans.
+
+### Changed
+
+- Training plans are read, saved, renamed, and activated in the workspace resolved on the server. Two workspaces can hold the same plan ID and version.
+- The database rejects a workout, assignment, activation, or definition that points to a plan of another workspace, and a used version cannot be deleted.
+- Activating a plan never saved in the app also makes that version the one the plan shows.
+- The import writes training plans to the fixed workspace; run `workspace:ensure` before `data:import`.
+- The persisted-data integrity check counts the training activations of each workspace.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- The training logical environment: the active training plan no longer depends on the environment. `plan_activation` stays for nutrition and for the previous build.
+
 ## 2026-12-22 — Keep training screens and editors after a failure (KZ-E06-T38)
 
 ### Added

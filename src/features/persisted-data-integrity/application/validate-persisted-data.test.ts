@@ -33,7 +33,6 @@ describe("paridade das definições persistidas", () => {
     "options",
     "dayTypes",
     "dayTypeMeals",
-    "activations",
   ] as const)("detecta ausência de %s", async (entity) => {
     const { persisted } = createIntegrityFixture();
     const report = await audit({ ...persisted, [entity]: [] });
@@ -61,7 +60,13 @@ describe("paridade das definições persistidas", () => {
     ["options", "referenceOptionId"],
     ["dayTypes", "minimumKcal"],
     ["dayTypeMeals", "mealId"],
-    ["activations", "trainingPlanVersionId"],
+    ["nutritionPlans", "approval"],
+    ["nutritionPlans", "foodPreferences"],
+    ["nutritionPlans", "unknowns"],
+    ["nutritionActivations", "nutritionPlanVersionId"],
+    ["nutritionActivations", "workspaceId"],
+    ["trainingActivations", "trainingPlanVersionId"],
+    ["trainingActivations", "workspaceId"],
     ["batches", "sourceDocument"],
     ["batches", "result"],
     ["batches", "finishedAt"],
@@ -89,6 +94,32 @@ describe("paridade das definições persistidas", () => {
       Object.keys(persisted).map((entity) => [entity, []]),
     ) as unknown as PersistedDefinitionSnapshot;
     expect((await audit(empty)).result).toBe("not-imported");
+  });
+  it("aceita um workspace sem plano alimentar ativo e um plano escrito sem lote", async () => {
+    const { persisted } = createIntegrityFixture();
+    const written = {
+      ...persisted.nutritionPlans[0],
+      id: "written",
+      importBatchId: null,
+      professionalStatus: null,
+      approval: null,
+    };
+    expect(
+      (
+        await audit({
+          ...persisted,
+          nutritionPlans: [...persisted.nutritionPlans, written],
+          nutritionActivations: [
+            { ...persisted.nutritionActivations[0], nutritionPlanVersionId: "written" },
+          ],
+        })
+      ).result,
+    ).toBe("valid");
+    expect((await audit({ ...persisted, nutritionActivations: [] })).result).toBe("valid");
+  });
+  it("aceita um workspace sem plano de treino ativo", async () => {
+    const { persisted } = createIntegrityFixture();
+    expect((await audit({ ...persisted, trainingActivations: [] })).result).toBe("valid");
   });
   it("preserva versões antigas e permite ativação de lote anterior para a mesma seleção", async () => {
     const { persisted, canonical } = createIntegrityFixture();

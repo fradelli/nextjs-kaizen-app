@@ -26,6 +26,8 @@ Navegação por finalidade. Este catálogo não replica estados de tarefas; cons
 | [Meu Dia](product/telas/meu-dia.md) | `docs/product/telas/meu-dia.md` |
 | [Página de planos · experiência e primeira jornada](product/telas/planos.md) | `docs/product/telas/planos.md` |
 | [Training page](product/telas/treino.md) | `docs/product/telas/treino.md` |
+| [Nutrition plans · editor](product/telas/planos-alimentares.md) | `docs/product/telas/planos-alimentares.md` |
+| [Nutrition · the diet of the day](product/telas/alimentacao-do-dia.md) | `docs/product/telas/alimentacao-do-dia.md` |
 | [Mapa de navegação do Kaizen](product/telas/README.md) | `docs/product/telas/README.md` |
 
 ## Arquitetura

@@ -16,6 +16,7 @@ import { activateSelectedPlanDefinitions } from "./activate-selected-plan-defini
 import { findPlanDefinitionSource } from "../domain/plan-definition-source.utils";
 export async function persistPlanDefinitionSnapshot(
   tx: ImportTransaction,
+  workspaceId: string,
   snapshot: PlanDefinitionSnapshot,
   environment: PlanDefinitionImportEnvironment,
   now: () => Date,
@@ -69,6 +70,7 @@ export async function persistPlanDefinitionSnapshot(
         source.path,
         await persistTrainingPlanDefinition(
           tx,
+          workspaceId,
           source,
           batches.get(source.path)!,
           exercises,
@@ -80,15 +82,20 @@ export async function persistPlanDefinitionSnapshot(
     if (source.kind === "nutrition_plan")
       versions.set(
         source.path,
-        await persistNutritionPlanDefinition(tx, source, batches.get(source.path)!, created),
+        await persistNutritionPlanDefinition(
+          tx,
+          workspaceId,
+          source,
+          batches.get(source.path)!,
+          created,
+        ),
       );
   }
   const activationsChanged = await activateSelectedPlanDefinitions(
     tx,
+    workspaceId,
     snapshot,
-    environment,
     versions,
-    batches,
     now,
   );
   for (const id of fresh)

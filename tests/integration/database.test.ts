@@ -5,7 +5,7 @@ vi.mock("server-only", () => ({}));
 import { Prisma } from "@/generated/prisma/client";
 import { getDatabaseClient } from "@/lib/db/client";
 
-import { createDatabaseFixture } from "./fixtures/database.fixture";
+import { activateTrainingPlan, createDatabaseFixture } from "./fixtures/database.fixture";
 import type { DatabaseFixture } from "./fixtures/database.fixture";
 
 const rollback = new Error("TEST_TRANSACTION_ROLLBACK");
@@ -47,17 +47,17 @@ async function rejected(tx: Prisma.TransactionClient, run: () => Promise<unknown
 
 describe("PostgreSQL e migration P0", () => {
   it("rejeita pais ausentes nas definições dos dois domínios", () =>
-    withFixture(async (tx) => {
+    withFixture(async (tx, f) => {
       await rejected(
         tx,
         () =>
-          tx.$executeRaw`INSERT INTO training_session_definition (training_plan_version_id,session_id,name,target_duration_minutes) VALUES (gen_random_uuid(),'missing','Sintético',30)`,
+          tx.$executeRaw`INSERT INTO training_session_definition (workspace_id,training_plan_version_id,session_id,name,target_duration_minutes) VALUES (${f.workspace.id}::uuid,gen_random_uuid(),'missing','Sintético',30)`,
         "23503",
       );
       await rejected(
         tx,
         () =>
-          tx.$executeRaw`INSERT INTO meal_definition (nutrition_plan_version_id,meal_id,ordinal,label,required,timing_rules) VALUES (gen_random_uuid(),'missing',1,'Sintético',true,'[]'::jsonb)`,
+          tx.$executeRaw`INSERT INTO meal_definition (workspace_id,nutrition_plan_version_id,meal_id,ordinal,label,required,timing_rules) VALUES (${f.workspace.id}::uuid,gen_random_uuid(),'missing',1,'Sintético',true,'[]'::jsonb)`,
         "23503",
       );
     }));
@@ -426,38 +426,31 @@ describe("PostgreSQL e migration P0", () => {
 
   it("mantém uma ativação atual e preserva histórico", () =>
     withFixture(async (tx, f) => {
-      const activation = await tx.planActivation.create({
-        data: {
-          domain: "training",
-          logicalEnvironment: "local",
-          trainingPlanVersionId: f.trainingPlan.id,
-          pointerImportBatchId: f.trainingPointer.id,
-          activatedAt: f.date,
-        },
-      });
+      const activation = await activateTrainingPlan(tx, f.trainingPlan.id, f.date);
       await rejected(
         tx,
         () =>
-          tx.$executeRaw`INSERT INTO plan_activation (domain,logical_environment,training_plan_version_id,pointer_import_batch_id,activated_at) VALUES ('training','local',${f.otherTrainingPlan.id}::uuid,${f.trainingPointer.id}::uuid,${f.date})`,
+          tx.$executeRaw`INSERT INTO training_plan_activation (workspace_id,training_plan_version_id,activated_at) VALUES (${f.workspace.id}::uuid,${f.otherTrainingPlan.id}::uuid,${f.date})`,
         "23505",
       );
-      await tx.planActivation.update({
+      await rejected(
+        tx,
+        () =>
+          tx.$executeRaw`UPDATE training_plan_activation SET activated_at=${f.date}::timestamptz - interval '1 day' WHERE id=${activation.id}::uuid`,
+      );
+      await rejected(
+        tx,
+        () => tx.$executeRaw`DELETE FROM training_plan_activation WHERE id=${activation.id}::uuid`,
+      );
+      await tx.trainingPlanActivation.update({
         where: { id: activation.id },
         data: { supersededAt: f.date },
       });
-      await tx.planActivation.create({
-        data: {
-          domain: "training",
-          logicalEnvironment: "local",
-          trainingPlanVersionId: f.otherTrainingPlan.id,
-          pointerImportBatchId: f.trainingPointer.id,
-          activatedAt: f.date,
-        },
-      });
+      await activateTrainingPlan(tx, f.otherTrainingPlan.id, f.date);
       await rejected(
         tx,
         () =>
-          tx.$executeRaw`UPDATE plan_activation SET superseded_at=NULL WHERE id=${activation.id}::uuid`,
+          tx.$executeRaw`UPDATE training_plan_activation SET superseded_at=NULL WHERE id=${activation.id}::uuid`,
       );
       expect(
         await tx.trainingExecution.findUniqueOrThrow({ where: { id: f.execution.id } }),

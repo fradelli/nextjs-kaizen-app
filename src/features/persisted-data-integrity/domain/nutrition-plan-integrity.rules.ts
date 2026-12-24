@@ -16,9 +16,10 @@ export function validateNutritionPlanParity(
 ): void {
   const plan = source.document;
   const batch = findSourceBatch(persisted.batches, source.path, source.sha256);
-  const versions = persisted.nutritionPlans.filter(
-    (entry) => entry.planId === plan.plan_id && entry.version === plan.version,
-  );
+  // Only the imported version is compared; a plan written in a workspace has no source.
+  const versions = batch
+    ? persisted.nutritionPlans.filter((entry) => entry.importBatchId === batch.id)
+    : [];
   compareDefinitionCount(versions.length, 1, source.path, "nutritionPlans", issues);
   const version = versions[0];
   compareDefinitionFields(
@@ -34,6 +35,11 @@ export function validateNutritionPlanParity(
       effectiveFrom: civilDateTimestamp(plan.effective_from),
       effectiveUntil: plan.effective_until ? civilDateTimestamp(plan.effective_until) : null,
       timezone: plan.timezone,
+      approval: plan.approval ?? null,
+      usePolicy: plan.use_policy ?? null,
+      carbohydrateModules: plan.carbohydrate_modules ?? null,
+      foodPreferences: plan.food_preferences ?? null,
+      unknowns: plan.unknowns ?? null,
     },
     source.path,
     "nutritionPlans",

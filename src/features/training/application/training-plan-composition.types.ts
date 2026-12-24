@@ -1,4 +1,3 @@
-import type { TrainingEnvironment } from "../domain/training-day.types";
 import type {
   TrainingPlanComposition,
   TrainingPlanCompositionIssue,
@@ -7,7 +6,6 @@ import type {
 
 export type SaveTrainingPlanCommand = Readonly<{
   workspaceId: string;
-  environment: TrainingEnvironment;
   /** The plan ID; a new plan gets a UUID once, when the person starts creating it. */
   planId: string;
   /** `null` creates the plan; otherwise the revision the edit started from. */

@@ -1,5 +1,3 @@
-import type { TrainingEnvironment } from "../domain/training-day.types";
-
 export type RenameTrainingPlanCommand = Readonly<{
   workspaceId: string;
   planVersionId: string;
@@ -14,9 +12,7 @@ export type RenameTrainingWorkoutCommand = Readonly<{
 }>;
 
 export type ActivateTrainingPlanVersionCommand = Readonly<{
-  /** Without a workspace, only an imported composition can be activated. */
-  workspaceId?: string;
-  environment: TrainingEnvironment;
+  workspaceId: string;
   planVersionId: string;
 }>;
 

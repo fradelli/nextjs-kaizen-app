@@ -10,8 +10,10 @@ import {
   mapPersistedNutritionDayType,
   mapPersistedNutritionDayTypeMeal,
   mapPersistedNutritionPlan,
+  mapPersistedNutritionPlanActivation,
   mapPersistedPlanActivation,
   mapPersistedTrainingPlan,
+  mapPersistedTrainingPlanActivation,
   mapPersistedTrainingPrescription,
   mapPersistedTrainingSession,
 } from "./prisma-persisted-data.mapper";
@@ -52,6 +54,12 @@ export async function readPersistedDefinitionSnapshot(
           mapPersistedNutritionDayTypeMeal,
         ),
         activations: (await tx.planActivation.findMany()).map(mapPersistedPlanActivation),
+        nutritionActivations: (await tx.nutritionPlanActivation.findMany()).map(
+          mapPersistedNutritionPlanActivation,
+        ),
+        trainingActivations: (await tx.trainingPlanActivation.findMany()).map(
+          mapPersistedTrainingPlanActivation,
+        ),
       };
     },
     { isolationLevel: "RepeatableRead", timeout: 30_000 },

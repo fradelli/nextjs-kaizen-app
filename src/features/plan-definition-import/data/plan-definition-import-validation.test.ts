@@ -106,19 +106,22 @@ describe("origem, validação e configuração de importação", () => {
     expect(toMealTime(null)).toBeNull();
     expect(toMealTime("12:30")?.toISOString()).toBe("1970-01-01T12:30:00.000Z");
     const training = snapshot.sources.find((source) => source.kind === "training_plan")!;
-    expect(mapTrainingPlanVersion(training, "batch")).toMatchObject({
+    expect(mapTrainingPlanVersion("workspace", training, "batch")).toMatchObject({
+      workspaceId: "workspace",
       planId: training.document.plan_id,
       version: training.document.version,
       importBatchId: "batch",
     });
     const nutrition = snapshot.sources.find((source) => source.kind === "nutrition_plan")!;
-    expect(mapNutritionPlanVersion(nutrition, "batch")).toMatchObject({
+    expect(mapNutritionPlanVersion("workspace", nutrition, "batch")).toMatchObject({
+      workspaceId: "workspace",
       planId: nutrition.document.plan_id,
       importBatchId: "batch",
       effectiveUntil: null,
     });
     expect(
       mapNutritionPlanVersion(
+        "workspace",
         { ...nutrition, document: { ...nutrition.document, effective_until: "2026-09-30" } },
         "batch",
       ).effectiveUntil,

@@ -12,9 +12,7 @@ import { withImportDatabase } from "./fixtures/import-database.fixture";
 function currentTrainingActivations(
   client: Parameters<Parameters<typeof withImportDatabase>[0]>[0],
 ) {
-  return client.planActivation.findMany({
-    where: { domain: "training", logicalEnvironment: "local", supersededAt: null },
-  });
+  return client.trainingPlanActivation.findMany({ where: { supersededAt: null } });
 }
 
 describe("training plan names and activation with PostgreSQL", () => {
@@ -40,16 +38,21 @@ describe("training plan names and activation with PostgreSQL", () => {
 
       const names = (workspaceId: string) =>
         repository
-          .listTrainingPlans("local", workspaceId)
+          .listTrainingPlans(workspaceId)
           .then((plans) => plans.map((plan) => [plan.version, plan.name]));
       expect(await names(fixture.workspace.id)).toEqual([
         ["1", "Treino de força"],
         ["2", "Treino de força"],
       ]);
-      expect(await names(fixture.anotherWorkspace.id)).toEqual([
-        ["1", null],
-        ["2", null],
-      ]);
+      // The plans belong to the first workspace only.
+      expect(await names(fixture.anotherWorkspace.id)).toEqual([]);
+      await expect(
+        repository.renameTrainingPlan({
+          workspaceId: fixture.anotherWorkspace.id,
+          planVersionId: fixture.trainingPlan.id,
+          name: "Outro",
+        }),
+      ).resolves.toEqual({ status: "not_found" });
       await expect(
         repository.renameTrainingPlan({
           workspaceId: fixture.workspace.id,
@@ -76,7 +79,10 @@ describe("training plan names and activation with PostgreSQL", () => {
       const fixture = await client.$transaction((tx) => createDatabaseFixture(tx));
       const repository = new PrismaTrainingPlanCatalogRepository(client);
       const activate = (planVersionId: string) =>
-        repository.activateTrainingPlanVersion({ environment: "local", planVersionId });
+        repository.activateTrainingPlanVersion({
+          workspaceId: fixture.workspace.id,
+          planVersionId,
+        });
 
       await expect(activate(fixture.trainingPlan.id)).resolves.toEqual({ status: "saved" });
       await expect(activate(fixture.trainingPlan.id)).resolves.toEqual({ status: "unchanged" });
@@ -86,13 +92,14 @@ describe("training plan names and activation with PostgreSQL", () => {
       const current = await currentTrainingActivations(client);
       expect(current).toHaveLength(1);
       expect(current[0]).toMatchObject({
+        workspaceId: fixture.workspace.id,
         trainingPlanVersionId: fixture.otherTrainingPlan.id,
-        pointerImportBatchId: null,
       });
-      expect(await client.planActivation.count({ where: { domain: "training" } })).toBe(2);
+      expect(await client.trainingPlanActivation.count()).toBe(2);
+      // The previous build's table is no longer written.
+      expect(await client.planActivation.count({ where: { domain: "training" } })).toBe(0);
       const plans = await listTrainingPlans({
         repository,
-        environment: "local",
         resolveWorkspace: () => ({ workspaceId: fixture.workspace.id }),
       });
       expect(plans).toMatchObject([{ id: fixture.otherTrainingPlan.id, active: true }]);
@@ -105,13 +112,11 @@ describe("training plan names and activation with PostgreSQL", () => {
       const activate = (planVersionId: string) =>
         repository.activateTrainingPlanVersion({
           workspaceId: fixture.workspace.id,
-          environment: "local",
           planVersionId,
         });
       const activeWorkouts = async (workspaceId: string) => {
         const plan = await getActiveTrainingPlan({
           repository,
-          environment: "local",
           resolveWorkspace: () => ({ workspaceId }),
         });
         return plan?.sessions.map((session) => session.sessionId) ?? null;
@@ -130,7 +135,6 @@ describe("training plan names and activation with PostgreSQL", () => {
       const planId = randomUUID();
       const saved = await new PrismaTrainingPlanCompositionRepository(client).saveTrainingPlan({
         workspaceId: fixture.workspace.id,
-        environment: "local",
         planId,
         expectedRevision: null,
         idempotencyKey: randomUUID(),
@@ -149,10 +153,8 @@ describe("training plan names and activation with PostgreSQL", () => {
       expect(await activeWorkouts(fixture.workspace.id)).toBeNull();
       await activate(fixture.trainingPlan.id);
       expect(await activeWorkouts(fixture.workspace.id)).toEqual(["test_main", "test_preparation"]);
-      expect(await activeWorkouts(fixture.anotherWorkspace.id)).toEqual([
-        "test_main",
-        "test_preparation",
-      ]);
+      // Each workspace has its own active plan, so the other one still has none.
+      expect(await activeWorkouts(fixture.anotherWorkspace.id)).toBeNull();
 
       await activate(saved.planVersionId);
       expect(await activeWorkouts(fixture.workspace.id)).toEqual([
@@ -160,9 +162,6 @@ describe("training plan names and activation with PostgreSQL", () => {
         "a-second",
         "m-warmup",
       ]);
-      // The activation is still shared by all workspaces, so the other one is left without an
-      // active plan. It never reads the workouts of a plan that belongs to this workspace; keeping
-      // its own active plan depends on KZ-E17-T08.
       expect(await activeWorkouts(fixture.anotherWorkspace.id)).toBeNull();
     }));
 
@@ -173,7 +172,10 @@ describe("training plan names and activation with PostgreSQL", () => {
 
       const results = await Promise.all(
         [fixture.trainingPlan.id, fixture.otherTrainingPlan.id].map((planVersionId) =>
-          repository.activateTrainingPlanVersion({ environment: "local", planVersionId }),
+          repository.activateTrainingPlanVersion({
+            workspaceId: fixture.workspace.id,
+            planVersionId,
+          }),
         ),
       );
 

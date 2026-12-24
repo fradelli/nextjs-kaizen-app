@@ -11,7 +11,6 @@ export type TrainingExerciseHistory = Readonly<{
 
 export type CivilDate = string & { readonly __civilDate: unique symbol };
 
-export type TrainingEnvironment = "local" | "preview" | "staging" | "production";
 export type TrainingAssignmentKind = "training" | "mobility" | "rest" | "unassigned";
 export type TrainingExecutionStatus =
   "not_started" | "in_progress" | "completed" | "followed_different" | "skipped";

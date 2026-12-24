@@ -12,6 +12,7 @@ try {
     await import("../src/features/plan-definition-import/data/plan-definition-import-cli.utils");
   const args = parseImportArguments(process.argv.slice(2), getServerEnvironment().APP_ENV);
   const { getDatabaseClient } = await import("../src/lib/db/client");
+  const { resolveFixedWorkspace } = await import("../src/lib/security/workspace");
   const { importVersionedPlanDefinitions } =
     await import("../src/features/plan-definition-import/application/import-versioned-plan-definitions");
   const { readPlanDefinitionsFromGit } =
@@ -30,6 +31,7 @@ try {
           client = getDatabaseClient();
           return new PrismaPlanDefinitionImportRepository(
             client,
+            resolveFixedWorkspace().workspaceId,
             undefined,
             args.activeTrainingOnly,
           ).persistSnapshot(snapshot, environment);

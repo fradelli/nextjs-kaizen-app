@@ -8,7 +8,7 @@ import { PrismaTrainingPlanCatalogRepository } from "@/features/training/data/pr
 import { PrismaTrainingRepository } from "@/features/training/data/prisma-training-repository";
 import type { CivilDate } from "@/features/training/domain/training-day.types";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
-import { createDatabaseFixture } from "./fixtures/database.fixture";
+import { activateTrainingPlan, createDatabaseFixture } from "./fixtures/database.fixture";
 import { withImportDatabase } from "./fixtures/import-database.fixture";
 
 const today = "2026-09-17" as CivilDate;
@@ -16,17 +16,10 @@ const activatedAt = new Date("2026-09-01T12:00:00Z");
 
 async function activePlanFixture(client: PrismaClient, weeklySchedule?: Prisma.InputJsonValue) {
   const fixture = await client.$transaction((tx) => createDatabaseFixture(tx, weeklySchedule));
-  await client.planActivation.create({
-    data: {
-      domain: "training",
-      logicalEnvironment: "local",
-      trainingPlanVersionId: fixture.trainingPlan.id,
-      pointerImportBatchId: fixture.trainingPointer.id,
-      activatedAt,
-    },
-  });
+  await activateTrainingPlan(client, fixture.trainingPlan.id, activatedAt);
   const secondWarmup = await client.trainingSessionDefinition.create({
     data: {
+      workspaceId: fixture.workspace.id,
       trainingPlanVersionId: fixture.trainingPlan.id,
       sessionId: "test_preparation_b",
       name: "Outra preparação",
@@ -43,7 +36,6 @@ function startCommand(
 ) {
   return {
     workspaceId: fixture.workspace.id,
-    environment: "local" as const,
     civilDate: today,
     currentMinute: 10 * 60 + 8,
     sessionId: fixture.mainSession.sessionId,
@@ -75,7 +67,6 @@ describe("plans and workout start with PostgreSQL", () => {
       const repository = new PrismaTrainingPlanCatalogRepository(client);
       const dependencies = {
         repository,
-        environment: "local" as const,
         resolveWorkspace: () => ({ workspaceId: fixture.workspace.id }),
       };
 
@@ -113,7 +104,6 @@ describe("plans and workout start with PostgreSQL", () => {
       const catalog = new PrismaTrainingPlanCatalogRepository(client);
       await repository.addTrainingActivity({
         workspaceId: fixture.workspace.id,
-        environment: "local",
         civilDate: today,
         type: "structured_training",
         name: "Treino do plano",
@@ -146,7 +136,6 @@ describe("plans and workout start with PostgreSQL", () => {
       const day = await repository.findTrainingDay({
         workspaceId: fixture.workspace.id,
         civilDate: today,
-        environment: "local",
       });
       expect(day.activities.map((activity) => [activity.name, activity.session?.name])).toEqual([
         ["Treino A", "Treino A"],
@@ -162,14 +151,14 @@ describe("plans and workout start with PostgreSQL", () => {
           await getTrainingPlan(
             {
               repository: catalog,
-              environment: "local",
               resolveWorkspace: () => ({ workspaceId }),
             },
             { planVersionId: fixture.trainingPlan.id },
           )
         )?.sessions.find((session) => session.sessionId === "test_main")?.name;
       expect(await sessionName(fixture.workspace.id)).toBe("Treino A");
-      expect(await sessionName(fixture.anotherWorkspace.id)).toBe("Sessão sintética");
+      // The plan belongs to the first workspace, so the other one cannot open it.
+      expect(await sessionName(fixture.anotherWorkspace.id)).toBeUndefined();
       // The records keep the names they were saved with.
       expect((await primaryActivities(client, fixture.workspace.id))[0]!.name).toBe(recorded!.name);
       await expect(
@@ -249,7 +238,6 @@ describe("plans and workout start with PostgreSQL", () => {
       const repository = new PrismaTrainingRepository(client);
       await repository.addTrainingActivity({
         workspaceId: fixture.workspace.id,
-        environment: "local",
         civilDate: today,
         type: "structured_training",
         name: "Treino do plano",
@@ -290,7 +278,6 @@ describe("plans and workout start with PostgreSQL", () => {
       const day = await repository.findTrainingDay({
         workspaceId: fixture.workspace.id,
         civilDate: today,
-        environment: "local",
       });
       expect(day.activities.map((activity) => activity.id)).toEqual([
         result.status === "started" ? result.activityId : "",

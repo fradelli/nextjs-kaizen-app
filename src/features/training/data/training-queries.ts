@@ -1,7 +1,6 @@
 import "server-only";
 
 import { getDatabaseClient } from "@/lib/db/client";
-import { getServerEnvironment } from "@/lib/env/server";
 import { resolveFixedWorkspace } from "@/lib/security/workspace";
 import { getActiveTrainingPlan } from "../application/get-active-training-plan";
 import { getPublicTrainingPlan } from "../application/get-public-training-plan";
@@ -25,20 +24,15 @@ import { PrismaTrainingPlanCatalogRepository } from "./prisma-training-plan-cata
 import { PrismaTrainingRepository } from "./prisma-training-repository";
 
 export async function queryPublicTrainingPlan(): Promise<PublicTrainingPlanDto> {
-  const environment = getServerEnvironment();
-
   return getPublicTrainingPlan({
     repository: new PrismaTrainingRepository(getDatabaseClient()),
-    environment: environment.APP_ENV,
+    resolveWorkspace: resolveFixedWorkspace,
   });
 }
 
 export async function queryTrainingPlanList(): Promise<readonly TrainingPlanListItemDto[]> {
-  const environment = getServerEnvironment();
-
   return listTrainingPlans({
     repository: new PrismaTrainingPlanCatalogRepository(getDatabaseClient()),
-    environment: environment.APP_ENV,
     resolveWorkspace: resolveFixedWorkspace,
   });
 }
@@ -46,12 +40,9 @@ export async function queryTrainingPlanList(): Promise<readonly TrainingPlanList
 export async function queryTrainingPlan(
   planVersionId: string,
 ): Promise<TrainingPlanDetailDto | null> {
-  const environment = getServerEnvironment();
-
   return getTrainingPlan(
     {
       repository: new PrismaTrainingPlanCatalogRepository(getDatabaseClient()),
-      environment: environment.APP_ENV,
       resolveWorkspace: resolveFixedWorkspace,
     },
     { planVersionId },
@@ -59,11 +50,8 @@ export async function queryTrainingPlan(
 }
 
 export async function queryActiveTrainingPlan(): Promise<TrainingPlanDetailDto | null> {
-  const environment = getServerEnvironment();
-
   return getActiveTrainingPlan({
     repository: new PrismaTrainingPlanCatalogRepository(getDatabaseClient()),
-    environment: environment.APP_ENV,
     resolveWorkspace: resolveFixedWorkspace,
   });
 }
@@ -78,7 +66,6 @@ export async function queryTrainingPlanWorkout(
     {
       repository,
       history: repository,
-      environment: getServerEnvironment().APP_ENV,
       resolveWorkspace: resolveFixedWorkspace,
     },
     { planVersionId, sessionId },
@@ -90,12 +77,9 @@ export async function queryTrainingPlanWorkout(
  * then adds the workout instead of opening it.
  */
 export async function queryTodayScheduledTrainingStarts(): Promise<ScheduledTrainingStartsDto> {
-  const environment = getServerEnvironment();
-
   try {
     return await getTodayScheduledTrainingStarts({
-      repository: new PrismaTrainingRepository(getDatabaseClient(), environment.APP_ENV),
-      environment: environment.APP_ENV,
+      repository: new PrismaTrainingRepository(getDatabaseClient()),
       resolveWorkspace: resolveFixedWorkspace,
     });
   } catch (error) {
@@ -105,12 +89,9 @@ export async function queryTodayScheduledTrainingStarts(): Promise<ScheduledTrai
 }
 
 export async function queryFixedWorkspaceTrainingDay(civilDate: string): Promise<TrainingDayDto> {
-  const environment = getServerEnvironment();
-
   return getTrainingDay(
     {
       repository: new PrismaTrainingRepository(getDatabaseClient()),
-      environment: environment.APP_ENV,
       resolveWorkspace: resolveFixedWorkspace,
     },
     { civilDate },
@@ -122,11 +103,9 @@ export async function queryFixedWorkspaceTrainingWeek(
   dayCount = 7,
   alignWeek = true,
 ) {
-  const environment = getServerEnvironment();
   return getTrainingWeek(
     {
-      repository: new PrismaTrainingRepository(getDatabaseClient(), environment.APP_ENV),
-      environment: environment.APP_ENV,
+      repository: new PrismaTrainingRepository(getDatabaseClient()),
       resolveWorkspace: resolveFixedWorkspace,
     },
     { civilDate },

@@ -109,7 +109,7 @@ async function loadScheduledTrainingDay(
 
   const plan =
     activePlan === undefined
-      ? await loadActiveTrainingPlanForSchedule(transaction, input.environment, input.workspaceId)
+      ? await loadActiveTrainingPlanForSchedule(transaction, input.workspaceId)
       : activePlan;
   if (!plan) return;
   if (input.civilDate < firstProjectedTrainingDate(plan.activatedAt, now)) return;
@@ -231,21 +231,19 @@ export async function ensureScheduledTrainingDayInTransaction(
   }
 }
 
-/** The active plan, with the workout names the person gave in the workspace. */
+/** The active plan of the workspace, with the workout names the person gave. */
 export async function loadActiveTrainingPlanForSchedule(
   client: Prisma.TransactionClient,
-  environment: FindTrainingDayInput["environment"],
   workspaceId: string,
 ) {
-  const activation = await client.planActivation.findFirst({
-    where: { domain: "training", logicalEnvironment: environment, supersededAt: null },
-    orderBy: { activatedAt: "desc" },
-    include: { trainingPlan: { include: trainingPlanInclude } },
+  const activation = await client.trainingPlanActivation.findFirst({
+    where: { workspaceId, supersededAt: null },
+    include: { version: { include: trainingPlanInclude } },
   });
-  if (!activation?.trainingPlan) return null;
+  if (!activation) return null;
   const names = await readTrainingSessionNames(client, workspaceId);
   return {
-    ...withTrainingSessionNames(names, activation.trainingPlan),
+    ...withTrainingSessionNames(names, activation.version),
     activatedAt: activation.activatedAt,
   };
 }
