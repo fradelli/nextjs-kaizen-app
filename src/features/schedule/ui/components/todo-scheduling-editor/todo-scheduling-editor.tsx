@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { ActionMessage } from "@/components/shared/action-message/action-message";
 import { Button } from "@fradelli/ui/button";
 import { Input } from "@fradelli/ui/input";
 import { useScheduleWorkspace } from "../schedule-workspace/schedule-workspace.context";
@@ -96,7 +97,7 @@ export function TodoSchedulingEditor({ todo: original }: { todo: TodoItem }) {
           {intent.kind === "reserve" && !error && <p>{intervalText(intent)}</p>}
         </>
       )}
-      {error && <p role="alert">{t(`errors.${error}`)}</p>}
+      {error && <ActionMessage tone="error">{t(`errors.${error}`)}</ActionMessage>}
       <div className="flex justify-end gap-2">
         <Button
           type="button"

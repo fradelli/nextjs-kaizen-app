@@ -12,7 +12,8 @@ import { MoreActionsMenu } from "@/components/shared/more-actions-menu/more-acti
 import { PageHeader, PageTitle } from "@/components/shared/page-header/page-header";
 import { pageHeaderStyles } from "@/components/shared/page-header/page-header.styles";
 import { trainingPlanNameMaxLength } from "@/features/training/application/manage-training-plans";
-import { TrainingPlanActivateDialog } from "@/features/training/ui/components/training-plan-activate-dialog/training-plan-activate-dialog";
+import { PlanActivateDialog } from "@/components/shared/plan-activate-dialog/plan-activate-dialog";
+import { trainingPlanFailureMessageKey } from "@/features/training/ui/lib/training-plan-feedback";
 import { useTrainingNameSave } from "@/features/training/ui/hooks/use-training-name-save/use-training-name-save";
 import type { TrainingPlanHeaderProps } from "./training-plan-header.types";
 
@@ -78,10 +79,16 @@ export function TrainingPlanHeader({ plan, workoutCount, actions }: TrainingPlan
         }
       />
       {activating ? (
-        <TrainingPlanActivateDialog
+        <PlanActivateDialog
           plan={plan}
           replacing={plan.activePlan}
-          action={actions.activate}
+          note={t("activateHistory")}
+          activate={async () => {
+            const data = new FormData();
+            data.set("planVersionId", plan.id);
+            const failure = trainingPlanFailureMessageKey(await actions.activate(data));
+            return failure ? t(failure) : null;
+          }}
           restoreFocusRef={menuRef}
           onClose={() => setActivating(false)}
         />

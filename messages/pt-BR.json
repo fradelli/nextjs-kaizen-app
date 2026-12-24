@@ -56,7 +56,6 @@
     "add": "Adicionar",
     "errorTitle": "Não foi possível abrir a alimentação do dia",
     "errorDescription": "Algo deu errado ao ler o plano deste dia. Nada foi mostrado pela metade.",
-    "retry": "Tentar de novo",
     "mealStatus": {
       "pending": "A concluir",
       "followed_plan": "Concluída, como no plano",
@@ -156,7 +155,6 @@
     "closeDiscardFeedback": "Fechar sem guardar avaliação",
     "continueEditing": "Continuar preenchendo",
     "finishTrainingQuestion": "Finalizar treino?",
-    "closeFinishConfirmation": "Fechar confirmação de finalização",
     "back": "Voltar",
     "finish": "Finalizar",
     "unfinishedExercises": "Há exercícios ou séries incompletos. Deseja voltar ou finalizar com os dados atuais?",
@@ -182,7 +180,6 @@
     "deleteUnconfirmed": "Não foi possível confirmar a exclusão. Confira a agenda antes de tentar novamente.",
     "deleteActivity": "Excluir atividade",
     "deleteActivityQuestion": "Excluir atividade?",
-    "closeDeleteConfirmation": "Fechar confirmação de exclusão",
     "keepActivity": "Manter atividade",
     "removeFromSchedule": "Ela será removida da agenda deste dia.",
     "deleteStartedActivity": "A atividade já começou. Excluí-la descarta o rascunho e a remove da agenda.",
@@ -341,11 +338,7 @@
     "save": "Salvar",
     "saving": "Salvando…",
     "makeActive": "Tornar ativo",
-    "activateTitle": "Tornar “{name}” o plano ativo?",
-    "activateReplaces": "“{current}” deixa de ser o plano ativo.",
-    "activateNoCurrent": "Nenhum plano está ativo agora.",
     "activateHistory": "Os treinos já registrados continuam como foram feitos. Treinos futuros que já estão na agenda continuam lá.",
-    "activating": "Ativando…",
     "actionFailed": "Não foi possível salvar. Tente novamente.",
     "planNotFound": "Este plano não existe mais. Recarregue a página.",
     "noResults": "Nenhum plano com “{query}”.",
@@ -366,6 +359,16 @@
     "moreActions": "Mais ações: {name}",
     "delete": "Excluir",
     "comingSoon": "Em breve"
+  },
+  "planActivation": {
+    "title": "Tornar “{name}” o plano ativo?",
+    "replaces": "“{current}” deixa de ser o plano ativo.",
+    "noCurrent": "Nenhum plano está ativo agora.",
+    "confirm": "Tornar ativo",
+    "confirming": "Ativando…",
+    "cancel": "Cancelar",
+    "unnamedPlan": "Plano sem nome",
+    "failed": "Não foi possível tornar o plano ativo. Tente novamente."
   },
   "feedback": {
     "rescheduleStarted": "Só é possível mudar a data de atividades ainda não iniciadas, incluindo o aquecimento.",
@@ -530,11 +533,13 @@
     },
     "globalError": {
       "title": "Não foi possível carregar o Kaizen",
-      "description": "Uma falha inesperada interrompeu o aplicativo. Tente novamente; se continuar, recarregue a página mais tarde.",
-      "retry": "Tentar novamente"
+      "description": "Uma falha inesperada interrompeu o aplicativo. Tente novamente; se continuar, recarregue a página mais tarde."
     },
     "loading": {
       "label": "Carregando a agenda"
+    },
+    "error": {
+      "retry": "Tentar novamente"
     }
   },
   "nutritionPlans": {
@@ -553,12 +558,8 @@
     "edit": "Editar",
     "editPlan": "Editar {name}",
     "activatePlan": "Tornar {name} o plano ativo",
-    "activateTitle": "Tornar “{name}” o plano ativo?",
-    "activateReplaces": "“{current}” deixa de ser o plano ativo. As refeições já registradas continuam como foram planejadas.",
-    "activateNoCurrent": "Ele passa a ser o seu plano alimentar.",
     "incompleteTitle": "Este plano ainda está incompleto",
     "incompleteDescription": "Para ativar, ele precisa de pelo menos um tipo de dia com uma refeição que tenha uma opção.",
-    "activating": "Ativando…",
     "cancel": "Cancelar",
     "close": "Fechar",
     "actionFailed": "Não foi possível concluir. Tente de novo.",
@@ -635,6 +636,8 @@
       "afternoon_snack": "Lanche da tarde",
       "dinner": "Jantar",
       "supper": "Ceia"
-    }
+    },
+    "activateHistory": "As refeições já registradas continuam como foram planejadas.",
+    "activateFirst": "Ele passa a ser o seu plano alimentar."
   }
 }

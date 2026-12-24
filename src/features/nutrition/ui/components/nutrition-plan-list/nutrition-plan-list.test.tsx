@@ -72,6 +72,14 @@ describe("NutritionPlanList", () => {
     expect(navigation.refresh).toHaveBeenCalled();
   });
 
+  it("says what the first active plan becomes", () => {
+    render(<NutritionPlanList plans={[plan({})]} activate={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tornar Semana comum o plano ativo" }));
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+      /Ele passa a ser o seu plano alimentar\./,
+    );
+  });
+
   it("explains instead of activating an incomplete plan", () => {
     const activate = vi.fn();
     render(<NutritionPlanList plans={[plan({ activatable: false })]} activate={activate} />);

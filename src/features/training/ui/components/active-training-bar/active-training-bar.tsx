@@ -8,7 +8,8 @@ import { useTranslations } from "next-intl";
 import { Item, ItemActions, ItemContent, ItemTitle, ItemDescription } from "@fradelli/ui/item";
 import { StatusIndicator } from "@fradelli/ui/status-indicator";
 import { Button } from "@fradelli/ui/button";
-import { TrainingActivityModal } from "../training-day-page/components/training-activity-modal/training-activity-modal";
+import { ActionMessage } from "@/components/shared/action-message/action-message";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog/confirm-dialog";
 import { useTrainingActivityTimer } from "../../hooks/use-training-activity-timer/use-training-activity-timer";
 import {
   trainingActivityDraftKey,
@@ -22,7 +23,6 @@ export function ActiveTrainingBar() {
   const t = useTranslations("training");
   const pathname = usePathname();
   const trigger = useRef<HTMLButtonElement>(null);
-  const keepButton = useRef<HTMLButtonElement>(null);
   const [active, setActive] = useState<TrainingActivityExecutionDraft | null>(null);
   const [confirmation, setConfirmation] = useState<{ key: string; raw: string | null } | null>(
     null,
@@ -130,30 +130,20 @@ export function ActiveTrainingBar() {
             <Trash2 size={20} aria-hidden="true" />
           </Button>
         </ItemActions>
-        {error && !confirmation ? <p role="alert">{error}</p> : null}
+        {error && !confirmation ? <ActionMessage tone="error">{error}</ActionMessage> : null}
       </Item>
       {confirmation ? (
-        <TrainingActivityModal
+        <ConfirmDialog
           title={t("discardWorkoutQuestion")}
-          busy={false}
+          description={t("discardWorkoutDescription")}
+          confirmLabel={t("discardWorkout")}
+          cancelLabel={t("keepWorkout")}
+          tone="danger"
+          error={error}
           restoreFocusRef={trigger}
-          initialFocusRef={keepButton}
-          size="confirmation"
-          onRequestClose={() => setConfirmation(null)}
-          footer={
-            <>
-              <Button variant="destructive" tone="danger" onClick={discard}>
-                {t("discardWorkout")}
-              </Button>
-              <Button ref={keepButton} onClick={() => setConfirmation(null)}>
-                {t("keepWorkout")}
-              </Button>
-            </>
-          }
-        >
-          <p>{t("discardWorkoutDescription")}</p>
-          {error ? <p role="alert">{error}</p> : null}
-        </TrainingActivityModal>
+          onConfirm={discard}
+          onClose={() => setConfirmation(null)}
+        />
       ) : null}
     </>
   );

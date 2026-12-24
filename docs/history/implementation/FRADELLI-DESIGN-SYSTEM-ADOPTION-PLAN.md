@@ -198,7 +198,7 @@ P1 organiza o núcleo da integração; P2 compõe a migração e seus gates.
 
 ### 4.1 Tokens: corrigir o nome sem alterar o significado do produto
 
-Referências adicionais: [feedback](../../../src/features/training/ui/components/training-day-page/components/training-action-feedback/training-action-feedback.styles.ts#L3),
+Referências adicionais: feedback (`training-action-feedback.styles.ts`, removido em 2026-12-24),
 loading (caminho histórico: `src/features/training/ui/components/training-day-page/components/training-day-loading/training-day-loading.styles.ts#L3`),
 form de exercício (caminho histórico: `src/features/training/ui/components/training-day-page/components/training-session/components/training-exercise/components/training-exercise-form/training-exercise-form.styles.ts#L2`).
 
