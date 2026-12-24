@@ -32,6 +32,7 @@ export function useScheduleWorkspaceData(props: ScheduleWorkspaceProps, closeEdi
     range,
     index,
     date: props.date,
+    visibleDates: props.visibleDates,
     requestTraining: props.requestTraining,
   };
 }

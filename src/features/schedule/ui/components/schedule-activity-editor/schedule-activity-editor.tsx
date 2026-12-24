@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Input } from "@fradelli/ui/input";
 import { Button } from "@fradelli/ui/button";
@@ -32,6 +32,11 @@ export function ScheduleActivityEditor({
   const [draft, setDraft] = useState(() => activityDraft(editor, activity));
   const [move, setMove] = useState<ScheduleInputOf<"update_activity"> | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const title = useRef<HTMLInputElement>(null);
+  // The button also brings the focus back to a form that it already opened.
+  useEffect(() => {
+    if (editor.fromPanel) title.current?.focus();
+  }, [editor]);
   const change = (fields: Partial<ActivityDraft>) => setDraft({ ...draft, ...fields });
   function save(event: FormEvent) {
     event.preventDefault();
@@ -40,8 +45,20 @@ export function ScheduleActivityEditor({
     if (movesLinkedItems(activity, command)) setMove(command);
     else submit(command);
   }
+  /** The page ignores keys typed in a field, and the mobile panel would close as a whole. */
+  function hideOnEscape(event: KeyboardEvent<HTMLElement>) {
+    if (event.key !== "Escape" || event.nativeEvent.isComposing || activity || pending) return;
+    const target = event.target as Element;
+    // Open menus and the tag form keep their own keys.
+    if (!event.currentTarget.contains(target)) return;
+    const form = target.closest("form");
+    if (form && form !== title.current?.form) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setEditor(null);
+  }
   return (
-    <>
+    <div onKeyDown={hideOnEscape}>
       <TagPicker value={draft.tagId} onChange={(tagId) => change({ tagId })} />
       {!activity && requestTraining && draft.startDate === draft.endDate && (
         <Button
@@ -58,6 +75,7 @@ export function ScheduleActivityEditor({
       )}
       <form className="flex flex-col gap-3" onSubmit={save}>
         <Input
+          ref={title}
           aria-label={t("title")}
           placeholder={t("activityTitle")}
           required
@@ -130,6 +148,6 @@ export function ScheduleActivityEditor({
       {activity && deleting && (
         <DeleteActivityConfirm activity={activity} close={() => setDeleting(false)} />
       )}
-    </>
+    </div>
   );
 }

@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-24 — Keep typed training data and close the remaining editing gaps (KZ-E06-T39)
+
+### Added
+
+- The schedule panel has a "New activity" button, so an activity can be created with the keyboard. Escape hides the creation form and returns the focus.
+- A mobility activity without a session of the plan is completed like a sport practice, without intensity or energy. The migration `20261224010000_allow_untimed_mobility_completion` must be applied before this version.
+
+### Changed
+
+- An activity with a workout in progress in this browser cannot be edited until the workout is finished or discarded.
+- Starting a workout asks before replacing the sets stored for an earlier version of the activity.
+
+### Fixed
+
+- When saving an activity fails or conflicts, the form stays open with the typed values and offers to reload.
+- Back and Escape in a workout opened inside the app return to the previous page, and the start dialog closes once the workout starts.
+
+### Removed
+
+- The start button without an action on the mobility activities of the day list.
+
 ## 2026-12-23 — Keep the items of an edited or deleted schedule block (KZ-E11-T12)
 
 ### Added

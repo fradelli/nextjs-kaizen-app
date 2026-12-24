@@ -327,10 +327,73 @@ describe("preparation choice and rescheduling", () => {
     expect(screen.getByLabelText("Data da atividade")).toHaveValue("2026-10-28");
     expect(end()).toHaveValue("18:30");
   });
-  it("allows rescheduling independently of a browser draft", async () => {
-    const action = vi.fn<TrainingFormAction>().mockResolvedValue({ status: "saved", revision: 4 });
+  const draftKey = `kaizen:training-draft:v1:2026-10-26:${activity.id}`;
+  it.each(["in_progress", "paused"] as const)(
+    "refuses every edit while this browser holds a %s workout",
+    async (status) => {
+      const action = vi.fn<TrainingFormAction>(async () => ({ status: "saved", revision: 4 }));
+      const stored = JSON.stringify({
+        version: 1,
+        activityId: activity.id,
+        civilDate: "2026-10-26",
+        expectedRevision: 3,
+        status,
+        startedAt: "2026-10-26T21:00:00.000Z",
+        intervals: [{ startedAt: "2026-10-26T21:00:00.000Z", endedAt: null }],
+        exercises: {},
+      });
+      window.localStorage.setItem(draftKey, stored);
+      renderForm(action, activity);
+      change("Fim planejado", "19:00");
+      submit();
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Há um treino iniciado neste navegador.",
+      );
+      expect(action).not.toHaveBeenCalled();
+      expect(end()).toHaveValue("19:00");
+      expect(window.localStorage.getItem(draftKey)).toBe(stored);
+      window.localStorage.removeItem(draftKey);
+      submit();
+      await waitFor(() => expect(action).toHaveBeenCalledOnce());
+    },
+  );
+  it("allows correcting a finished workout that still has a copy in this browser", async () => {
+    const action = vi.fn<TrainingFormAction>(async () => ({ status: "saved", revision: 4 }));
+    window.localStorage.setItem(
+      draftKey,
+      JSON.stringify({
+        version: 1,
+        activityId: activity.id,
+        civilDate: "2026-10-26",
+        expectedRevision: 2,
+        status: "paused",
+        startedAt: "2026-10-26T21:00:00.000Z",
+        intervals: [{ startedAt: "2026-10-26T21:00:00.000Z", endedAt: "2026-10-26T21:30:00.000Z" }],
+        exercises: {},
+      }),
+    );
+    renderForm(action, { ...activity, status: "completed" });
+    submit();
+    await waitFor(() => expect(action).toHaveBeenCalledOnce());
+    window.localStorage.removeItem(draftKey);
+  });
+  it("refuses the edit when the local draft cannot be read", async () => {
+    const action = vi.fn<TrainingFormAction>(async () => ({ status: "saved", revision: 4 }));
     renderForm(action, activity);
-    window.localStorage.setItem(`kaizen:training-draft:v1:2026-10-26:${activity.id}`, "draft");
+    const read = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("denied");
+    });
+    submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível conferir o rascunho local.",
+    );
+    read.mockRestore();
+    expect(action).not.toHaveBeenCalled();
+  });
+  it("does not let a corrupt entry block the edit", async () => {
+    const action = vi.fn<TrainingFormAction>(async () => ({ status: "saved", revision: 4 }));
+    window.localStorage.setItem(draftKey, "draft");
+    renderForm(action, activity);
     change("Data da atividade", "2026-10-28");
     submit();
     await waitFor(() => expect(action).toHaveBeenCalledOnce());

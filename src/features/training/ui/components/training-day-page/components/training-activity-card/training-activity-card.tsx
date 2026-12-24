@@ -74,7 +74,8 @@ export function TrainingInlineActivityCard({
   const closeOverlay = useContext(TrainingWorkoutOverlayContext);
 
   const execution = useTrainingActivityDraft({ activity, civilDate });
-  const retrospective = supportsRetrospectiveTrainingRecord(activity.type) && !activity.startedAt;
+  const retrospective =
+    supportsRetrospectiveTrainingRecord(activity.type, activity.hasSession) && !activity.startedAt;
   const agendaEditable = isTrainingAgendaDateEditable(civilDate);
   const executionEditable = isTrainingExecutionDateEditable(civilDate);
   const activeDraft =
@@ -435,7 +436,7 @@ function activitySummary(
   t: ReturnType<typeof useTranslations<"training">>,
 ): string {
   const preparationMinutes =
-    supportsRetrospectiveTrainingRecord(activity.type) && !activity.startedAt
+    supportsRetrospectiveTrainingRecord(activity.type, activity.hasSession) && !activity.startedAt
       ? null
       : (activity.structured?.preparation?.targetDurationMinutes ??
         activity.preparationSession?.targetDurationMinutes ??

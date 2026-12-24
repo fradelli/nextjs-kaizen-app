@@ -41,9 +41,12 @@ export function TrainingActivityControls({
   const [notice, setNotice] = useState("");
   const completed = activity.status === "completed";
   const direct =
-    supportsRetrospectiveTrainingRecord(activity.type) && !activity.startedAt && !draft;
+    supportsRetrospectiveTrainingRecord(activity.type, activity.hasSession) &&
+    !activity.startedAt &&
+    !draft;
   const status = draft?.status ?? activity.status;
   const editable = isTrainingExecutionDateEditable(civilDate);
+  const toggle = status === "in_progress" ? onPause : status === "paused" ? onResume : onStart;
   const showStart = showLabel && activity.type === "structured_training" && status === "scheduled";
   if (activity.status === "skipped" || (!editable && !showStart && !direct)) return null;
   function openCompletion() {
@@ -94,7 +97,7 @@ export function TrainingActivityControls({
         </Popover.Root>
       ) : (
         <>
-          {(!showLabel || status === "scheduled") && (
+          {toggle && (!showLabel || status === "scheduled") && (
             <ControlTooltip
               label={
                 status === "in_progress"
@@ -119,9 +122,7 @@ export function TrainingActivityControls({
                         ? t("startTraining")
                         : t("startActivity")
                 }
-                onClick={
-                  status === "in_progress" ? onPause : status === "paused" ? onResume : onStart
-                }
+                onClick={toggle}
               >
                 {status === "in_progress" ? (
                   <Pause size={20} aria-hidden="true" focusable="false" />

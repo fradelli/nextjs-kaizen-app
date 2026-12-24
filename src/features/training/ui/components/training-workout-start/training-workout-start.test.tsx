@@ -89,6 +89,9 @@ describe("TrainingWorkoutStart", () => {
         "/workout/activity/activity-1?date=2026-12-04&start=1",
       ),
     );
+    // The plan page stays mounted under the workout, so going back must not show this dialog.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("button", { name: "Iniciar treino" })).toBeEnabled();
     const formData = action.mock.calls[0]![1];
     expect(formData.get("sessionId")).toBe("t1");
     expect(formData.get("preparationSessionId")).toBe("none");

@@ -204,6 +204,37 @@ describe("useTrainingActivityDraft", () => {
     await waitFor(() => expect(recovered.result.current.draft?.status).toBe("paused"));
   });
 
+  it("asks before replacing an active draft of another revision", async () => {
+    const key = trainingActivityDraftKey(civilDate, activity.id);
+    const stored = JSON.stringify({
+      version: 1,
+      activityId: activity.id,
+      civilDate,
+      expectedRevision: 0,
+      status: "paused",
+      startedAt: "2026-09-17T12:00:00.000Z",
+      intervals: [{ startedAt: "2026-09-17T12:00:00.000Z", endedAt: "2026-09-17T12:10:00.000Z" }],
+      exercises: {},
+    });
+    window.localStorage.setItem(key, stored);
+    const edited = { ...activity, revision: 1 };
+    const { result } = renderHook(() => useTrainingActivityDraft({ activity: edited, civilDate }));
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    expect(result.current.draft).toBeNull();
+    const confirmation = vi.spyOn(window, "confirm").mockReturnValue(false);
+    act(() => expect(result.current.start()).toBe(false));
+    expect(confirmation).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("Descartar a execução deste treino?"),
+    );
+    expect(window.localStorage.getItem(key)).toBe(stored);
+    confirmation.mockReturnValue(true);
+    act(() => expect(result.current.start()).toBe(true));
+    expect(JSON.parse(window.localStorage.getItem(key)!)).toMatchObject({
+      expectedRevision: 1,
+      status: "in_progress",
+    });
+  });
+
   it("asks before pausing another local activity", async () => {
     const otherActivity = { ...activity, id: "22222222-2222-4222-8222-222222222222" };
     const other = renderHook(() =>

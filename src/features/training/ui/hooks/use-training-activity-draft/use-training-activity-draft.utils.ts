@@ -101,6 +101,23 @@ export function resumePersistedTrainingActivityDraft(
   };
 }
 
+/** The stored execution of an activity, whatever its revision. Throws when storage is unavailable. */
+export function readStoredTrainingActivityDraft(
+  storage: Storage,
+  civilDate: string,
+  activityId: string,
+): TrainingActivityExecutionDraft | null {
+  const raw = storage.getItem(trainingActivityDraftKey(civilDate, activityId));
+  if (!raw) return null;
+  try {
+    const stored: unknown = JSON.parse(raw);
+    return isTrainingActivityDraft(stored, activityId, civilDate) ? stored : null;
+  } catch {
+    // A corrupt entry does not represent an active execution.
+    return null;
+  }
+}
+
 export function isTrainingActivityDraft(
   value: unknown,
   activityId: string,

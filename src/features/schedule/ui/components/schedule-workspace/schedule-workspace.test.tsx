@@ -61,6 +61,7 @@ function props(): ScheduleWorkspaceProps {
     tags: [],
     range: { activities: [], reservations: [] },
     date: "2026-11-17",
+    visibleDates: ["2026-11-17"],
     mutate: vi.fn(mutate),
     onCalendarPatch: vi.fn(),
     loadLists: vi.fn(),
@@ -206,7 +207,7 @@ describe("schedule panels", () => {
     expect(group).toBeInTheDocument();
   });
 
-  it("opens tasks without a form and creates an activity only after selecting a period", async () => {
+  it("opens tasks without a form and creates an activity after selecting a period", async () => {
     const input = { ...props(), children: <SelectPeriod /> };
     render(<ScheduleWorkspace {...input} />);
     fireEvent.keyDown(window, { ctrlKey: true, code: "Slash" });

@@ -7,7 +7,6 @@ import type { TrainingFormAction } from "@/features/training/ui/training-action.
 
 export type TrainingActivityFormProps = Readonly<{
   onPanelClose?: () => void;
-  startedLocally?: boolean;
   editor?: Readonly<{
     formId: string;
     initialValues: TrainingActivityEditorValues;
@@ -16,7 +15,7 @@ export type TrainingActivityFormProps = Readonly<{
     onValuesChange: (values: TrainingActivityEditorValues) => void;
     onBusyChange: (busy: boolean) => void;
     onSaved: (result: Readonly<{ targetCivilDate: string }>) => void;
-    onNeedsReload: () => void;
+    onNeedsReload: (attempt: Readonly<{ targetCivilDate: string }>) => void;
   }>;
   civilDate: string;
   action: TrainingFormAction;

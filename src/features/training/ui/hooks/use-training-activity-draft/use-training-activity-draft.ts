@@ -13,6 +13,7 @@ import type {
 } from "./use-training-activity-draft.types";
 import {
   isTrainingActivityDraft,
+  readStoredTrainingActivityDraft,
   resumePersistedTrainingActivityDraft,
   startTrainingActivityDraft,
   trainingActivityDraftKey,
@@ -118,6 +119,18 @@ export function useTrainingActivityDraft({ activity, civilDate }: UseTrainingAct
     return () => window.removeEventListener("beforeunload", protectUnstoredExecution);
   }, [storageError]);
 
+  // A draft of another revision is not resumed, but it still holds the sets the person typed.
+  function confirmDraftReplacement(): boolean {
+    try {
+      if (!readStoredTrainingActivityDraft(window.localStorage, civilDate, activity.id))
+        return true;
+    } catch {
+      setStorageError(true);
+      return false;
+    }
+    return window.confirm(`${t("discardWorkoutQuestion")}\n\n${t("discardWorkoutDescription")}`);
+  }
+
   function pauseOtherActivity(): boolean {
     try {
       for (let index = 0; index < window.localStorage.length; index++) {
@@ -218,6 +231,7 @@ export function useTrainingActivityDraft({ activity, civilDate }: UseTrainingAct
     start() {
       if (terminal || !ready || !isTrainingExecutionDateEditable(civilDate)) return false;
       if (currentDraft.current) return true;
+      if (!confirmDraftReplacement()) return false;
       if (!pauseOtherActivity()) return false;
       const next = startTrainingActivityDraft(activity, civilDate, new Date().toISOString());
       // Do not start a new clock when its recovery copy cannot be written.

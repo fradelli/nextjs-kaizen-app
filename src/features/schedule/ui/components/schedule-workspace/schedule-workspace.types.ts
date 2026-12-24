@@ -16,6 +16,8 @@ export type ActivityEditor = {
   start?: string;
   end?: string;
   endDate?: string;
+  /** Opened by the button of the panel: the title takes the focus, and the button gets it back. */
+  fromPanel?: true;
 };
 export type ScheduleEditor =
   ActivityEditor | { kind: "reserve"; id: string } | { kind: "todo"; todo: TodoItem } | null;
@@ -35,6 +37,7 @@ export type ScheduleWorkspaceProps = ScheduleEntitySource &
     onCalendarPatch: (patch: ScheduleCalendarPatch) => void;
     range: ScheduleRange;
     date: string;
+    visibleDates: readonly string[];
     requestTraining?: (date: string, start: string, end: string) => void;
     mutate: (input: ScheduleCommand) => Promise<ScheduleResult>;
   };

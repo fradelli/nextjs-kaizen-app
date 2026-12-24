@@ -14,18 +14,20 @@ describe("training mutations with PostgreSQL", () => {
   it.each(["same-minute", "midnight"])("preserves real timestamps across %s clock labels", (kind) =>
     withImportDatabase(async (client) => {
       const fixture = await client.$transaction(createDatabaseFixture);
+      const base = new Date(Date.now() - 86_400_000);
+      base.setUTCHours(3, 0, 0, 0);
+      const start = kind === "midnight" ? base.getTime() - 1000 : base.getTime() + 10_000;
+      const end = start + 1000;
       const activity = await client.trainingDayActivity.create({
         data: {
           workspaceId: fixture.workspace.id,
           civilDate: fixture.date,
           type: "mobility",
           name: "Short execution",
+          status: "paused",
+          startedAt: new Date(start),
         },
       });
-      const base = new Date(Date.now() - 86_400_000);
-      base.setUTCHours(3, 0, 0, 0);
-      const start = kind === "midnight" ? base.getTime() - 1000 : base.getTime() + 10_000;
-      const end = start + 1000;
       const repository = new PrismaTrainingRepository(client);
       await expect(
         repository.controlTrainingActivity({
@@ -70,17 +72,19 @@ describe("training mutations with PostgreSQL", () => {
     withImportDatabase(async (client) => {
       const fixture = await client.$transaction(createDatabaseFixture);
       const repository = new PrismaTrainingRepository(client);
+      const referenceTime = Date.now();
+      const startedAt = new Date(referenceTime - 600_000).toISOString();
+      const stoppedAt = new Date(referenceTime - 300_000).toISOString();
       const activity = await client.trainingDayActivity.create({
         data: {
           workspaceId: fixture.workspace.id,
           civilDate: fixture.date,
           type: "mobility",
           name: "Stop fixture",
+          status: "paused",
+          startedAt,
         },
       });
-      const referenceTime = Date.now();
-      const startedAt = new Date(referenceTime - 600_000).toISOString();
-      const stoppedAt = new Date(referenceTime - 300_000).toISOString();
       const command = {
         workspaceId: fixture.workspace.id,
         civilDate: "2026-09-13" as CivilDate,
@@ -142,7 +146,7 @@ describe("training mutations with PostgreSQL", () => {
       ).toBe(0);
       expect(
         (await client.trainingDayActivity.findUniqueOrThrow({ where: { id: activity.id } })).status,
-      ).toBe("scheduled");
+      ).toBe("paused");
       const beforeSave = Date.now();
       await expect(repository.controlTrainingActivity(command)).resolves.toMatchObject({
         status: "saved",
@@ -394,7 +398,7 @@ describe("training mutations with PostgreSQL", () => {
     withImportDatabase(async (client) => {
       const fixture = await client.$transaction(createDatabaseFixture);
       const repository = new PrismaTrainingRepository(client);
-      for (const type of ["structured_training", "mobility", "sport_practice"] as const) {
+      for (const type of ["structured_training", "sport_practice"] as const) {
         const activity = await client.trainingDayActivity.create({
           data: {
             workspaceId: fixture.workspace.id,

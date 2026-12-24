@@ -26,9 +26,10 @@ export function TrainingListedEvent(props: TrainingCalendarEventProps) {
   const { activity, civilDate, actions, loadTrainingDay } = props;
   const { loaded, load } = useTrainingDayActivity(loadTrainingDay, civilDate, activity.id);
   const loadOnOpen = useEffectEvent(load);
+  // A save or a reload brings a new revision to the schedule, and the loaded copy follows it.
   useEffect(() => {
     void loadOnOpen();
-  }, []);
+  }, [activity.revision, activity.status]);
   if (!loaded) return <TrainingCalendarEvent {...props} />;
   return <ListedActivity {...loaded} civilDate={civilDate} actions={actions} />;
 }

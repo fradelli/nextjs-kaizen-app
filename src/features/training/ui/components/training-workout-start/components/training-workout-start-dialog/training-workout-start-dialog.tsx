@@ -46,6 +46,8 @@ export function TrainingWorkoutStartDialog({
         const result = await action(previous, formData);
         if (result.status === "started") {
           router.push(trainingExecutorStartHref(result.activityId, result.civilDate));
+          // The plan page stays mounted under the workout, so the dialog must not wait there.
+          onClose();
         }
         return result;
       } catch {
@@ -54,14 +56,13 @@ export function TrainingWorkoutStartDialog({
     },
     initialState,
   );
-  const busy = pending || state.status === "started";
   const selectId = `training-workout-start-warmup-${sessionId}`;
 
   return (
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !busy) onClose();
+        if (!open && !pending) onClose();
       }}
     >
       <DialogContent showCloseButton={false} finalFocus={restoreFocusRef} className="sm:max-w-md">
@@ -79,7 +80,7 @@ export function TrainingWorkoutStartDialog({
               name="preparationSessionId"
               className="w-full"
               value={warmup}
-              disabled={busy}
+              disabled={pending}
               onChange={(event) => setWarmup(event.target.value)}
             >
               {warmups.map((option) => (
@@ -96,10 +97,15 @@ export function TrainingWorkoutStartDialog({
             <TrainingActionFeedback state={state} pending={false} />
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+            <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
               {t("cancel")}
             </Button>
-            <PendingButton type="submit" tone="start" pending={busy} pendingLabel={t("starting")}>
+            <PendingButton
+              type="submit"
+              tone="start"
+              pending={pending}
+              pendingLabel={t("starting")}
+            >
               {t("start")}
             </PendingButton>
           </DialogFooter>

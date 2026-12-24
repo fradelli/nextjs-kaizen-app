@@ -14,7 +14,7 @@ O [plano de drag and drop de 20/11](AGENDA-DRAG-AND-DROP.md) registra o primeiro
 
 ## Estado verificado em 17/11
 
-**Atualização aprovada em 18/11.** As tarefas ficam no painel direito, abaixo do editor. Abrir o painel sem seleção exibe somente as tarefas. Selecionar um período na grade mostra o formulário de criação acima da lista. Cancelar ou pressionar Esc oculta o formulário. Ctrl+/ abre o painel de tarefas. A edição de um card existente permanece acessível pelo próprio card. Esta decisão substitui a disposição em dois painéis descrita nas etapas históricas abaixo.
+**Atualização aprovada em 18/11.** As tarefas ficam no painel direito, abaixo do editor. Abrir o painel sem seleção exibe somente as tarefas. Selecionar um período na grade mostra o formulário de criação acima da lista. O botão "Nova atividade" do painel abre o mesmo formulário por teclado, com hoje ou a primeira data visível, e recebe o foco de volta ao cancelar ou pressionar Esc. Cancelar ou pressionar Esc oculta o formulário. Ctrl+/ abre o painel de tarefas. A edição de um card existente permanece acessível pelo próprio card. Esta decisão substitui a disposição em dois painéis descrita nas etapas históricas abaixo.
 
 Painéis esquerdo e direito, formulários, cards e checkboxes estão conectados à persistência. O percurso de criar lista e tarefa, reservar em bloco novo, concluir pelo card, mover o pai mantendo horários e excluir o pai mantendo a reserva foi verificado no navegador, incluindo recarga. O editor inferior foi conferido em 390 px. Listas e tags permitem edição de nome/cor; os nomes das tags padrão são protegidos. A origem de treino mantém o acesso ao formulário existente quando há plano disponível.
 
@@ -38,7 +38,7 @@ A leitura semanal já implementada em read-schedule-range.ts deve ser integrada 
 
 Criar schedule-workspace como coordenador da seleção, abertura de painéis e mutações, mantendo o calendário existente como área central. Painel esquerdo reúne listas e to-dos. Painel direito edita a seleção. No desktop, ambos ocupam espaço no conteúdo abaixo do header global. O painel direito compartilha a linha dos controles do calendário e usa o mesmo ícone para abrir e recolher.
 
-No mobile, o editor abre pela parte inferior. Para a lista de tarefas no mobile, implementar primeiro o acesso por controle acessível; a posição final desse controle deve ser revisada visualmente antes de concluir. Preservar Ctrl+/ para criar atividade e a seleção de período existente.
+No mobile, o editor abre pela parte inferior. Para a lista de tarefas no mobile, implementar primeiro o acesso por controle acessível; a posição final desse controle deve ser revisada visualmente antes de concluir. Preservar Ctrl+/ para abrir o painel de tarefas e a seleção de período existente.
 
 Componentes de entrada, botões, checkbox, seleção, diálogos e toast devem vir de exports verificados de @fradelli/ui. Se uma primitiva faltar, adicionar no design system e consumir a versão atualizada. Layout e posicionamento usam tokens do mesmo pacote.
 

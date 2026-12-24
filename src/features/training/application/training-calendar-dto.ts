@@ -8,6 +8,7 @@ export type TrainingCalendarActivityDto = Pick<
   | "name"
   | "status"
   | "revision"
+  | "hasSession"
   | "plannedStartTime"
   | "plannedEndTime"
   | "plannedDurationMinutes"

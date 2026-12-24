@@ -9,6 +9,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TrainingActivityDto } from "@/features/training/application/training-dto";
 import type { TrainingFormAction } from "@/features/training/ui/training-action.types";
+import { TrainingActivityEditorContent } from "../training-activity-editor-content/training-activity-editor-content";
 import { TrainingActivityEditor } from "./training-activity-editor";
 const navigation = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navigation }));
@@ -66,6 +67,11 @@ function fill() {
 }
 function submit() {
   fireEvent.submit(screen.getByLabelText("Tipo de atividade").closest("form")!);
+}
+function expectSendingBlocked(name: string) {
+  expect(screen.getByRole("button", { name })).toBeDisabled();
+  submit();
+  expect(action).toHaveBeenCalledTimes(1);
 }
 describe("activity editor workflows", () => {
   it("closes clean without writing a draft", async () => {
@@ -128,7 +134,7 @@ describe("activity editor workflows", () => {
     expect(data.get("targetCivilDate")).toBe("2026-09-18");
   });
 
-  it("keeps a rejected move without navigating and requires reloading a conflict", async () => {
+  it("keeps a conflicting move open and refreshes only through the reload button", async () => {
     action.mockResolvedValue({
       status: "conflict",
       message: "Outro dispositivo alterou a atividade",
@@ -139,9 +145,14 @@ describe("activity editor workflows", () => {
       target: { value: "2026-09-18" },
     });
     submit();
-    await waitFor(() => expect(navigation.refresh).toHaveBeenCalled());
-    expect(navigation.push).not.toHaveBeenCalled();
+    await screen.findByText("Outro dispositivo alterou a atividade");
+    expect(screen.getByLabelText("Data da atividade")).toHaveValue("2026-09-18");
+    expect(navigation.refresh).not.toHaveBeenCalled();
+    expectSendingBlocked("Salvar alterações");
+    fireEvent.click(screen.getByRole("button", { name: "Recarregar" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(navigation.refresh).toHaveBeenCalledOnce();
+    expect(navigation.push).not.toHaveBeenCalled();
   });
   it("deletion is separate from the edit form and cancellation preserves values", async () => {
     renderEditor(true);
@@ -196,8 +207,16 @@ describe("editor additional safeguards", () => {
         actions={actions}
       />,
     );
+    expect(screen.getByLabelText("Nome")).toHaveValue("Meu rascunho");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Este registro foi alterado em outra aba. Recarregue antes de tentar novamente.",
+    );
+    expect(navigation.refresh).not.toHaveBeenCalled();
+    submit();
+    expect(action).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Recarregar" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(navigation.refresh).toHaveBeenCalled();
+    expect(navigation.refresh).toHaveBeenCalledOnce();
   });
   it("blocks automatic retry when the network result is uncertain", async () => {
     action.mockRejectedValue(new Error("offline"));
@@ -205,9 +224,37 @@ describe("editor additional safeguards", () => {
     await open();
     fill();
     submit();
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(navigation.refresh).toHaveBeenCalled();
-    expect(action).toHaveBeenCalledTimes(1);
+    await screen.findByText(
+      "Não foi possível confirmar o salvamento. Confira a agenda antes de tentar novamente.",
+    );
+    expect(screen.getByLabelText("Nome")).toHaveValue("Jogo");
+    expect(screen.getByLabelText("Fim planejado")).toHaveValue("19:00");
+    expectSendingBlocked("Adicionar atividade");
+    // The save may have reached the server, so leaving also refreshes.
+    fireEvent.click(screen.getAllByRole("button", { name: "Fechar formulário" })[0]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(navigation.refresh).toHaveBeenCalledOnce();
+  });
+  it("reloads the source and the target date of an unconfirmed move in the calendar", async () => {
+    action.mockRejectedValue(new Error("offline"));
+    const onCommitted = vi.fn();
+    render(
+      <TrainingActivityEditorContent
+        civilDate={date}
+        activity={activity}
+        availablePlan={null}
+        actions={actions}
+        triggerRef={{ current: null }}
+        onClose={vi.fn()}
+        onCommitted={onCommitted}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Data da atividade"), {
+      target: { value: "2026-09-18" },
+    });
+    submit();
+    fireEvent.click(await screen.findByRole("button", { name: "Recarregar" }));
+    expect(onCommitted).toHaveBeenCalledExactlyOnceWith("2026-09-18");
   });
   it("deletes once and blocks cancel and escape until confirmed", async () => {
     let resolve!: (value: Awaited<ReturnType<TrainingFormAction>>) => void;

@@ -41,6 +41,7 @@ export function CalendarRange({
     <ScheduleWorkspace
       {...entities}
       date={selectedDate}
+      visibleDates={dates}
       range={range}
       mutate={(command) => mutate(command, [...cache.snapshot().days.keys()])}
       onCalendarPatch={(patch) => cache.applyPatch(patch)}

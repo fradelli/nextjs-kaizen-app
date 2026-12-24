@@ -137,7 +137,10 @@ function projectTrainingActivity(activity: TrainingActivitySnapshot): TrainingAc
     source: activity.source,
     role: activity.role,
     sport: activity.sport,
-    ...projectTrainingCalendarActivity(activity),
+    ...projectTrainingCalendarActivity({
+      ...activity,
+      hasSession: Boolean(activity.session || activity.preparationSession),
+    }),
     startedAt: activity.startedAt,
     completedAt: activity.completedAt,
     currentIntervalStartedAt: currentInterval?.startedAt ?? null,

@@ -30,7 +30,7 @@ export function TrainingCalendarEvent({
     activity.id,
   );
   const recordable =
-    supportsRetrospectiveTrainingRecord(activity.type) &&
+    supportsRetrospectiveTrainingRecord(activity.type, activity.hasSession) &&
     (activity.status === "scheduled" || activity.status === "completed");
   function open(next: "edit" | "complete") {
     setIntent(next);
