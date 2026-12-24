@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-23 — Keep the items of an edited or deleted schedule block (KZ-E11-T12)
+
+### Added
+
+- Sem alterações nesta categoria.
+
+### Changed
+
+- The activity form no longer asks what to do with the linked items when only the start changes or when the time is removed. A new start keeps their times and links, like the edges of the grid. Both changes are refused when they would cut an item inside the block.
+
+### Fixed
+
+- A block with a past reservation of an archived task can be deleted while keeping its items, and that reservation can be moved out of the block.
+- Changing the start of a block in the form no longer unlinks an activity that still fits it. When both edges change, the final interval decides which activities stay linked.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-23 — Record meals (KZ-E07-T03)
 
 ### Added

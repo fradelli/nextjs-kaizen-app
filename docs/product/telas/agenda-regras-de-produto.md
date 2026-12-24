@@ -68,6 +68,7 @@ Decision of the owner, 2026-11-29. It replaces the confirmation of the drop desc
 - A drop that does not affect linked items is saved at once, without a dialog: moving an activity with no linked items, changing its start or end, scheduling a task, and moving a task to another group.
 - Moving an activity with linked items asks whether to keep or shift their times, as described above.
 - Changing the start or the end keeps the times and links of the items inside, and is refused when it would cut one of them.
+- In the activity form, changing only the start or only the end is a resize, and changing both is a move that asks about the linked items. When keeping their times, the final interval decides which activities stay linked. When shifting them, a new duration that would cut one is refused. The keyboard gesture is different: changing the duration of a block with items is always a resize.
 - The side strip takes 30% of the width of the block, on the right. The dashed area shows it while the activity is over the body.
 - Only an activity with no items of its own can enter a block, and only at one level. Resizing a linked activity beyond its block makes it independent.
 - While dragging, the grid shows the final place, beside or inside, instead of a generic preview.

@@ -88,17 +88,36 @@ describe("schedule activity editing", () => {
   });
   it("requests a policy before moving a parent and submits shifted children", () => {
     render(<ScheduleActivityEditor editor={editor} activity={activity} />);
-    const inputs = screen.getAllByRole("textbox");
-    fireEvent.change(
-      inputs.find((i) => i.getAttribute("value") === "09:00")!,
-      { target: { value: "11:00" } },
-    );
+    fireEvent.change(screen.getByDisplayValue("09:00"), { target: { value: "11:00" } });
+    fireEvent.change(screen.getByDisplayValue("18:00"), { target: { value: "20:00" } });
     fireEvent.submit(screen.getByRole("textbox", { name: "Título" }).closest("form")!);
     expect(state.submit).not.toHaveBeenCalled();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "shift" } });
     fireEvent.click(screen.getByRole("button", { name: "Mover" }));
     expect(state.submit).toHaveBeenCalledWith(
       expect.objectContaining({ kind: "update_activity", policy: "shift", expectedRevision: 3 }),
+    );
+  });
+  it("saves a new start of a parent without asking for a policy", () => {
+    render(<ScheduleActivityEditor editor={editor} activity={activity} />);
+    fireEvent.change(screen.getByDisplayValue("09:00"), { target: { value: "08:00" } });
+    fireEvent.submit(screen.getByRole("textbox", { name: "Título" }).closest("form")!);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(state.submit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        policy: "keep",
+        startsAt: "2026-11-17T11:00:00.000Z",
+        endsAt: activity.endsAt,
+      }),
+    );
+  });
+  it("removes the time of a parent without asking for a policy", () => {
+    render(<ScheduleActivityEditor editor={editor} activity={activity} />);
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.submit(screen.getByRole("textbox", { name: "Título" }).closest("form")!);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(state.submit).toHaveBeenCalledWith(
+      expect.objectContaining({ scheduledDate: "2026-11-17", startsAt: null, endsAt: null }),
     );
   });
   it("confirms deletion with the selected child policy", () => {
