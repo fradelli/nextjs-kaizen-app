@@ -1,12 +1,10 @@
 "use client";
 import { useContext } from "react";
 import { useTranslations } from "next-intl";
-
-import { Alert, AlertAction, AlertDescription, AlertTitle } from "@fradelli/ui/alert";
 import { Button } from "@fradelli/ui/button";
 
+import { RouteError } from "@/components/shared/route-error/route-error";
 import { TrainingWorkoutOverlayContext } from "../training-workout-overlay/training-workout-overlay.context";
-import { trainingDayUnexpectedErrorStyles } from "./training-day-unexpected-error.styles";
 import type { TrainingDayUnexpectedErrorProps } from "./training-day-unexpected-error.types";
 
 export function TrainingDayUnexpectedError({ reset }: TrainingDayUnexpectedErrorProps) {
@@ -14,29 +12,18 @@ export function TrainingDayUnexpectedError({ reset }: TrainingDayUnexpectedError
   const closeOverlay = useContext(TrainingWorkoutOverlayContext);
 
   return (
-    <section
-      className={trainingDayUnexpectedErrorStyles.root}
-      aria-labelledby="training-unexpected-error-title"
-    >
-      <Alert variant="destructive">
-        <AlertTitle
-          id="training-unexpected-error-title"
-          className={trainingDayUnexpectedErrorStyles.title}
-        >
-          {t("loadFailed")}
-        </AlertTitle>
-        <AlertDescription>{t("unexpectedError")}</AlertDescription>
-        <AlertAction className={trainingDayUnexpectedErrorStyles.actions}>
-          <Button type="button" onClick={reset}>
-            {t("retry")}
+    <RouteError
+      titleId="training-unexpected-error-title"
+      title={t("loadFailed")}
+      description={t("unexpectedError")}
+      onRetry={reset}
+      actions={
+        closeOverlay ? (
+          <Button type="button" variant="ghost" onClick={closeOverlay}>
+            {t("backToPreviousPage")}
           </Button>
-          {closeOverlay ? (
-            <Button type="button" variant="ghost" onClick={closeOverlay}>
-              {t("backToPreviousPage")}
-            </Button>
-          ) : null}
-        </AlertAction>
-      </Alert>
-    </section>
+        ) : null
+      }
+    />
   );
 }

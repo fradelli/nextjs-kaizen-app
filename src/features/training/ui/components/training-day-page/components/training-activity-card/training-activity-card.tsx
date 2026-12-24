@@ -1,4 +1,5 @@
 "use client";
+import { ActionMessage } from "@/components/shared/action-message/action-message";
 import { BackButton } from "@/components/shared/back-button/back-button";
 
 import { ChevronUp, ChevronDown } from "lucide-react";
@@ -307,21 +308,15 @@ export function TrainingInlineActivityCard({
       </header>
 
       {execution.reconciliation === "preserved" || execution.reconciliation === "storage_error" ? (
-        <p role="status" className={trainingActivityCardStyles.guidance}>
-          {t("completedDraftPreserved")}
-        </p>
+        <ActionMessage tone="neutral">{t("completedDraftPreserved")}</ActionMessage>
       ) : null}
       {!retrospective && execution.storageError ? (
-        <p role="alert" className={trainingActivityCardStyles.guidance}>
-          {t("storageFull")}
-        </p>
+        <ActionMessage tone="error">{t("storageFull")}</ActionMessage>
       ) : null}
       {execution.ready &&
       !activeDraft &&
       (activity.status === "in_progress" || activity.status === "paused") ? (
-        <p role="alert" className={trainingActivityCardStyles.guidance}>
-          {t("executionRecoveryFailed")}
-        </p>
+        <ActionMessage tone="error">{t("executionRecoveryFailed")}</ActionMessage>
       ) : null}
 
       {expanded ? (

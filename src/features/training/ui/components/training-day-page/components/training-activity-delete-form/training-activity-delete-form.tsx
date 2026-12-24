@@ -4,8 +4,8 @@ import { useTranslations } from "next-intl";
 
 import { useRouter } from "next/navigation";
 import { Button } from "@fradelli/ui/button";
-import { PendingButton } from "@fradelli/ui/pending-button";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog/confirm-dialog";
 import { useTrainingActionFeedback } from "@/features/training/ui/hooks/use-training-action-feedback";
 import {
   trainingActivityDraftKey,
@@ -16,7 +16,6 @@ import {
   removeActivityEditorDraft,
 } from "@/features/training/ui/lib/training-activity-editor-draft/training-activity-editor-draft.utils";
 import { TrainingActionFeedback } from "../training-action-feedback/training-action-feedback";
-import { TrainingActivityModal } from "../training-activity-modal/training-activity-modal";
 import type { TrainingActivityDeleteFormProps } from "./training-activity-delete-form.types";
 export function TrainingActivityDeleteForm({
   civilDate,
@@ -33,11 +32,9 @@ export function TrainingActivityDeleteForm({
 }: TrainingActivityDeleteFormProps) {
   const t = useTranslations("training");
 
-  const id = useId();
   const router = useRouter();
   const [confirming, setConfirming] = useState(false),
     [foundLocalDraft, setFoundLocalDraft] = useState(false);
-  const keepButton = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const busy = useRef(false);
   const submission = useTrainingActionFeedback(
@@ -124,68 +121,48 @@ export function TrainingActivityDeleteForm({
         )}
       </Button>
       {confirming ? (
-        <TrainingActivityModal
+        <ConfirmDialog
           title={t("deleteActivityQuestion")}
-          size="confirmation"
-          closeLabel={t("closeDeleteConfirmation")}
-          initialFocusRef={keepButton}
-          restoreFocusRef={triggerRef}
-          busy={submission.pending}
-          onRequestClose={() => {
-            if (!busy.current) setConfirmation(false);
-          }}
-          footer={
+          description={
             <>
-              <PendingButton
-                type="submit"
-                form={id}
-                variant="ghost"
-                tone="danger"
-                pending={submission.pending}
-                pendingLabel={t("deleting")}
-                disabled={disabled}
-              >
-                {t("deleteActivity")}
-              </PendingButton>
-              <Button
-                ref={keepButton}
-                type="button"
-                disabled={submission.pending}
-                onClick={() => {
-                  if (!busy.current) setConfirmation(false);
-                }}
-              >
-                {t("keepActivity")}
-              </Button>
+              <p>
+                <strong>{activity.name}</strong> · {civilDate}
+              </p>
+              <p>
+                {activity.status === "scheduled" && !startedLocally && !foundLocalDraft
+                  ? t("removeFromSchedule")
+                  : t("deleteStartedActivity")}
+              </p>
             </>
           }
-        >
-          <form
-            id={id}
-            action={submission.formAction}
-            className="grid gap-3 py-2"
-            onSubmit={(event) => {
+          confirmLabel={t("deleteActivity")}
+          pendingLabel={t("deleting")}
+          cancelLabel={t("keepActivity")}
+          tone="danger"
+          pending={submission.pending}
+          restoreFocusRef={triggerRef}
+          onClose={() => {
+            if (!busy.current) setConfirmation(false);
+          }}
+          form={{
+            action: submission.formAction,
+            onSubmit: (event) => {
               if (busy.current || disabled) {
                 event.preventDefault();
                 return;
               }
               busy.current = true;
               onBusyChange?.(true);
-            }}
-          >
-            <input type="hidden" name="civilDate" value={civilDate} />
-            <input type="hidden" name="activityId" value={activity.id} />
-            <input type="hidden" name="expectedRevision" value={activity.revision} />
-            <p className="fd-text-interface text-muted-foreground" role="alert">
-              <strong>{activity.name}</strong> · {civilDate}
-              <br />
-              {activity.status === "scheduled" && !startedLocally && !foundLocalDraft
-                ? t("removeFromSchedule")
-                : t("deleteStartedActivity")}
-            </p>
-            <TrainingActionFeedback state={submission.state} pending={submission.pending} />
-          </form>
-        </TrainingActivityModal>
+            },
+          }}
+        >
+          <input type="hidden" name="civilDate" value={civilDate} />
+          <input type="hidden" name="activityId" value={activity.id} />
+          <input type="hidden" name="expectedRevision" value={activity.revision} />
+          {submission.pending ? null : (
+            <TrainingActionFeedback state={submission.state} pending={false} />
+          )}
+        </ConfirmDialog>
       ) : null}
     </>
   );

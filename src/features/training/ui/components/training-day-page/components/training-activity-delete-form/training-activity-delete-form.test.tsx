@@ -30,12 +30,13 @@ describe("TrainingActivityDeleteForm", () => {
     renderForm(activity);
     fireEvent.click(screen.getByRole("button", { name: "Excluir atividade" }));
     expect(screen.getByRole("dialog", { name: "Excluir atividade?" })).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("Ela será removida da agenda deste dia.");
-    const buttons = within(screen.getByRole("dialog"))
-      .getAllByRole("button")
-      .filter((button) => !button.getAttribute("aria-label")?.startsWith("Fechar"));
-    expect(buttons[0]).toHaveAccessibleName("Excluir atividade");
-    expect(buttons[1]).toHaveAccessibleName("Manter atividade");
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+      /Ela será removida da agenda deste dia\./,
+    );
+    const buttons = within(screen.getByRole("dialog")).getAllByRole("button");
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]).toHaveAccessibleName("Manter atividade");
+    expect(buttons[1]).toHaveAccessibleName("Excluir atividade");
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Manter atividade" })).toHaveFocus(),
     );
@@ -64,7 +65,7 @@ describe("TrainingActivityDeleteForm", () => {
     window.localStorage.setItem(`kaizen:training-draft:v1:2026-09-17:${activity.id}`, "draft");
     renderForm(activity);
     fireEvent.click(screen.getByRole("button", { name: "Excluir atividade" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("A atividade já começou");
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(/A atividade já começou/);
     window.localStorage.clear();
   });
 });

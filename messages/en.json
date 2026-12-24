@@ -56,7 +56,6 @@
     "add": "Add",
     "errorTitle": "The nutrition of the day could not be opened",
     "errorDescription": "Something went wrong while reading the plan of this day. Nothing was shown halfway.",
-    "retry": "Try again",
     "mealStatus": {
       "pending": "Not concluded",
       "followed_plan": "Concluded, as planned",
@@ -157,7 +156,6 @@
     "closeDiscardFeedback": "Close without storing feedback",
     "continueEditing": "Continue editing",
     "finishTrainingQuestion": "Finish training?",
-    "closeFinishConfirmation": "Close finish confirmation",
     "back": "Back",
     "finish": "Finish",
     "unfinishedExercises": "Some exercises or sets are incomplete. Would you like to go back or finish with the current data?",
@@ -183,7 +181,6 @@
     "deleteUnconfirmed": "Unable to confirm deletion. Check the schedule before trying again.",
     "deleteActivity": "Delete activity",
     "deleteActivityQuestion": "Delete activity?",
-    "closeDeleteConfirmation": "Close deletion confirmation",
     "keepActivity": "Keep activity",
     "removeFromSchedule": "It will be removed from this day's schedule.",
     "deleteStartedActivity": "The activity has already started. Deleting it discards the draft and removes it from the schedule.",
@@ -342,11 +339,7 @@
     "save": "Save",
     "saving": "Saving…",
     "makeActive": "Make active",
-    "activateTitle": "Make “{name}” the active plan?",
-    "activateReplaces": "“{current}” stops being the active plan.",
-    "activateNoCurrent": "No plan is active now.",
     "activateHistory": "Recorded workouts keep what they recorded. Future workouts already on the schedule stay there.",
-    "activating": "Activating…",
     "actionFailed": "Could not save. Try again.",
     "planNotFound": "This plan no longer exists. Reload the page.",
     "noResults": "No plan matches “{query}”.",
@@ -367,6 +360,16 @@
     "moreActions": "More actions: {name}",
     "delete": "Delete",
     "comingSoon": "Coming soon"
+  },
+  "planActivation": {
+    "title": "Make “{name}” the active plan?",
+    "replaces": "“{current}” stops being the active plan.",
+    "noCurrent": "No plan is active now.",
+    "confirm": "Make active",
+    "confirming": "Activating…",
+    "cancel": "Cancel",
+    "unnamedPlan": "Unnamed plan",
+    "failed": "The plan could not become active. Try again."
   },
   "feedback": {
     "rescheduleStarted": "Only activities that have not started, including warm-up, can be moved to another date.",
@@ -532,11 +535,13 @@
     },
     "globalError": {
       "title": "Kaizen could not load",
-      "description": "An unexpected failure stopped the app. Try again; if it continues, reload the page later.",
-      "retry": "Try again"
+      "description": "An unexpected failure stopped the app. Try again; if it continues, reload the page later."
     },
     "loading": {
       "label": "Loading the schedule"
+    },
+    "error": {
+      "retry": "Try again"
     }
   },
   "nutritionPlans": {
@@ -555,12 +560,8 @@
     "edit": "Edit",
     "editPlan": "Edit {name}",
     "activatePlan": "Make {name} the active plan",
-    "activateTitle": "Make “{name}” the active plan?",
-    "activateReplaces": "“{current}” stops being the active plan. Meals already recorded stay as they were planned.",
-    "activateNoCurrent": "It becomes your nutrition plan.",
     "incompleteTitle": "This plan is not complete yet",
     "incompleteDescription": "To activate it, it needs at least one day type with a meal that has an option.",
-    "activating": "Activating…",
     "cancel": "Cancel",
     "close": "Close",
     "actionFailed": "This could not be done. Try again.",
@@ -637,6 +638,8 @@
       "afternoon_snack": "Afternoon snack",
       "dinner": "Dinner",
       "supper": "Supper"
-    }
+    },
+    "activateHistory": "Meals already recorded stay as they were planned.",
+    "activateFirst": "It becomes your nutrition plan."
   }
 }

@@ -103,7 +103,11 @@ Look here before writing interface code, then follow the playbook standard `stan
 | Choose among cards of one group | `NutritionOptionCarousel`; move it to `src/components/shared/` when a second screen needs it | Alimentação do dia |
 | Card that opens a page | `LinkCard` with `MoreActionsMenu` | Planos |
 | Switch between training and nutrition plans | `PlanDomainSwitch` | Planos |
-| Empty or error state | `PageState` | Alimentação do dia |
+| Empty or missing state | `PageState` | Alimentação do dia |
+| Page that failed to load | `RouteError` | Alimentação do dia, Treino |
+| Question before an action, or a notice with one button | `ConfirmDialog`: safe answer first, action last, `danger` when something is lost | Agenda, Planos, Treino |
+| Make a plan the active one | `PlanActivateDialog` | Planos |
+| One sentence about what a person just did | `ActionMessage`; with a title or buttons, `Alert` | Agenda, Treino, Alimentação do dia |
 | Loading a page | `RouteLoading` | Alimentação do dia |
 
 ## Revisão antes de publicar
