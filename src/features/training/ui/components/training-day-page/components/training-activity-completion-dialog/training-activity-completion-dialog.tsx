@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { Button } from "@fradelli/ui/button";
 import { PendingButton } from "@fradelli/ui/pending-button";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { ActionMessage } from "@/components/shared/action-message/action-message";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog/confirm-dialog";
 import { useTrainingActivityCompletionDraft } from "@/features/training/ui/hooks/use-training-activity-completion-draft/use-training-activity-completion-draft";
 import { completionDraftKey } from "@/features/training/ui/lib/training-activity-completion-draft/training-activity-completion-draft";
 import type { TrainingActionState } from "@/features/training/ui/training-action.types";
@@ -54,7 +56,6 @@ export function TrainingActivityCompletionDialog(props: TrainingActivityCompleti
   const [confirming, setConfirming] = useState(false);
   const confirmed = useRef(false);
   const confirmationTrigger = useRef<HTMLButtonElement>(null);
-  const backButton = useRef<HTMLButtonElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const changed = activity.revision !== revision || executionChanged || needsReload;
   const [state, formAction, pending] = useActionState<TrainingActionState, FormData>(
@@ -137,19 +138,19 @@ export function TrainingActivityCompletionDialog(props: TrainingActivityCompleti
       }
     >
       {(changed || draft.status !== "stored") && (
-        <p role="status" className="py-2 fd-text-interface text-muted-foreground">
+        <ActionMessage tone="neutral">
           {changed
             ? t("executionChanged")
             : draft.status === "stored"
               ? null
               : t(draftMessages[draft.status])}
-        </p>
+        </ActionMessage>
       )}
       {closeError ? (
-        <div role="alert" className="grid gap-3 py-3">
-          <p>
+        <div className="grid gap-3 py-3">
+          <ActionMessage tone="error">
             {props.executionStorageError ? t("pauseStorageFailed") : t("feedbackStorageGuidance")}
-          </p>
+          </ActionMessage>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Button
               type="button"
@@ -231,42 +232,23 @@ export function TrainingActivityCompletionDialog(props: TrainingActivityCompleti
         <TrainingActionFeedback state={state} pending={pending} />
       </form>
       {confirming ? (
-        <TrainingActivityModal
+        <ConfirmDialog
           title={t("finishTrainingQuestion")}
-          size="confirmation"
-          closeLabel={t("closeFinishConfirmation")}
-          initialFocusRef={backButton}
+          description={t("unfinishedExercises")}
+          confirmLabel={t("finish")}
+          cancelLabel={t("back")}
+          tone="start"
+          pending={locked}
           restoreFocusRef={confirmationTrigger}
-          busy={locked}
-          onRequestClose={() => {
+          onConfirm={() => {
+            confirmed.current = true;
+            setConfirming(false);
+            form.current?.requestSubmit();
+          }}
+          onClose={() => {
             if (!busy.current) setConfirming(false);
           }}
-          footer={
-            <>
-              <Button
-                ref={backButton}
-                type="button"
-                variant="outline"
-                onClick={() => setConfirming(false)}
-              >
-                {t("back")}
-              </Button>
-              <Button
-                type="button"
-                disabled={locked}
-                onClick={() => {
-                  confirmed.current = true;
-                  setConfirming(false);
-                  form.current?.requestSubmit();
-                }}
-              >
-                {t("finish")}
-              </Button>
-            </>
-          }
-        >
-          <p className="fd-text-interface py-2 text-muted-foreground">{t("unfinishedExercises")}</p>
-        </TrainingActivityModal>
+        />
       ) : null}
     </TrainingActivityModal>
   );

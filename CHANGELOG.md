@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-24 — One confirmation dialog, action message, and page error (KZ-E12-T29)
+
+### Added
+
+- Shared `ConfirmDialog`, `PlanActivateDialog`, `ActionMessage`, and `RouteError`, listed in the style guide's pattern table.
+
+### Changed
+
+- Every confirmation follows the position of the design system's dialog, at the bottom of a phone and in the center of a wider screen, and keeps the safe answer first and the action last in keyboard order. The schedule no longer has a position of its own, and deleting an activity or discarding a workout puts the safe answer first.
+- Questions that lose something, such as leaving the nutrition editor with changes or removing a meal, use the danger color and start with the focus on the safe answer.
+- The diet page shows a failed save as one sentence beside the control, as the other screens do.
+- The dialog that makes a plan active has the same text in training and nutrition.
+
+### Fixed
+
+- Errors of the schedule editors, the active workout bar, and the workout card show in the error color; several had no style or looked like ordinary guidance.
+
+### Removed
+
+- The confirmation, activation, and page error components that each feature had for itself.
+
 ## 2026-12-23 — Keep the items of an edited or deleted schedule block (KZ-E11-T12)
 
 ### Added

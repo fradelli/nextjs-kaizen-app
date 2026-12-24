@@ -1,5 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
+import { ActionMessage } from "@/components/shared/action-message/action-message";
 import { Button } from "@fradelli/ui/button";
 import { Input } from "@fradelli/ui/input";
 import { useTranslations } from "next-intl";
@@ -39,7 +40,7 @@ export function ReservationEditor({ reservation }: { reservation: ScheduleReserv
   return (
     <form className="flex flex-col gap-3" onSubmit={save}>
       <p className="font-medium">{reservation.title}</p>
-      {!online && <p role="status">{t("reservationOffline")}</p>}
+      {!online && <ActionMessage tone="neutral">{t("reservationOffline")}</ActionMessage>}
       <Input
         type="date"
         aria-label={t("startDate")}
@@ -76,7 +77,7 @@ export function ReservationEditor({ reservation }: { reservation: ScheduleReserv
         ]}
       />
       {intent.error ? (
-        <p role="alert">{t(`errors.${intent.error}`)}</p>
+        <ActionMessage tone="error">{t(`errors.${intent.error}`)}</ActionMessage>
       ) : (
         <p>{intervalText(intent)}</p>
       )}

@@ -1,4 +1,5 @@
 "use client";
+import { ActionMessage } from "@/components/shared/action-message/action-message";
 import { ControlTooltip } from "@/components/shared/control-tooltip/control-tooltip";
 
 import { Play, Pause, CircleCheck } from "lucide-react";
@@ -153,9 +154,9 @@ export function TrainingActivityControls({
         </>
       )}
       {notice ? (
-        <span role="status" className="basis-full fd-text-interface text-muted-foreground">
-          {notice}
-        </span>
+        <div className="basis-full">
+          <ActionMessage tone="neutral">{notice}</ActionMessage>
+        </div>
       ) : null}
       {completion ? (
         <TrainingActivityCompletionDialog

@@ -19,9 +19,6 @@ import type { TrainingActivityModalProps } from "./training-activity-modal.types
 
 export function TrainingActivityModal({
   placement = "center",
-  initialFocusRef,
-  size = "form",
-  closeLabel,
   title,
   description,
   children,
@@ -66,9 +63,9 @@ export function TrainingActivityModal({
     >
       <DialogContent
         showCloseButton={false}
-        initialFocus={initialFocusRef ?? heading}
+        initialFocus={heading}
         finalFocus={restoreFocusRef}
-        className={`flex max-h-[calc(100dvh-1rem)] flex-col overflow-hidden ${size === "form" ? "sm:max-w-lg" : "sm:max-w-md"}`}
+        className="flex max-h-[calc(100dvh-1rem)] flex-col overflow-hidden sm:max-w-lg"
       >
         <DialogHeader className={placement === "right" ? "relative h-6" : "relative pr-10"}>
           <DialogTitle
@@ -84,7 +81,7 @@ export function TrainingActivityModal({
             variant="ghost"
             size="icon"
             className="absolute right-0 top-0"
-            aria-label={closeLabel ?? t("closeForm")}
+            aria-label={t("closeForm")}
             disabled={busy}
             onClick={onRequestClose}
           >

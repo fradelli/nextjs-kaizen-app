@@ -13,9 +13,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { BackButton } from "@/components/shared/back-button/back-button";
 import { PageHeader, PageTitle } from "@/components/shared/page-header/page-header";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog/confirm-dialog";
 import { PageLayout } from "@/components/shared/page-layout/page-layout";
 import { standardNutritionMeals } from "@/features/nutrition/domain/nutrition-plan-composition.rules";
-import { NutritionConfirmDialog } from "../nutrition-confirm-dialog/nutrition-confirm-dialog";
 import { NutritionDayTypeCard } from "./components/nutrition-day-type-card/nutrition-day-type-card";
 import { NutritionMealCard } from "./components/nutrition-meal-card/nutrition-meal-card";
 import {
@@ -384,12 +384,16 @@ export function NutritionPlanEditor({ plan, save }: NutritionPlanEditorProps) {
         </div>
       </form>
       {confirm ? (
-        <NutritionConfirmDialog
+        <ConfirmDialog
           title={confirm.title}
           description={confirm.description}
           confirmLabel={confirm.confirmLabel}
           cancelLabel={confirm.cancelLabel ?? t("cancel")}
-          onConfirm={confirm.onConfirm}
+          tone="danger"
+          onConfirm={() => {
+            setConfirm(null);
+            confirm.onConfirm?.();
+          }}
           onClose={() => setConfirm(null)}
         />
       ) : null}

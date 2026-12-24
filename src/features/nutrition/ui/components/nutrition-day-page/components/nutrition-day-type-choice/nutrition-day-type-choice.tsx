@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, AlertDescription } from "@fradelli/ui/alert";
+import { ActionMessage } from "@/components/shared/action-message/action-message";
 import { Button } from "@fradelli/ui/button";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -63,15 +63,13 @@ export function NutritionDayTypeChoice({
       </div>
       {frozen ? <p className="text-xs text-muted-foreground">{t("dayTypeFrozen")}</p> : null}
       {problem ? (
-        <Alert variant="destructive" role="alert">
-          <AlertDescription>
-            {problem === "conflict"
-              ? t("dayTypeConflict")
-              : problem === "frozen"
-                ? t("dayTypeFrozen")
-                : t("dayTypeError")}
-          </AlertDescription>
-        </Alert>
+        <ActionMessage tone="error">
+          {problem === "conflict"
+            ? t("dayTypeConflict")
+            : problem === "frozen"
+              ? t("dayTypeFrozen")
+              : t("dayTypeError")}
+        </ActionMessage>
       ) : null}
     </section>
   );

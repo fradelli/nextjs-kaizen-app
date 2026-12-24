@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { ActionMessage } from "@/components/shared/action-message/action-message";
 import { useIntervalText } from "../../../../hooks/use-interval-text";
 import type { MoveIntent } from "../../../../schedule-intent";
 import { intentCommand, type LinkedPolicy } from "../../../../schedule-intent-command";
@@ -32,7 +33,7 @@ export function ScheduleGestureConfirmation({
       details={
         <>
           <p>{intervalText(intent)}</p>
-          {failed && <p role="alert">{t("gestureRetry")}</p>}
+          {failed && <ActionMessage tone="error">{t("gestureRetry")}</ActionMessage>}
         </>
       }
     />

@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, AlertDescription } from "@fradelli/ui/alert";
+import { ActionMessage } from "@/components/shared/action-message/action-message";
 import { Card, CardContent, CardHeader, CardTitle } from "@fradelli/ui/card";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -163,11 +163,9 @@ export function NutritionMealCard({
         onComment={setComment}
         problem={
           problem && optionIndex === draft.current ? (
-            <Alert variant="destructive" role="alert">
-              <AlertDescription>
-                {problem === "conflict" ? t("recordConflict") : t("recordError")}
-              </AlertDescription>
-            </Alert>
+            <ActionMessage tone="error">
+              {problem === "conflict" ? t("recordConflict") : t("recordError")}
+            </ActionMessage>
           ) : null
         }
         recorded={

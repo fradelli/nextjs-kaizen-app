@@ -14,6 +14,7 @@ import { isSameTrainingSport } from "@/features/training/domain/training-sport.r
 import { useTrainingActivitySchedule } from "./hooks/use-training-activity-schedule";
 import { isValidPlannedInterval } from "./training-activity-form.utils";
 
+import { ActionMessage } from "@/components/shared/action-message/action-message";
 import { useTrainingActionFeedback } from "@/features/training/ui/hooks/use-training-action-feedback";
 import { TrainingActionFeedback } from "../training-action-feedback/training-action-feedback";
 import { trainingActivityFormStyles } from "./training-activity-form.styles";
@@ -386,11 +387,7 @@ export function TrainingActivityForm({
           </div>
         ) : null}
       </fieldset>
-      {draftError ? (
-        <p role="alert" className={trainingActivityFormStyles.error}>
-          {draftError}
-        </p>
-      ) : null}
+      {draftError ? <ActionMessage tone="error">{draftError}</ActionMessage> : null}
       <TrainingActionFeedback state={submission.state} pending={submission.pending} />
     </form>
   );
