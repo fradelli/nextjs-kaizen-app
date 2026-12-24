@@ -1,10 +1,10 @@
 # Changelog
 
-## 2026-12-25 — `@fradelli/ui` 0.10.0 (KZ-E10-T11)
+## 2026-12-24 — `@fradelli/ui` 0.10.0 (KZ-E10-T11)
 
 ### Added
 
-- Sem alterações nesta categoria.
+- `minimumReleaseAgeExclude` with `@fradelli/ui@0.10.0` only, so the version installs before the 24-hour minimum age of pnpm. Every other package keeps the minimum age.
 
 ### Changed
 
