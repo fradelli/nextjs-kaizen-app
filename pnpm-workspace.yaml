@@ -6,6 +6,10 @@ allowBuilds:
   "@parcel/watcher": false
   "@swc/core": false
 
+minimumReleaseAgeExclude:
+  # KZ-E10-T11: published from our own repository on 2026-12-24; the owner allowed it before the 24-hour minimum age. Remove it with the next update.
+  - "@fradelli/ui@0.10.0"
+
 overrides:
   # GHSA-7589-6fvf-x4pw: @prisma/config 7.10.1 pins effect 3.20.0; 3.22.1 is the first patched release.
   effect: 3.22.1

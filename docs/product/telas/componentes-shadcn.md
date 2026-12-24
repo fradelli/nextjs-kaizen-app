@@ -4,7 +4,7 @@
 - **Área:** Design system.
 - **Tarefas relacionadas:** [E10-T09](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E10-portfolio-visual-alignment/T09-complete-mira-adoption.md).
 
-The package in use is `@fradelli/ui` `0.9.0` from public npm, pinned in the
+The package in use is `@fradelli/ui` `0.10.0` from public npm, pinned in the
 manifest and the lockfile. Os nomes de outras prévias abaixo identificam etapas
 históricas da migração.
 

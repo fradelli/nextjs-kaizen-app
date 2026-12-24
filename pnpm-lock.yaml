@@ -24,8 +24,8 @@ importers:
         specifier: 0.5.4
         version: 0.5.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fradelli/ui':
-        specifier: 0.9.0
-        version: 0.9.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        specifier: 0.10.0
+        version: 0.10.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@prisma/adapter-pg':
         specifier: 7.10.1
         version: 7.10.1
@@ -566,8 +566,8 @@ packages:
   '@formatjs/intl-localematcher@0.10.4':
     resolution: {integrity: sha512-G8uaHxciSKWiKRuBsB/kXd1401ZFXn9OB6N6wXH831b5ffJAnTUOH0dNOvPbMojAntwzvIohGoB8Av+D/yiB+A==}
 
-  '@fradelli/ui@0.9.0':
-    resolution: {integrity: sha512-pRH4MzAZROezlPAVjlOdeJNTcuJxCWq1v8RywKEE270looNLvCl6C92mAJRYQYCWmTagBb/44I6kOp84EOx1qQ==}
+  '@fradelli/ui@0.10.0':
+    resolution: {integrity: sha512-icZgI0sHUSYLHhkzdHTlC5VA4fG1BOXRSsRPE7lAOXJEV55sagfmF+guOpoi38yPQYo32/qq9kWqt/8/7v4EEg==}
     engines: {node: '>=24.20.0 <25'}
     peerDependencies:
       react: '>=19.2.7 <20'
@@ -4283,7 +4283,7 @@ snapshots:
     dependencies:
       '@formatjs/fast-memoize': 3.1.8
 
-  '@fradelli/ui@0.9.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@fradelli/ui@0.10.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       '@base-ui/react': 1.9.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@phosphor-icons/react': 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

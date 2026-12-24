@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-24 — `@fradelli/ui` 0.10.0 (KZ-E10-T11)
+
+### Added
+
+- `minimumReleaseAgeExclude` with `@fradelli/ui@0.10.0` only, so the version installs before the 24-hour minimum age of pnpm. Every other package keeps the minimum age.
+
+### Changed
+
+- `@fradelli/ui` is pinned to `0.10.0`. The main color and the focus ring are now the light neutral instead of yellow.
+- In the schedule, the outline of the drop preview and the strip that keeps an activity beside a block use a neutral gray instead of the focus color.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-24 — Keep typed training data and close the remaining editing gaps (KZ-E06-T39)
 
 ### Added
