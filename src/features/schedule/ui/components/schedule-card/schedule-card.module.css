@@ -99,7 +99,7 @@
 
 .preview {
   pointer-events: none;
-  outline: 1px solid var(--fd-color-focus-ring);
+  outline: 1px solid var(--fd-color-muted-foreground);
   outline-offset: -1px;
 }
 /* Dropping here keeps the activity beside the block. */
@@ -107,8 +107,8 @@
   position: absolute;
   inset: 0 0 0 auto;
   width: var(--side-strip);
-  border-left: 1px dashed var(--fd-color-focus-ring);
-  background: color-mix(in srgb, var(--fd-color-focus-ring) 8%, transparent);
+  border-left: 1px dashed var(--fd-color-muted-foreground);
+  background: color-mix(in srgb, var(--fd-color-muted-foreground) 8%, transparent);
   pointer-events: none;
   z-index: 1;
 }
