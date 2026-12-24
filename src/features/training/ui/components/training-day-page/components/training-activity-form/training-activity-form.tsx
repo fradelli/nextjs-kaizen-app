@@ -16,6 +16,7 @@ import { isValidPlannedInterval } from "./training-activity-form.utils";
 
 import { ActionMessage } from "@/components/shared/action-message/action-message";
 import { useTrainingActionFeedback } from "@/features/training/ui/hooks/use-training-action-feedback";
+import { readStoredTrainingActivityDraft } from "@/features/training/ui/hooks/use-training-activity-draft/use-training-activity-draft.utils";
 import { TrainingActionFeedback } from "../training-action-feedback/training-action-feedback";
 import { trainingActivityFormStyles } from "./training-activity-form.styles";
 import type { TrainingActivityFormProps } from "./training-activity-form.types";
@@ -85,13 +86,28 @@ export function TrainingActivityForm({
   useEffect(() => {
     publishValues?.(snapshot);
   }, [publishValues, snapshot]);
+  // Any saved edit raises the revision, and the local execution only resumes on its own revision.
+  function localDraftProblem(): string | null {
+    // A finished workout does not resume, so an edit cannot lose its copy.
+    if (!activity || activity.status === "completed") return null;
+    try {
+      return readStoredTrainingActivityDraft(window.localStorage, civilDate, activity.id)
+        ? t("localSessionBlocksReschedule")
+        : null;
+    } catch {
+      return t("draftCheckFailed");
+    }
+  }
   const submitting = useRef(false);
   const submission = useTrainingActionFeedback(
     async (previous, formData) => {
       let savedInEditor = false;
       try {
+        const blockedByDraft = localDraftProblem();
+        if (blockedByDraft) return { status: "invalid" as const, message: blockedByDraft };
         const result = await action(previous, formData);
-        if (result.status === "conflict" || result.status === "not_found") editor?.onNeedsReload();
+        if (result.status === "conflict" || result.status === "not_found")
+          editor?.onNeedsReload({ targetCivilDate: targetDate });
         if (result.status === "saved") {
           if (editor) {
             savedInEditor = true;
@@ -109,7 +125,7 @@ export function TrainingActivityForm({
         }
         return result;
       } catch {
-        editor?.onNeedsReload();
+        editor?.onNeedsReload({ targetCivilDate: targetDate });
         return {
           status: "invalid" as const,
           message: t("saveUnconfirmed"),

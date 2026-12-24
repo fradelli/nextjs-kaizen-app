@@ -13,7 +13,8 @@ type CalendarSnapshot = Pick<
   | "actualStartMinute"
   | "actualEndMinute"
   | "intervals"
->;
+> &
+  Readonly<{ hasSession: boolean }>;
 const clock = (minute: number | null) =>
   minute === null
     ? null
@@ -27,6 +28,7 @@ export function projectTrainingCalendarActivity(
     name: activity.name,
     status: activity.status,
     revision: activity.revision,
+    hasSession: activity.hasSession,
     plannedStartTime: clock(activity.plannedStartMinute),
     plannedEndTime: clock(activity.plannedEndMinute),
     plannedDurationMinutes:

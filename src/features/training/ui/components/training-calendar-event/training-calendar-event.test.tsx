@@ -184,4 +184,15 @@ describe("completion checkbox of an external activity", () => {
     renderPractice("2026-11-29", { type: "structured_training" });
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
+
+  it("offers the checkbox for a mobility without a session", async () => {
+    renderPractice("2026-11-29", { type: "mobility", hasSession: false });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Futevôlei/ }));
+    expect(await screen.findByRole("button", { name: "save record" })).toBeInTheDocument();
+  });
+
+  it("does not offer the checkbox for a mobility with a session", () => {
+    renderPractice("2026-11-29", { type: "mobility", hasSession: true });
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
 });

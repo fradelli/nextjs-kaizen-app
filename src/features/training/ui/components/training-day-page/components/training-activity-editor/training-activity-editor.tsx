@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Pencil, Plus } from "lucide-react";
@@ -15,8 +15,7 @@ export function TrainingActivityEditor(props: TrainingActivityEditorProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [refreshing, startTransition] = useTransition();
   const router = useRouter();
-  // Stable: an effect of the editor closes it when the activity changed elsewhere.
-  const close = useCallback(() => setOpen(false), []);
+  const close = () => setOpen(false);
   function committed(targetCivilDate: string) {
     close();
     startTransition(() => {
@@ -50,6 +49,7 @@ export function TrainingActivityEditor(props: TrainingActivityEditorProps) {
           triggerRef={triggerRef}
           onClose={close}
           onCommitted={committed}
+          onReload={() => committed(civilDate)}
         />
       ) : null}
     </>

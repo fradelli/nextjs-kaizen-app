@@ -1,18 +1,20 @@
 "use client";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@fradelli/ui/button";
-import { Plus, FolderPlus } from "lucide-react";
+import { CalendarPlus, Plus, FolderPlus } from "lucide-react";
 import { ControlTooltip } from "@/components/shared/control-tooltip/control-tooltip";
 import { useScheduleWorkspace } from "../schedule-workspace/schedule-workspace.context";
 import { TodoDraft } from "../todo-draft/todo-draft";
 import { TodoGroup } from "../todo-group/todo-group";
 import { TodoGroupDraft } from "../todo-group-draft/todo-group-draft";
+import { useNewActivity } from "./hooks/use-new-activity";
 import styles from "../todo-group/todo-group.module.css";
 
 export function TodoPanel() {
   const { lists, loadMoreLists, todoDraft, setTodoDraft, groupDraft, setGroupDraft } =
     useScheduleWorkspace();
+  const { button, open } = useNewActivity();
   const t = useTranslations("schedule");
   const createsInbox =
     todoDraft?.listId === null && !lists.items.some((list) => list.systemKey === "inbox");
@@ -21,6 +23,9 @@ export function TodoPanel() {
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="text-xs font-medium">{t("tasks")}</span>
         <div className="flex items-center gap-1">
+          <PanelAction ref={button} label={t("newActivity")} onClick={open}>
+            <CalendarPlus className="size-3" />
+          </PanelAction>
           <PanelAction
             label={t("newTodo")}
             shortcut="Ctrl+Enter"
@@ -62,14 +67,16 @@ export function TodoPanel() {
 }
 
 function PanelAction({
+  ref,
   label,
   shortcut,
   disabled = false,
   onClick,
   children,
 }: {
+  ref?: Ref<HTMLButtonElement>;
   label: string;
-  shortcut: string;
+  shortcut?: string;
   disabled?: boolean;
   onClick: () => void;
   children: ReactNode;
@@ -77,11 +84,12 @@ function PanelAction({
   return (
     <ControlTooltip label={label} shortcut={shortcut}>
       <Button
+        ref={ref}
         size="icon"
         variant="ghost"
         className="size-6"
         aria-label={label}
-        aria-keyshortcuts={shortcut.replace("Ctrl", "Control")}
+        aria-keyshortcuts={shortcut?.replace("Ctrl", "Control")}
         disabled={disabled}
         onClick={onClick}
       >

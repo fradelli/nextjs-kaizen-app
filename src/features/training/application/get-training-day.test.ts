@@ -196,6 +196,7 @@ describe("getTrainingDay", () => {
         energy: "energized",
         comment: null,
         revision: 0,
+        hasSession: false,
         structured: null,
         preparations: [],
       },

@@ -125,9 +125,13 @@
   display: flex;
 }
 /* The default input border disappears on the card colors. */
-.eventCheckbox [data-slot="checkbox"]:not([data-checked]) {
+.eventCheckbox [data-slot="checkbox"]:not([data-checked]),
+.listItem [data-slot="checkbox"]:not([data-checked]) {
   border-color: var(--event-color);
   background: var(--fd-color-background);
+}
+.loading {
+  display: contents;
 }
 .eventCheckbox + .eventLink {
   padding-left: 28px;

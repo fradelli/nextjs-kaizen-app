@@ -99,6 +99,7 @@ function readPersistedActivities(
       name: true,
       plan: { select: { planId: true } },
       session: { select: { sessionId: true } },
+      preparationSessionDefinitionId: true,
       status: true,
       revision: true,
       plannedStartMinute: true,
@@ -112,9 +113,10 @@ function readPersistedActivities(
 }
 
 function projectPersisted(row: PersistedActivity, names: TrainingSessionNames) {
-  const { plan, session, ...activity } = row;
+  const { plan, session, preparationSessionDefinitionId, ...activity } = row;
   return projectTrainingCalendarActivity({
     ...activity,
+    hasSession: Boolean(session || preparationSessionDefinitionId),
     name:
       plan && session
         ? trainingSessionName(names, plan.planId, session.sessionId, activity.name)
@@ -135,6 +137,7 @@ function projectScheduled(scheduled: ScheduledDay) {
       name: row.name,
       status: "scheduled",
       revision: 0,
+      hasSession: Boolean(row.sessionDefinitionId || row.preparationSessionDefinitionId),
       plannedStartMinute: row.plannedStartMinute ?? null,
       plannedEndMinute: row.plannedEndMinute ?? null,
       actualStartMinute: null,

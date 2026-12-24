@@ -4,8 +4,8 @@ import Link from "next/link";
 
 import { Button } from "@fradelli/ui/button";
 import { PendingButton } from "@fradelli/ui/pending-button";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { ActionMessage } from "@/components/shared/action-message/action-message";
+import { useCallback, useId, useRef, useState } from "react";
 import {
   activityEditorContext,
   initialActivityEditorValues,
@@ -27,11 +27,12 @@ export function TrainingActivityEditorContent({
   startedLocally,
   onClose,
   onCommitted,
+  onReload,
   triggerRef,
 }: TrainingActivityEditorContentProps) {
   const t = useTranslations("training");
+  const feedback = useTranslations("feedback");
 
-  const router = useRouter();
   const formId = useId();
   const currentContext = activityEditorContext(civilDate, activity, availablePlan);
   const [base] = useState(() => ({
@@ -55,18 +56,13 @@ export function TrainingActivityEditorContent({
     },
     [base],
   );
-  const [needsReload, setNeedsReload] = useState(false);
+  const [failedTarget, setFailedTarget] = useState<string | null>(null);
   const [busyKind, setBusyKind] = useState<"save" | "delete" | null>(null),
     [confirmingDelete, setConfirmingDelete] = useState(false);
   const busy = useRef(false),
     confirmation = useRef(false);
   const changed = JSON.stringify(base.context) !== JSON.stringify(currentContext);
-  const blocked = changed || needsReload;
-  useEffect(() => {
-    if (!changed && !needsReload) return;
-    router.refresh();
-    onClose();
-  }, [changed, needsReload, router, onClose]);
+  const blocked = changed || failedTarget !== null;
   const saveBusy = useCallback((next: boolean) => {
     busy.current = next;
     setBusyKind(next ? "save" : null);
@@ -79,15 +75,21 @@ export function TrainingActivityEditorContent({
     confirmation.current = next;
     setConfirmingDelete(next);
   }, []);
-  const requireReload = useCallback(() => setNeedsReload(true), []);
   const [correcting, setCorrecting] = useState(false);
   const correctionTrigger = useRef<HTMLButtonElement>(null);
   const correctable =
     activity?.status === "completed" &&
-    supportsRetrospectiveTrainingRecord(activity.type) &&
+    supportsRetrospectiveTrainingRecord(activity.type, activity.hasSession) &&
     !activity.startedAt;
+  function reload() {
+    if (onReload) onReload();
+    else onCommitted(failedTarget ?? civilDate);
+  }
   function requestClose() {
-    if (!busy.current && !confirmation.current) onClose();
+    if (busy.current || confirmation.current) return;
+    // The schedule behind the form is out of date, so closing it also refreshes.
+    if (blocked) reload();
+    else onClose();
   }
   const lock = busyKind !== null || confirmingDelete;
   return (
@@ -143,7 +145,6 @@ export function TrainingActivityEditorContent({
         activity={activity}
         availablePlan={availablePlan}
         action={activity ? actions.updateActivity : actions.addActivity}
-        startedLocally={startedLocally}
         editor={{
           formId,
           initialValues,
@@ -152,9 +153,19 @@ export function TrainingActivityEditorContent({
           onValuesChange: trackChanges,
           onBusyChange: saveBusy,
           onSaved: ({ targetCivilDate }) => onCommitted(targetCivilDate),
-          onNeedsReload: requireReload,
+          onNeedsReload: ({ targetCivilDate }) => setFailedTarget(targetCivilDate),
         }}
       />
+      {blocked && busyKind === null ? (
+        <div className="grid justify-items-start gap-2 pb-2">
+          {failedTarget === null ? (
+            <ActionMessage tone="error">{feedback("recordChanged")}</ActionMessage>
+          ) : null}
+          <Button type="button" variant="outline" disabled={lock} onClick={reload}>
+            {t("reload")}
+          </Button>
+        </div>
+      ) : null}
       {correctable ? (
         <Button
           ref={correctionTrigger}

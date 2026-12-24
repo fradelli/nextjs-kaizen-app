@@ -6,4 +6,6 @@ export type TrainingActivityEditorContentProps = TrainingActivityEditorProps &
     triggerRef: RefObject<HTMLButtonElement | null>;
     onClose: () => void;
     onCommitted: (targetCivilDate: string) => void;
+    /** Refreshes and closes after a save that failed. Defaults to `onCommitted`. */
+    onReload?: () => void;
   }>;

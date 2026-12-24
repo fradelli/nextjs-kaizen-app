@@ -1,5 +1,5 @@
 "use client";
-import { useLayoutEffect, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Dialog, DialogContent } from "@fradelli/ui/dialog";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -17,15 +17,26 @@ export function TrainingWorkoutOverlay({
   useLayoutEffect(lockTrainingDialogScroll, []);
   const router = useRouter();
   const t = useTranslations("training");
+  const leaving = useRef(false);
+  useLayoutEffect(() => {
+    leaving.current = false;
+  }, []);
+  function leave() {
+    if (returnHref) {
+      router.push(returnHref);
+      return;
+    }
+    // Going back twice would leave the previous page too.
+    if (leaving.current) return;
+    leaving.current = true;
+    router.back();
+  }
   return (
     <Dialog
       open
       disablePointerDismissal={false}
       onOpenChange={(open) => {
-        if (!open) {
-          if (returnHref) router.push(returnHref);
-          else router.back();
-        }
+        if (!open) leave();
       }}
     >
       <DialogContent
@@ -34,9 +45,7 @@ export function TrainingWorkoutOverlay({
         className={styles.dialog}
         aria-label={t("training")}
       >
-        <TrainingWorkoutOverlayContext.Provider
-          value={() => (returnHref ? router.push(returnHref) : router.back())}
-        >
+        <TrainingWorkoutOverlayContext.Provider value={leave}>
           <TrainingWorkoutPortalContext.Provider value={dialog}>
             {children}
           </TrainingWorkoutPortalContext.Provider>

@@ -9,7 +9,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog/confirm-dialog
 import { useTrainingActionFeedback } from "@/features/training/ui/hooks/use-training-action-feedback";
 import {
   trainingActivityDraftKey,
-  isTrainingActivityDraft,
+  readStoredTrainingActivityDraft,
 } from "@/features/training/ui/hooks/use-training-activity-draft/use-training-activity-draft.utils";
 import {
   announceEditorNotice,
@@ -41,16 +41,10 @@ export function TrainingActivityDeleteForm({
     async (previous, data) => {
       let saved = false;
       try {
-        const stored = localStorage.getItem(trainingActivityDraftKey(civilDate, activity.id));
-        let active = false;
-        if (stored) {
-          try {
-            active = isTrainingActivityDraft(JSON.parse(stored), activity.id, civilDate);
-          } catch {
-            /* A corrupt entry does not represent an active execution. */
-          }
-        }
-        if (startedLocally || active) {
+        if (
+          startedLocally ||
+          readStoredTrainingActivityDraft(window.localStorage, civilDate, activity.id)
+        ) {
           return { status: "invalid" as const, message: t("activeWorkoutBeforeChanges") };
         }
         const result = await action(previous, data);

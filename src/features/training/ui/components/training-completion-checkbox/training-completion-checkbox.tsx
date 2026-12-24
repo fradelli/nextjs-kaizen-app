@@ -6,7 +6,7 @@ import { hasTrainingActivityStarted } from "@/features/training/domain/training-
 import type { TrainingCompletionCheckboxProps } from "./training-completion-checkbox.types";
 
 /**
- * Marks a sport practice or specific workout as done. Checking only asks for the record:
+ * Marks an activity without a guided execution as done. Checking only asks for the record:
  * the box stays unchecked until the server saves it, and a saved record is not unchecked.
  */
 export function TrainingCompletionCheckbox({

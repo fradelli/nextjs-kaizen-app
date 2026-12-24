@@ -133,6 +133,8 @@ export type TrainingActivityDto = Readonly<{
   energy: TrainingActivityEnergy | null;
   comment: string | null;
   revision: number;
+  /** Whether a session of the plan guides the activity. Unknown in data cached by an older build. */
+  hasSession?: boolean;
   structured: Readonly<{
     main: TrainingDaySessionDto;
     preparation: TrainingDaySessionDto | null;

@@ -9,7 +9,7 @@ export const TRAINING_FEEDBACK_KEYS: Readonly<Record<string, keyof typeof messag
   "Informe a intensidade e a energia percebidas.": "intensityEnergyRequired",
   "O comentário deve ter no máximo 1.000 caracteres.": "commentTooLong",
   "Uma atividade concluída não pode ser excluída.": "completedCannotDelete",
-  "Somente práticas esportivas e treinos específicos aceitam registro retrospectivo.":
+  "Somente práticas esportivas, treinos específicos e mobilidades sem sessão aceitam registro retrospectivo.":
     "retrospectiveTypesOnly",
   "O registro retrospectivo exige uma atividade ainda não iniciada, sem rascunho.":
     "retrospectiveNotStartedOnly",

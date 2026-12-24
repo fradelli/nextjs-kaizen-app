@@ -37,6 +37,8 @@ export function TrainingWorkoutStartDialog({
         const result = await action(previous, formData);
         if (result.status === "started") {
           router.push(trainingExecutorStartHref(result.activityId, result.civilDate));
+          // The plan page stays mounted under the workout, so the dialog must not wait there.
+          onClose();
         }
         return result;
       } catch {
@@ -45,7 +47,6 @@ export function TrainingWorkoutStartDialog({
     },
     initialState,
   );
-  const busy = pending || state.status === "started";
   const selectId = `training-workout-start-warmup-${sessionId}`;
 
   return (
@@ -56,7 +57,7 @@ export function TrainingWorkoutStartDialog({
       pendingLabel={t("starting")}
       cancelLabel={t("cancel")}
       tone="start"
-      pending={busy}
+      pending={pending}
       form={{ action: formAction }}
       restoreFocusRef={restoreFocusRef}
       onClose={onClose}
@@ -70,7 +71,7 @@ export function TrainingWorkoutStartDialog({
           name="preparationSessionId"
           className="w-full"
           value={warmup}
-          disabled={busy}
+          disabled={pending}
           onChange={(event) => setWarmup(event.target.value)}
         >
           {warmups.map((option) => (

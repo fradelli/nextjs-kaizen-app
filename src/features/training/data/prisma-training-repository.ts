@@ -743,6 +743,13 @@ function started(
   return { status: "started", activityId, civilDate: parseCivilDate(civilDate), created };
 }
 
+function hasTrainingSession(activity: {
+  sessionDefinitionId: string | null;
+  preparationSessionDefinitionId: string | null;
+}): boolean {
+  return Boolean(activity.sessionDefinitionId || activity.preparationSessionDefinitionId);
+}
+
 async function recordCompletedExternalActivity(
   transaction: Prisma.TransactionClient,
   input: ControlTrainingActivityCommand,
@@ -750,12 +757,23 @@ async function recordCompletedExternalActivity(
 ): Promise<TrainingMutationResult> {
   const activity = await transaction.trainingDayActivity.findFirst({
     where: activityMutationWhere(input),
-    select: { type: true, status: true, role: true, startedAt: true, plannedStartMinute: true },
+    select: {
+      type: true,
+      status: true,
+      role: true,
+      startedAt: true,
+      plannedStartMinute: true,
+      sessionDefinitionId: true,
+      preparationSessionDefinitionId: true,
+    },
   });
   if (!activity) return conflictOrMissingActivity(transaction, input);
-  if (!supportsRetrospectiveTrainingRecord(activity.type) || activity.role !== "primary") {
+  if (
+    !supportsRetrospectiveTrainingRecord(activity.type, hasTrainingSession(activity)) ||
+    activity.role !== "primary"
+  ) {
     return invalid(
-      "Somente práticas esportivas e treinos específicos aceitam registro retrospectivo.",
+      "Somente práticas esportivas, treinos específicos e mobilidades sem sessão aceitam registro retrospectivo.",
     );
   }
   if (activity.status !== "scheduled" || activity.startedAt || input.executionDraft) {
@@ -766,7 +784,7 @@ async function recordCompletedExternalActivity(
   if (!hasTrainingActivityStarted(input.civilDate, activity.plannedStartMinute, now)) {
     return invalid("Só é possível registrar a atividade depois do horário de início.");
   }
-  if (!input.intensity || !input.energy) {
+  if (activity.type !== "mobility" && (!input.intensity || !input.energy)) {
     return invalid("Informe a intensidade e a disposição para registrar.");
   }
   const comment = normalizeComment(input.comment);
@@ -777,8 +795,8 @@ async function recordCompletedExternalActivity(
     where: { ...activityMutationWhere(input), status: "scheduled" },
     data: {
       status: "completed",
-      intensity: input.intensity,
-      energy: input.energy,
+      intensity: activity.type === "mobility" ? null : input.intensity,
+      energy: activity.type === "mobility" ? null : input.energy,
       comment,
       revision: { increment: 1 },
     },
@@ -813,7 +831,10 @@ async function completeTrainingActivityFromDraft(
     draft.status === "paused" &&
     activity.startedAt?.getTime() === Date.parse(draft.startedAt);
   if (!replay && activity.revision !== input.expectedRevision) return conflict();
-  if (supportsRetrospectiveTrainingRecord(activity.type) && activity.status === "scheduled") {
+  if (
+    supportsRetrospectiveTrainingRecord(activity.type, hasTrainingSession(activity)) &&
+    activity.status === "scheduled"
+  ) {
     return invalid("Use o registro retrospectivo para esta atividade externa.");
   }
   if (

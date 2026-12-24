@@ -24,12 +24,19 @@ const statusKeys = {
 /** Workout of a list, with its state and actions. Until they load it has the card of the grid. */
 export function TrainingListedEvent(props: TrainingCalendarEventProps) {
   const { activity, civilDate, actions, loadTrainingDay } = props;
-  const { loaded, load } = useTrainingDayActivity(loadTrainingDay, civilDate, activity.id);
+  const { loaded, pending, load } = useTrainingDayActivity(loadTrainingDay, civilDate, activity.id);
   const loadOnOpen = useEffectEvent(load);
+  // A save or a reload brings a new revision to the schedule, and the loaded copy follows it.
   useEffect(() => {
     void loadOnOpen();
-  }, []);
-  if (!loaded) return <TrainingCalendarEvent {...props} />;
+  }, [activity.revision, activity.status]);
+  if (!loaded)
+    return (
+      // The loaded card replaces this one, so a dialog opened from it would be lost.
+      <div className={styles.loading} inert={pending}>
+        <TrainingCalendarEvent {...props} />
+      </div>
+    );
   return <ListedActivity {...loaded} civilDate={civilDate} actions={actions} />;
 }
 
