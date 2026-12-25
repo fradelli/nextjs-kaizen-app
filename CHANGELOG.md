@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-25 — The layer check rejects every forbidden import (KZ-E12-T22)
+
+### Added
+
+- `pnpm structure:check` rejects import cycles at runtime, and an accepted exception that no longer exists in the code.
+
+### Changed
+
+- The architecture lists dependencies that the code already had: the interface uses the pure rules of `domain`, and `application` and `data` use Zod.
+
+### Fixed
+
+- `pnpm structure:check` rejects forbidden packages, `process` in `domain`, dynamic imports, and imports that go against the layers in any direction. It also checks interface files outside `components/`.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-24 — One plan list for training and nutrition (KZ-E12-T30)
 
 ### Added
