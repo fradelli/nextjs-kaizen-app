@@ -359,8 +359,18 @@
     "renamePlan": "Renomear {name}",
     "moreActions": "Mais ações: {name}",
     "delete": "Excluir",
-    "comingSoon": "Em breve",
-    "close": "Fechar"
+    "close": "Fechar",
+    "activePlanLocked": "Torne outro plano ativo antes de mudar este.",
+    "deleteHistory": "O plano sai da lista. Os treinos já feitos continuam no histórico.",
+    "deleteWorkoutHistory": "O treino sai do plano. Os treinos já feitos continuam no histórico.",
+    "activePlanTitle": "O plano ativo não muda aqui",
+    "linkWarmup": "Vincular a um treino",
+    "linkWarmupTitle": "Vincular “{name}” a um treino",
+    "linkWarmupDescription": "O aquecimento passa a ser sugerido antes do treino escolhido.",
+    "linkWarmupTarget": "Treino",
+    "linkWarmupConfirm": "Vincular",
+    "linkWarmupConfirming": "Vinculando…",
+    "noMainWorkouts": "O plano não tem treinos para vincular."
   },
   "planActivation": {
     "title": "Tornar “{name}” o plano ativo?",
@@ -636,6 +646,17 @@
       "supper": "Ceia"
     },
     "activateHistory": "As refeições já registradas continuam como foram planejadas.",
-    "activateFirst": "Ele passa a ser o seu plano alimentar."
+    "activateFirst": "Ele passa a ser o seu plano alimentar.",
+    "deleteHistory": "O plano sai da lista. As refeições já registradas continuam no histórico."
+  },
+  "planDeletion": {
+    "title": "Excluir “{name}”?",
+    "unnamed": "Plano sem nome",
+    "confirm": "Excluir",
+    "confirming": "Excluindo…",
+    "cancel": "Cancelar",
+    "failed": "Não foi possível excluir. Tente novamente.",
+    "activeTitle": "O plano ativo não pode ser excluído",
+    "activeDescription": "Torne outro plano ativo antes de excluir este."
   }
 }

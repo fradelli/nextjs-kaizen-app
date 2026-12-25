@@ -34,6 +34,10 @@ export type PlanListProps = Readonly<{
   activate: (plan: PlanListItem) => Promise<string | null>;
   /** Shown in the confirmation: what changing the active plan does not touch. */
   activationNote?: string;
+  /** Returns the message of a failure, or `null` when the plan was deleted and the page refreshed. */
+  remove: (plan: PlanListItem) => Promise<string | null>;
+  /** Shown in the confirmation: what deleting keeps, such as the workouts already recorded. */
+  deletionNote: string;
   /** Why the plan cannot be active yet, shown instead of the confirmation. */
   activationBlock?: (plan: PlanListItem) => Readonly<{ title: string; description: string }> | null;
 }>;

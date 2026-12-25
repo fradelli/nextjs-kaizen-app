@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { PlanList } from "@/components/shared/plan-list/plan-list";
 import { trainingPlanNameMaxLength } from "@/features/training/application/manage-training-plans";
 import { useTrainingNameSaver } from "@/features/training/ui/hooks/use-training-name-save/use-training-name-save";
+import { useTrainingPlanCommand } from "@/features/training/ui/hooks/use-training-plan-command/use-training-plan-command";
 import { useTrainingPlanActivation } from "@/features/training/ui/hooks/use-training-plan-activation/use-training-plan-activation";
 import type { TrainingPlanListProps } from "./training-plan-list.types";
 
@@ -14,6 +15,7 @@ export function TrainingPlanList({ plans, actions }: TrainingPlanListProps) {
   const t = useTranslations("plans");
   const saveName = useTrainingNameSaver(actions.rename);
   const activate = useTrainingPlanActivation(actions.activate);
+  const remove = useTrainingPlanCommand(actions.remove);
 
   return (
     <PlanList
@@ -36,6 +38,8 @@ export function TrainingPlanList({ plans, actions }: TrainingPlanListProps) {
       rename={(plan, name) => saveName({ planVersionId: plan.planVersionId }, name)}
       activate={(plan) => activate(plan.planVersionId)}
       activationNote={t("activateHistory")}
+      remove={(plan) => remove({ planVersionId: plan.planVersionId })}
+      deletionNote={t("deleteHistory")}
     />
   );
 }

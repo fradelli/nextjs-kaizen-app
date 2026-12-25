@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-25 — Delete plans and workouts from their "⋯" menus (KZ-E06-T32)
+
+### Added
+
+- "Delete" in the "⋯" menu of a training or nutrition plan, in the list and on the training plan page, asks first and hides the plan. Its versions stay, so recorded workouts, meals, and the schedule read as before.
+- The "⋯" menu of a workout on the training plan page deletes it; the menu of a warm-up also links it to a main workout, chosen in a native select, and becomes the one suggested when it starts. A plan without a name, such as an imported one, stays without one.
+- Migration `20261225010000_hide_deleted_plans` adds the nullable `deleted_at` column to `training_plan` and `nutrition_plan`, with a rollback note.
+
+### Changed
+
+- The active plan is not deleted, and its workouts are not changed from the plan page: a notice asks to make another plan active first. The server refuses both too, and a deletion and an activation of the same plan never overlap.
+- Training plan activation locks the workspace row, as deletion does.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- "Em breve" on "Delete" in the plan menus.
+
 ## 2026-12-25 — The layer check rejects every forbidden import (KZ-E12-T22)
 
 ### Added

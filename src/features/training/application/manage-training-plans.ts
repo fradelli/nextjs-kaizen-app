@@ -70,3 +70,20 @@ export async function activateTrainingPlan(
     planVersionId: input.planVersionId,
   });
 }
+
+/**
+ * Delete the plan: it leaves the list, its address, and activation, and its versions stay for the
+ * workouts, notes, and schedule entries that refer to them. The active plan is refused.
+ */
+export async function deleteTrainingPlan(
+  dependencies: ManageTrainingPlansDependencies,
+  input: Readonly<{ planVersionId: string }>,
+): Promise<TrainingPlanManagementResult> {
+  if (!planVersionIdPattern.test(input.planVersionId))
+    return { status: "invalid", field: "planVersionId" };
+  const { workspaceId } = dependencies.resolveWorkspace();
+  return dependencies.repository.deleteTrainingPlan({
+    workspaceId,
+    planVersionId: input.planVersionId,
+  });
+}

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   activateTrainingPlan,
+  deleteTrainingPlan,
   renameTrainingPlan,
   renameTrainingWorkout,
 } from "./manage-training-plans";
@@ -15,6 +16,7 @@ function dependencies() {
       renameTrainingPlan: vi.fn(async () => ({ status: "saved" as const })),
       renameTrainingWorkout: vi.fn(async () => ({ status: "saved" as const })),
       activateTrainingPlanVersion: vi.fn(async () => ({ status: "saved" as const })),
+      deleteTrainingPlan: vi.fn(async () => ({ status: "saved" as const })),
     },
     resolveWorkspace: () => ({ workspaceId }),
   };
@@ -106,5 +108,19 @@ describe("activateTrainingPlan", () => {
       field: "planVersionId",
     });
     expect(deps.repository.activateTrainingPlanVersion).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleteTrainingPlan", () => {
+  it("deletes in the server workspace and refuses a malformed plan ID without writing", async () => {
+    const deps = dependencies();
+
+    await expect(deleteTrainingPlan(deps, { planVersionId })).resolves.toEqual({ status: "saved" });
+    expect(deps.repository.deleteTrainingPlan).toHaveBeenCalledWith({ workspaceId, planVersionId });
+    await expect(deleteTrainingPlan(deps, { planVersionId: "plan" })).resolves.toEqual({
+      status: "invalid",
+      field: "planVersionId",
+    });
+    expect(deps.repository.deleteTrainingPlan).toHaveBeenCalledTimes(1);
   });
 });

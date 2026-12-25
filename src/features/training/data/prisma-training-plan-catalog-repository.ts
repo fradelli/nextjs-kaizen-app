@@ -8,6 +8,7 @@ import type {
 } from "../domain/training-day.types";
 import type {
   ActivateTrainingPlanVersionCommand,
+  DeleteTrainingPlanCommand,
   RenameTrainingPlanCommand,
   RenameTrainingWorkoutCommand,
   TrainingPlanManagementResult,
@@ -45,11 +46,13 @@ export class PrismaTrainingPlanCatalogRepository
     const activeVersionId = await findActiveTrainingPlanVersionId(this.client, workspaceId);
     const owned = await this.client.trainingPlan.findMany({
       where: { workspaceId },
-      select: { planId: true, currentVersionId: true },
+      select: { planId: true, currentVersionId: true, deletedAt: true },
     });
     const currentByPlan = new Map(owned.map((plan) => [plan.planId, plan.currentVersionId]));
+    const deleted = owned.filter((plan) => plan.deletedAt).map((plan) => plan.planId);
+    // A deleted plan leaves the list; its versions stay for the history that refers to them.
     const plans = await this.client.trainingPlanVersion.findMany({
-      where: { workspaceId },
+      where: { workspaceId, planId: { notIn: deleted } },
       orderBy: [{ planId: "asc" }, { version: "asc" }],
       select: {
         id: true,
@@ -88,7 +91,7 @@ export class PrismaTrainingPlanCatalogRepository
       where: { workspaceId_id: { workspaceId, id: planVersionId } },
       include: trainingPlanInclude,
     });
-    if (!plan) return null;
+    if (!plan || (await isTrainingPlanDeleted(this.client, workspaceId, plan.planId))) return null;
     const activeVersionId = await findActiveTrainingPlanVersionId(this.client, workspaceId);
     const names = await readTrainingSessionNames(this.client, workspaceId);
     return Object.freeze({
@@ -104,7 +107,8 @@ export class PrismaTrainingPlanCatalogRepository
       where: { workspaceId_id: { workspaceId: input.workspaceId, id: input.planVersionId } },
       select: { planId: true },
     });
-    if (!version) return { status: "not_found" };
+    if (!version || (await isTrainingPlanDeleted(this.client, input.workspaceId, version.planId)))
+      return { status: "not_found" };
     const key = { workspaceId: input.workspaceId, planId: version.planId };
     const current = await this.client.trainingPlanName.findUnique({
       where: { workspaceId_planId: key },
@@ -133,7 +137,11 @@ export class PrismaTrainingPlanCatalogRepository
       select: { name: true, plan: { select: { planId: true } } },
     });
     // Main workouts and warm-ups are named the same way, by plan and session.
-    if (!session) return { status: "not_found" };
+    if (
+      !session ||
+      (await isTrainingPlanDeleted(this.client, input.workspaceId, session.plan.planId))
+    )
+      return { status: "not_found" };
     const key = {
       workspaceId: input.workspaceId,
       planId: session.plan.planId,
@@ -169,17 +177,63 @@ export class PrismaTrainingPlanCatalogRepository
       }
     }
   }
+
+  /**
+   * Hide the plan and keep every row: recorded workouts, notes, and schedule entries keep reading
+   * its versions. The workspace lock orders deletion and activation, so the active plan is never
+   * deleted, even when both happen at once.
+   */
+  deleteTrainingPlan(input: DeleteTrainingPlanCommand): Promise<TrainingPlanManagementResult> {
+    return this.client.$transaction(async (transaction) => {
+      await lockWorkspace(transaction, input.workspaceId);
+      const version = await transaction.trainingPlanVersion.findUnique({
+        where: { workspaceId_id: { workspaceId: input.workspaceId, id: input.planVersionId } },
+        select: { planId: true },
+      });
+      if (!version) return { status: "not_found" };
+      const plan = await transaction.trainingPlan.findUnique({
+        where: { workspaceId_planId: { workspaceId: input.workspaceId, planId: version.planId } },
+        select: { id: true, deletedAt: true },
+      });
+      if (!plan || plan.deletedAt) return { status: "not_found" };
+      const active = await transaction.trainingPlanActivation.findFirst({
+        where: { workspaceId: input.workspaceId, supersededAt: null },
+        select: { version: { select: { planId: true } } },
+      });
+      if (active?.version.planId === version.planId) return { status: "active_plan" };
+      const now = new Date();
+      await transaction.trainingPlan.update({
+        where: { id: plan.id },
+        data: { deletedAt: now, updatedAt: now },
+      });
+      return { status: "saved" };
+    });
+  }
 }
 
 async function activateInTransaction(
   transaction: Prisma.TransactionClient,
   input: ActivateTrainingPlanVersionCommand,
 ): Promise<TrainingPlanManagementResult> {
+  // The same lock as deletion orders the two.
+  await lockWorkspace(transaction, input.workspaceId);
   const version = await transaction.trainingPlanVersion.findUnique({
     where: { workspaceId_id: { workspaceId: input.workspaceId, id: input.planVersionId } },
     select: { id: true, planId: true },
   });
   if (!version) return { status: "not_found" };
+  // This serializable transaction reads from before the lock was granted, so a deletion that
+  // committed while it waited is not seen. Writing the same value to the plan row makes PostgreSQL
+  // refuse a row changed meanwhile; the activation then runs again and sees the deletion.
+  const kept = await transaction.trainingPlan.updateMany({
+    where: { workspaceId: input.workspaceId, planId: version.planId, deletedAt: null },
+    data: { deletedAt: null },
+  });
+  if (
+    kept.count === 0 &&
+    (await isTrainingPlanDeleted(transaction, input.workspaceId, version.planId))
+  )
+    return { status: "not_found" };
   const current = await transaction.trainingPlanActivation.findFirst({
     where: { workspaceId: input.workspaceId, supersededAt: null },
     select: { id: true, trainingPlanVersionId: true },
@@ -221,6 +275,23 @@ async function findActiveTrainingPlanVersionId(
     select: { trainingPlanVersionId: true },
   });
   return activation?.trainingPlanVersionId ?? null;
+}
+
+/** A plan the person deleted; a plan with no row, never saved in the app, is not deleted. */
+async function isTrainingPlanDeleted(
+  client: PlanReadClient,
+  workspaceId: string,
+  planId: string,
+): Promise<boolean> {
+  const plan = await client.trainingPlan.findUnique({
+    where: { workspaceId_planId: { workspaceId, planId } },
+    select: { deletedAt: true },
+  });
+  return plan?.deletedAt != null;
+}
+
+async function lockWorkspace(transaction: Prisma.TransactionClient, workspaceId: string) {
+  await transaction.$queryRaw`SELECT id FROM workspace WHERE id = ${workspaceId}::uuid FOR UPDATE`;
 }
 
 function readErrorCode(error: unknown): string | null {

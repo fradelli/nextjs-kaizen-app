@@ -359,8 +359,18 @@
     "renamePlan": "Rename {name}",
     "moreActions": "More actions: {name}",
     "delete": "Delete",
-    "comingSoon": "Coming soon",
-    "close": "Close"
+    "close": "Close",
+    "activePlanLocked": "Make another plan active before changing this one.",
+    "deleteHistory": "The plan leaves the list. Workouts already done stay in the history.",
+    "deleteWorkoutHistory": "The workout leaves the plan. Workouts already done stay in the history.",
+    "activePlanTitle": "The active plan does not change here",
+    "linkWarmup": "Link to a workout",
+    "linkWarmupTitle": "Link “{name}” to a workout",
+    "linkWarmupDescription": "The warm-up is suggested before the chosen workout.",
+    "linkWarmupTarget": "Workout",
+    "linkWarmupConfirm": "Link",
+    "linkWarmupConfirming": "Linking…",
+    "noMainWorkouts": "The plan has no workouts to link."
   },
   "planActivation": {
     "title": "Make “{name}” the active plan?",
@@ -636,6 +646,17 @@
       "supper": "Supper"
     },
     "activateHistory": "Meals already recorded stay as they were planned.",
-    "activateFirst": "It becomes your nutrition plan."
+    "activateFirst": "It becomes your nutrition plan.",
+    "deleteHistory": "The plan leaves the list. Meals already recorded stay in the history."
+  },
+  "planDeletion": {
+    "title": "Delete “{name}”?",
+    "unnamed": "Unnamed plan",
+    "confirm": "Delete",
+    "confirming": "Deleting…",
+    "cancel": "Cancel",
+    "failed": "It could not be deleted. Try again.",
+    "activeTitle": "The active plan cannot be deleted",
+    "activeDescription": "Make another plan active before deleting this one."
   }
 }

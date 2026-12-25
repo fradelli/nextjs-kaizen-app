@@ -5,6 +5,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type {
   ActivateNutritionPlanResult,
+  DeleteNutritionPlanResult,
   NutritionPlanCompositionSnapshot,
   NutritionPlanListItem,
   NutritionPlanRepository,
@@ -49,8 +50,9 @@ export class PrismaNutritionPlanRepository implements NutritionPlanRepository {
   }
 
   async listNutritionPlans(workspaceId: string): Promise<readonly NutritionPlanListItem[]> {
+    // A deleted plan leaves the list; its versions stay for the meals recorded with them.
     const plans = await this.client.nutritionPlan.findMany({
-      where: { workspaceId },
+      where: { workspaceId, deletedAt: null },
       orderBy: { createdAt: "asc" },
       include: { currentVersion: { include: versionInclude } },
     });
@@ -84,7 +86,7 @@ export class PrismaNutritionPlanRepository implements NutritionPlanRepository {
     const plan = await this.client.nutritionPlan.findUnique({
       where: { workspaceId_planId: { workspaceId, planId: addressed.planId } },
     });
-    if (!plan) return null;
+    if (!plan || plan.deletedAt) return null;
     const version = await this.client.nutritionPlanVersion.findUniqueOrThrow({
       where: { workspaceId_id: { workspaceId, id: plan.currentVersionId } },
       include: versionInclude,
@@ -109,7 +111,11 @@ export class PrismaNutritionPlanRepository implements NutritionPlanRepository {
         where: { workspaceId_id: { workspaceId: input.workspaceId, id: input.planVersionId } },
         select: { id: true, planId: true },
       });
-      if (!version) return { status: "not_found" };
+      if (
+        !version ||
+        (await isNutritionPlanDeleted(transaction, input.workspaceId, version.planId))
+      )
+        return { status: "not_found" };
       const content = await transaction.nutritionPlanVersion.findUniqueOrThrow({
         where: { workspaceId_id: { workspaceId: input.workspaceId, id: version.id } },
         include: versionInclude,
@@ -122,6 +128,37 @@ export class PrismaNutritionPlanRepository implements NutritionPlanRepository {
       await transaction.nutritionPlan.updateMany({
         where: { workspaceId: input.workspaceId, planId: version.planId, revision: 0 },
         data: { currentVersionId: version.id, updatedAt: new Date() },
+      });
+      return { status: "saved" };
+    });
+  }
+
+  /**
+   * Hide the plan and keep every row: recorded meals keep reading its versions. The workspace lock
+   * orders deletion and activation, so the active plan is never deleted, even when both happen at
+   * once.
+   */
+  async deleteNutritionPlan(
+    input: Readonly<{ workspaceId: string; planVersionId: string }>,
+  ): Promise<DeleteNutritionPlanResult> {
+    return this.client.$transaction(async (transaction) => {
+      await lockWorkspace(transaction, input.workspaceId);
+      const version = await transaction.nutritionPlanVersion.findUnique({
+        where: { workspaceId_id: { workspaceId: input.workspaceId, id: input.planVersionId } },
+        select: { planId: true },
+      });
+      if (!version) return { status: "not_found" };
+      const plan = await transaction.nutritionPlan.findUnique({
+        where: { workspaceId_planId: { workspaceId: input.workspaceId, planId: version.planId } },
+        select: { id: true, deletedAt: true },
+      });
+      if (!plan || plan.deletedAt) return { status: "not_found" };
+      const active = await findActiveVersion(transaction, input.workspaceId);
+      if (active?.planId === version.planId) return { status: "active_plan" };
+      const now = new Date();
+      await transaction.nutritionPlan.update({
+        where: { id: plan.id },
+        data: { deletedAt: now, updatedAt: now },
       });
       return { status: "saved" };
     });
@@ -158,7 +195,8 @@ async function saveInTransaction(
   });
   const creating = command.expectedRevision === null;
   if (creating && plan) return { status: "conflict", currentRevision: plan.revision };
-  if (!creating && !plan) return { status: "not_found" };
+  // A deleted plan is not saved again; its address no longer opens.
+  if (!creating && (!plan || plan.deletedAt)) return { status: "not_found" };
   if (plan && plan.revision !== command.expectedRevision)
     return { status: "conflict", currentRevision: plan.revision };
 
@@ -475,6 +513,18 @@ async function findActiveVersion(client: ReadClient, workspaceId: string) {
     select: { version: { select: { id: true, planId: true } } },
   });
   return activation?.version ?? null;
+}
+
+async function isNutritionPlanDeleted(
+  client: ReadClient,
+  workspaceId: string,
+  planId: string,
+): Promise<boolean> {
+  const plan = await client.nutritionPlan.findUnique({
+    where: { workspaceId_planId: { workspaceId, planId } },
+    select: { deletedAt: true },
+  });
+  return plan?.deletedAt != null;
 }
 
 async function lockWorkspace(transaction: Prisma.TransactionClient, workspaceId: string) {

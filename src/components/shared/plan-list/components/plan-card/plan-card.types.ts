@@ -9,4 +9,6 @@ export type PlanCardProps = Readonly<{
   rename: PlanListProps["rename"];
   /** Receives the "⋯" button, so focus returns to it after the confirmation. */
   onActivate: (trigger: RefObject<HTMLButtonElement | null>) => void;
+  /** Receives the "⋯" button, as `onActivate` does. */
+  onDelete: (trigger: RefObject<HTMLButtonElement | null>) => void;
 }>;

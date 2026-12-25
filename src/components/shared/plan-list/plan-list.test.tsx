@@ -48,6 +48,8 @@ function setup(overrides: Partial<PlanListProps> = {}) {
     nameMaxLength: 80,
     rename: vi.fn(async () => null),
     activate: vi.fn(async () => null),
+    remove: vi.fn(async () => null),
+    deletionNote: "Os treinos feitos continuam no histórico.",
     ...overrides,
   };
   render(<PlanList {...props} />);
@@ -110,10 +112,9 @@ describe("PlanList", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["Tornar ativo", "ExcluirEm breve"]);
-    expect(within(menu).getByRole("menuitem", { name: /Excluir/ })).toHaveAttribute(
+    ).toEqual(["Tornar ativo", "Excluir"]);
+    expect(within(menu).getByRole("menuitem", { name: "Excluir" })).not.toHaveAttribute(
       "aria-disabled",
-      "true",
     );
     cleanup();
     setup();
@@ -155,5 +156,57 @@ describe("PlanList", () => {
     fireEvent.keyDown(field, { key: "Enter" });
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível salvar.");
     expect(rename).toHaveBeenCalledWith(strength, "Força");
+  });
+
+  it("deletes after confirmation, says what the history keeps, and moves the focus to the search", async () => {
+    const { remove } = setup();
+    const { menu } = await openMenu("Plano sem nome");
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Excluir" }));
+    const dialog = await screen.findByRole("dialog", { name: "Excluir “Plano sem nome”?" });
+    expect(within(dialog).getByText("Os treinos feitos continuam no histórico.")).toBeVisible();
+    // The safe answer comes first and has the focus.
+    const buttons = within(dialog).getAllByRole("button");
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]).toHaveAccessibleName("Cancelar");
+    expect(buttons[1]).toHaveAccessibleName("Excluir");
+    await waitFor(() => expect(buttons[0]).toHaveFocus());
+    fireEvent.click(buttons[1]!);
+    await waitFor(() => expect(remove).toHaveBeenCalledWith(unnamed));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(screen.getByRole("searchbox", { name: "Buscar plano" })).toHaveFocus(),
+    );
+  });
+
+  it("keeps the dialog open with the error of a failed deletion, and cancels back to the menu", async () => {
+    const remove = vi.fn(async () => "Não foi possível excluir.");
+    setup({ remove });
+    const { trigger, menu } = await openMenu("Plano sem nome");
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Excluir" }));
+    const dialog = await screen.findByRole("dialog", { name: "Excluir “Plano sem nome”?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Não foi possível excluir.");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it("explains that the active plan is not deleted, without asking to delete it", async () => {
+    const { remove } = setup();
+    const { trigger, menu } = await openMenu("Treino de força");
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Excluir" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "O plano ativo não pode ser excluído",
+    });
+    expect(
+      within(dialog).getByText("Torne outro plano ativo antes de excluir este."),
+    ).toBeVisible();
+    expect(
+      within(dialog)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Fechar"]);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Fechar" }));
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(remove).not.toHaveBeenCalled();
   });
 });

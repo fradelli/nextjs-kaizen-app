@@ -26,8 +26,13 @@ function actions(): TrainingPlanManagementActions {
     rename: vi.fn(async () => ({ status: "saved" as const })),
     renameWorkout: vi.fn(async () => ({ status: "saved" as const })),
     activate: vi.fn(async () => ({ status: "saved" as const })),
+    remove: vi.fn(async () => ({ status: "saved" as const })),
+    removeWorkout: vi.fn(async () => ({ status: "saved" as const })),
+    linkWarmup: vi.fn(async () => ({ status: "saved" as const })),
   };
 }
+
+const inactive = () => trainingPlanDetailFixture({ id: "older", active: false, name: "Antigo" });
 
 const planId = "8f0c2a61-6b1e-4c3d-9a57-2f4b1d0e9c11";
 
@@ -155,13 +160,113 @@ describe("TrainingPlanView", () => {
     });
   });
 
-  it("offers deletion, not yet available, and no activation in the menu of the active plan", async () => {
-    render(<TrainingPlanView plan={trainingPlanDetailFixture()} actions={actions()} />);
+  it("explains that the active plan is not deleted instead of asking to delete it", async () => {
+    const planActions = actions();
+    render(<TrainingPlanView plan={trainingPlanDetailFixture()} actions={planActions} />);
+
+    const trigger = screen.getByRole("button", { name: "Mais ações do plano" });
+    fireEvent.click(trigger);
+    const items = await screen.findAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual(["Excluir"]);
+    fireEvent.click(items[0]!);
+    const dialog = await screen.findByRole("dialog", {
+      name: "O plano ativo não pode ser excluído",
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Fechar" }));
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(planActions.remove).not.toHaveBeenCalled();
+  });
+
+  it("deletes an inactive plan after confirmation and opens the list of plans", async () => {
+    const planActions = actions();
+    render(<TrainingPlanView plan={inactive()} actions={planActions} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Mais ações do plano" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Excluir" }));
+    const dialog = await screen.findByRole("dialog", { name: "Excluir “Antigo”?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
+
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/plans"));
+    expect(Object.fromEntries(vi.mocked(planActions.remove).mock.calls[0]![0])).toEqual({
+      planVersionId: "older",
+    });
+  });
+
+  it("deletes a workout of an inactive plan after confirmation", async () => {
+    const planActions = actions();
+    render(<TrainingPlanView plan={inactive()} actions={planActions} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações: Pull Workout" }));
     const items = await screen.findAllByRole("menuitem");
-    expect(items.map((item) => item.textContent)).toEqual(["ExcluirEm breve"]);
-    expect(items[0]).toHaveAttribute("aria-disabled", "true");
+    expect(items.map((item) => item.textContent)).toEqual(["Excluir"]);
+    fireEvent.click(items[0]!);
+    const dialog = await screen.findByRole("dialog", { name: "Excluir “Pull Workout”?" });
+    expect(within(dialog).getByText(/Os treinos já feitos continuam no histórico/)).toBeVisible();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
+
+    await waitFor(() => expect(navigation.refresh).toHaveBeenCalledOnce());
+    expect(Object.fromEntries(vi.mocked(planActions.removeWorkout).mock.calls[0]![0])).toEqual({
+      planVersionId: "older",
+      sessionId: "t2",
+    });
+  });
+
+  it("explains that the workouts of the active plan do not change here", async () => {
+    const planActions = actions();
+    render(<TrainingPlanView plan={trainingPlanDetailFixture()} actions={planActions} />);
+
+    const trigger = screen.getByRole("button", { name: "Mais ações: Push Warmup" });
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Vincular a um treino" }));
+    const dialog = await screen.findByRole("dialog", { name: "O plano ativo não muda aqui" });
+    expect(within(dialog).getByText("Torne outro plano ativo antes de mudar este.")).toBeVisible();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Fechar" }));
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(planActions.linkWarmup).not.toHaveBeenCalled();
+    expect(planActions.removeWorkout).not.toHaveBeenCalled();
+  });
+
+  it("links a warm-up to a main workout it is not suggested for yet", async () => {
+    const planActions = actions();
+    render(<TrainingPlanView plan={inactive()} actions={planActions} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações: Push Warmup" }));
+    const items = await screen.findAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual(["Vincular a um treino", "Excluir"]);
+    fireEvent.click(items[0]!);
+    const dialog = await screen.findByRole("dialog", {
+      name: "Vincular “Push Warmup” a um treino",
+    });
+    const select = within(dialog).getByRole("combobox", { name: "Treino" });
+    // Push Workout already suggests it.
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Pull Workout"]);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Vincular" }));
+
+    await waitFor(() => expect(navigation.refresh).toHaveBeenCalledOnce());
+    expect(Object.fromEntries(vi.mocked(planActions.linkWarmup).mock.calls[0]![0])).toEqual({
+      planVersionId: "older",
+      sessionId: "pre_t1",
+      workoutId: "t2",
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("shows the error of a refused link in the dialog", async () => {
+    const planActions = actions();
+    vi.mocked(planActions.linkWarmup).mockResolvedValueOnce({ status: "active_plan" });
+    render(<TrainingPlanView plan={inactive()} actions={planActions} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações: Footvolley Warmup" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Vincular a um treino" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Vincular" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Torne outro plano ativo antes de mudar este.",
+    );
   });
 
   it("renames a warm-up in place on its card", async () => {

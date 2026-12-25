@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type {
   NutritionPlanListItem,
+  DeleteNutritionPlanResult,
   RenameNutritionPlanResult,
 } from "@/features/nutrition/application/nutrition-plan.types";
 import {
@@ -36,10 +37,12 @@ const plan = (overrides: Partial<NutritionPlanListItem>): NutritionPlanListItem 
 function setup(
   plans: readonly NutritionPlanListItem[],
   renamed: RenameNutritionPlanResult["status"] = "saved",
+  removed: DeleteNutritionPlanResult["status"] = "saved",
 ) {
   const actions = {
     rename: vi.fn(async () => ({ status: renamed })),
     activate: vi.fn(async () => ({ status: "saved" as const })),
+    remove: vi.fn(async () => ({ status: removed })),
   };
   render(<NutritionPlanList plans={plans} actions={actions} />);
   return actions;
@@ -88,6 +91,33 @@ describe("NutritionPlanList", () => {
     expect(within(dialog).getByText(/“Atual” deixa de ser o plano ativo/)).toBeVisible();
     fireEvent.click(within(dialog).getByRole("button", { name: "Tornar ativo" }));
     await waitFor(() => expect(activate).toHaveBeenCalledWith({ planVersionId: "v1" }));
+  });
+
+  it("deletes a plan after confirmation and refreshes the list", async () => {
+    const { remove } = setup([
+      plan({ active: true, planId: "a", planVersionId: "va" }),
+      plan({ planId: "b", planVersionId: "vb", name: "Antigo" }),
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações: Antigo" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Excluir" }));
+    const dialog = await screen.findByRole("dialog", { name: "Excluir “Antigo”?" });
+    expect(
+      within(dialog).getByText(
+        "O plano sai da lista. As refeições já registradas continuam no histórico.",
+      ),
+    ).toBeVisible();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
+    await waitFor(() => expect(remove).toHaveBeenCalledWith({ planVersionId: "vb" }));
+    await waitFor(() => expect(navigation.refresh).toHaveBeenCalled());
+  });
+
+  it("explains the refusal when the plan became active meanwhile", async () => {
+    setup([plan({ planId: "b", planVersionId: "vb", name: "Antigo" })], "saved", "active_plan");
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações: Antigo" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Excluir" }));
+    const dialog = await screen.findByRole("dialog", { name: "Excluir “Antigo”?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Torne outro plano ativo");
   });
 
   it("says what the first active plan becomes", async () => {

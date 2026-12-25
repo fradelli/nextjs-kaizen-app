@@ -57,7 +57,7 @@ Approved by the owner on 2026-12-15 (KZ-E10-T09). The shared pieces are listed i
 - A page title is 24/32 (`fd-text-section`). A list page whose content explains itself, such as Plans, has no visible title; the title stays for assistive technology.
 - A section title is 20/28 (`fd-text-card`), the same for every section of a page.
 - A marker is a 40 px tile with a 20 px icon or a letter. It centers on the title and the line under it, in headers and in cards.
-- A card that opens a page is the design system `Card`, solid and compact. The whole card is the link, with no chevron. Its actions live in a "⋯" menu on the right; an action that is not available yet shows disabled, with "Em breve".
+- A card that opens a page is the design system `Card`, solid and compact. The whole card is the link, with no chevron. Its actions live in a "⋯" menu on the right; an action that is not available yet shows disabled, with "Em breve". An action refused in this state, such as deleting the active plan, stays enabled and opens a notice that says what to do first.
 - Facts under a card title, such as the exercise count and the duration, have an icon each and are separated by a dot.
 - Empty, missing, and not-yet-built states use the design system `Empty`.
 - The workout clock uses fixed-width digits in the information color, and sits on the line of the values beside it.
@@ -109,6 +109,7 @@ Look here before writing interface code, then follow the playbook standard `stan
 | Page that failed to load | `RouteError` | Alimentação do dia, Treino |
 | Question before an action, or a notice with one button | `ConfirmDialog`: safe answer first, action last, `danger` when something is lost | Agenda, Planos, Treino |
 | Make a plan the active one | `PlanActivateDialog` | Planos |
+| Delete a plan or a workout of a plan | `PlanDeleteDialog`: a `danger` `ConfirmDialog` that names it and says what the history keeps | Planos |
 | One sentence about what a person just did | `ActionMessage`; with a title or buttons, `Alert` | Agenda, Treino, Alimentação do dia |
 | Loading a page | `RouteLoading` | Alimentação do dia |
 

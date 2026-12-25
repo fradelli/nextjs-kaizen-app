@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   saveNutritionPlan: vi.fn(),
   activateNutritionPlan: vi.fn(),
   renameNutritionPlan: vi.fn(),
+  deleteNutritionPlan: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -23,11 +24,13 @@ vi.mock("@/features/nutrition/application/manage-nutrition-plans", () => ({
   saveNutritionPlan: mocks.saveNutritionPlan,
   activateNutritionPlan: mocks.activateNutritionPlan,
   renameNutritionPlan: mocks.renameNutritionPlan,
+  deleteNutritionPlan: mocks.deleteNutritionPlan,
 }));
 
 import { InvalidRequestOriginError } from "@/lib/security/request-origin";
 import {
   activateNutritionPlanAction,
+  deleteNutritionPlanAction,
   renameNutritionPlanAction,
   saveNutritionPlanAction,
 } from "./nutrition-plan-actions";
@@ -89,6 +92,35 @@ describe("nutrition plan actions", () => {
       status: "invalid",
     });
     expect(mocks.activateNutritionPlan).toHaveBeenCalledOnce();
+  });
+
+  it("deletes with the server workspace and refuses anything else", async () => {
+    mocks.deleteNutritionPlan.mockResolvedValue({ status: "saved" });
+    const planVersionId = input.planId;
+    await expect(deleteNutritionPlanAction({ planVersionId })).resolves.toEqual({
+      status: "saved",
+    });
+    const [dependencies, command] = mocks.deleteNutritionPlan.mock.calls[0]!;
+    expect(dependencies.resolveWorkspace()).toEqual({ workspaceId: "server-workspace" });
+    expect(command).toEqual({ planVersionId });
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/plans", "layout");
+    for (const payload of [{ planVersionId, workspaceId: "x" }, { planVersionId: "x" }, null])
+      await expect(deleteNutritionPlanAction(payload)).resolves.toEqual({ status: "invalid" });
+    mocks.assertSameOriginRequest.mockImplementationOnce(() => {
+      throw new InvalidRequestOriginError();
+    });
+    await expect(deleteNutritionPlanAction({ planVersionId })).resolves.toEqual({
+      status: "invalid",
+    });
+    expect(mocks.deleteNutritionPlan).toHaveBeenCalledOnce();
+  });
+
+  it("does not refresh when the active plan refuses the deletion", async () => {
+    mocks.deleteNutritionPlan.mockResolvedValue({ status: "active_plan" });
+    await expect(deleteNutritionPlanAction({ planVersionId: input.planId })).resolves.toEqual({
+      status: "active_plan",
+    });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
   it("renames with a server key and workspace and refuses anything else", async () => {

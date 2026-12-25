@@ -203,6 +203,8 @@ model NutritionPlan {
   revision         Int                  @default(0)
   createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime             @default(now()) @map("updated_at") @db.Timestamptz(6)
+  /// When the person deleted the plan; its versions stay for the history that refers to them.
+  deletedAt        DateTime?            @map("deleted_at") @db.Timestamptz(6)
   workspace        Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_plan_workspace_fk")
   currentVersion   NutritionPlanVersion @relation(fields: [workspaceId, currentVersionId, planId], references: [workspaceId, id, planId], onDelete: Restrict, onUpdate: Restrict, map: "nutrition_plan_current_version_fk")
 

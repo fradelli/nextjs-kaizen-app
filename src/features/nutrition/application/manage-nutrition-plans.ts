@@ -8,6 +8,7 @@ import type {
   ActivateNutritionPlanResult,
   NutritionPlanCompositionSnapshot,
   NutritionPlanDependencies,
+  DeleteNutritionPlanResult,
   NutritionPlanListItem,
   RenameNutritionPlanResult,
   SaveNutritionPlanResult,
@@ -72,6 +73,22 @@ export async function renameNutritionPlan(
     return { status: result.status };
   // The name is valid here, so any other refusal comes from the stored content.
   return { status: "failed" };
+}
+
+/**
+ * Delete the plan: it leaves the list, its address, and activation, and its versions stay for the
+ * meals recorded with them. The active plan is refused.
+ */
+export async function deleteNutritionPlan(
+  dependencies: NutritionPlanDependencies,
+  input: Readonly<{ planVersionId: string }>,
+): Promise<DeleteNutritionPlanResult> {
+  if (!uuidPattern.test(input.planVersionId)) return { status: "invalid" };
+  const { workspaceId } = dependencies.resolveWorkspace();
+  return dependencies.repository.deleteNutritionPlan({
+    workspaceId,
+    planVersionId: input.planVersionId,
+  });
 }
 
 /** The current content of the plan the address names; an earlier address opens the current one. */

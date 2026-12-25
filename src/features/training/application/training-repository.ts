@@ -1,5 +1,6 @@
 import type {
   ActivateTrainingPlanVersionCommand,
+  DeleteTrainingPlanCommand,
   RenameTrainingPlanCommand,
   RenameTrainingWorkoutCommand,
   TrainingPlanManagementResult,
@@ -73,6 +74,7 @@ export interface TrainingPlanManagementRepository {
   activateTrainingPlanVersion(
     input: ActivateTrainingPlanVersionCommand,
   ): Promise<TrainingPlanManagementResult>;
+  deleteTrainingPlan(input: DeleteTrainingPlanCommand): Promise<TrainingPlanManagementResult>;
 }
 
 export interface TrainingWorkoutStartRepository {
