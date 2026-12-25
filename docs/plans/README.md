@@ -14,5 +14,6 @@ Comece pela [reconciliação geral](RECONCILIATION.md) ou pela [visão geral do 
 | Alimentação | [Plano de alimentação](nutrition/README.md) |
 | Publicação | [Plano de publicação](release/README.md) |
 | Progressive web app | [Progressive web app plans](pwa/README.md) |
+| Accounts and data ownership | [Account plans](accounts/README.md) |
 
 [Documentação geral](../README.md) · [Catálogo completo](../CATALOG.md)

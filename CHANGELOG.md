@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-25 — Map of the data of each account (KZ-E17-T07)
+
+### Added
+
+- `docs/plans/accounts/ACCOUNT-DATA-MAP.md` states who owns each table and each `data/` source, what a new account starts with, and which tasks still have to change something. The owner approved it on 2026-12-21, for the decisions marked approved in it.
+
+### Changed
+
+- Sem alterações nesta categoria.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-25 — Script changes run the lint and the structure check (KZ-E00-T31)
 
 ### Added
