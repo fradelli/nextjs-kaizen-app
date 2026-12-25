@@ -41,6 +41,26 @@
       ]
     },
     {
+      "name": "tooling-lint",
+      "command": "pnpm lint",
+      "classes": [
+        "tooling"
+      ],
+      "requires": [
+        "Frozen pnpm install"
+      ]
+    },
+    {
+      "name": "tooling-structure",
+      "command": "pnpm structure:check",
+      "classes": [
+        "tooling"
+      ],
+      "requires": [
+        "Frozen pnpm install"
+      ]
+    },
+    {
       "name": "documentation",
       "command": "pnpm docs:check",
       "classes": [
