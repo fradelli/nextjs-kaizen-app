@@ -21,23 +21,11 @@ export type BackupRestoreConfiguration = Readonly<{
   restore: BackupRestoreDatabaseTarget;
 }>;
 
-export type RecoveryCanaryIdentity = Readonly<{
-  workspaceId: string;
-  pairingRateLimitId: string;
-  trainingAssignmentId: string;
-  trainingExecutionId: string;
-  exerciseExecutionId: string;
-  setExecutionId: string;
-  nutritionAssignmentId: string;
-  mealExecutionId: string;
-}>;
+/** The content of one table: how many rows it has and a hash of all of them. */
+export type RecoveryTableSnapshot = Readonly<{ rows: number; digest: string }>;
 
-export type RecoverySnapshot = Readonly<{
-  entityCounts: Readonly<Record<string, number>>;
-  workspaceCounts: Readonly<Record<string, number>>;
-  activePlans: readonly string[];
-  canaryRows: readonly string[];
-}>;
+/** Every table of the database, by table name. */
+export type RecoverySnapshot = Readonly<Record<string, RecoveryTableSnapshot>>;
 
 export type BackupArtifact = Readonly<{
   path: string;
@@ -54,9 +42,8 @@ export type BackupRestoreValidationReport = Readonly<{
   dumpSha256: string;
   backupDurationMs: number;
   restoreDurationMs: number;
-  entityCounts: Readonly<Record<string, number>>;
-  workspaceCounts: Readonly<Record<string, number>>;
+  tableRows: Readonly<Record<string, number>>;
   migrations: "current";
   persistedIntegrity: "valid";
-  identitiesPreserved: true;
+  contentPreserved: true;
 }>;

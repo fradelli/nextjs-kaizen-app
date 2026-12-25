@@ -1,32 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
+import { BackupRestoreValidationError } from "../domain/backup-restore-validation.error";
 import type { RecoverySnapshot } from "../domain/backup-restore-validation.types";
 import { validateLocalBackupRestore } from "./validate-local-backup-restore";
 import type { LocalBackupRestoreValidationDependencies } from "./validate-local-backup-restore.types";
 
 const snapshot: RecoverySnapshot = {
-  entityCounts: { workspaces: 1 },
-  workspaceCounts: { trainingAssignments: 1 },
-  activePlans: ["training:plan:1"],
-  canaryRows: ["0:id"],
+  agenda_activity: { rows: 2, digest: "a" },
+  workspace: { rows: 1, digest: "b" },
 };
 
 function createDependencies(
   overrides: Partial<LocalBackupRestoreValidationDependencies> = {},
 ): LocalBackupRestoreValidationDependencies {
-  const canary = {
-    workspaceId: "workspace",
-    pairingRateLimitId: "pairing-rate-limit",
-    trainingAssignmentId: "training-assignment",
-    trainingExecutionId: "training-execution",
-    exerciseExecutionId: "exercise-execution",
-    setExecutionId: "set-execution",
-    nutritionAssignmentId: "nutrition-assignment",
-    mealExecutionId: "meal-execution",
-  };
   const times = [0, 12, 20, 35];
   return {
     startEnvironment: vi.fn(async () => undefined),
-    prepareSource: vi.fn(async () => ({ commit: "a".repeat(40), canary })),
+    prepareSource: vi.fn(async () => ({ commit: "a".repeat(40) })),
     assertSourceIntegrity: vi.fn(async () => undefined),
     readSourceSnapshot: vi.fn(async () => snapshot),
     createBackup: vi.fn(async () => ({ path: "temporary", sizeBytes: 42, sha256: "b".repeat(64) })),
@@ -48,7 +37,37 @@ describe("validação local de backup e restauração", () => {
       result: "valid",
       backupDurationMs: 12,
       restoreDurationMs: 15,
-      identitiesPreserved: true,
+      contentPreserved: true,
+      tableRows: { agenda_activity: 2, workspace: 1 },
+    });
+  });
+
+  it("não faz o backup de uma origem com tabela vazia", async () => {
+    const createBackup = vi.fn();
+    const dependencies = createDependencies({
+      readSourceSnapshot: vi.fn(async () => ({ ...snapshot, todo: { rows: 0, digest: "" } })),
+      createBackup,
+    });
+    await expect(validateLocalBackupRestore(dependencies)).rejects.toMatchObject({
+      code: "SOURCE_PREPARATION_FAILED",
+      tables: ["todo"],
+    });
+    expect(createBackup).not.toHaveBeenCalled();
+  });
+
+  it("falha quando uma tabela restaurada perde linhas", async () => {
+    const dependencies = createDependencies({
+      readRestoredSnapshot: vi.fn(async () => ({
+        ...snapshot,
+        agenda_activity: { rows: 1, digest: "c" },
+      })),
+      assertRestoredIntegrity: vi.fn(async () => {
+        throw new BackupRestoreValidationError("VALIDATION_FAILED");
+      }),
+    });
+    await expect(validateLocalBackupRestore(dependencies)).rejects.toMatchObject({
+      code: "VALIDATION_FAILED",
+      tables: ["agenda_activity"],
     });
   });
 

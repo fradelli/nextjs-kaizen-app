@@ -1,4 +1,7 @@
-import { assertRecoverySnapshotsMatch } from "../domain/backup-restore-snapshot.rules";
+import {
+  assertRecoverySnapshotsMatch,
+  assertRecoverySourceFillsEveryTable,
+} from "../domain/backup-restore-snapshot.rules";
 import type { BackupRestoreValidationReport } from "../domain/backup-restore-validation.types";
 import type { LocalBackupRestoreValidationDependencies } from "./validate-local-backup-restore.types";
 
@@ -8,9 +11,10 @@ export async function validateLocalBackupRestore(
   let operationFailed = false;
   try {
     await dependencies.startEnvironment();
-    const { commit, canary } = await dependencies.prepareSource();
+    const { commit } = await dependencies.prepareSource();
     await dependencies.assertSourceIntegrity(commit);
-    const sourceSnapshot = await dependencies.readSourceSnapshot(canary);
+    const sourceSnapshot = await dependencies.readSourceSnapshot();
+    assertRecoverySourceFillsEveryTable(sourceSnapshot);
     const postgresVersion = await dependencies.readPostgresVersion();
     const backupStartedAt = dependencies.now();
     const artifact = await dependencies.createBackup();
@@ -19,10 +23,11 @@ export async function validateLocalBackupRestore(
     const restoreStartedAt = dependencies.now();
     await dependencies.restoreBackup(artifact);
     const restoreDurationMs = dependencies.now() - restoreStartedAt;
+    // Compared first, so a failure caused by a table names it.
+    const restoredSnapshot = await dependencies.readRestoredSnapshot();
+    assertRecoverySnapshotsMatch(sourceSnapshot, restoredSnapshot);
     await dependencies.assertRestoredMigrationsCurrent();
     await dependencies.assertRestoredIntegrity(commit);
-    const restoredSnapshot = await dependencies.readRestoredSnapshot(canary);
-    assertRecoverySnapshotsMatch(sourceSnapshot, restoredSnapshot);
     return {
       result: "valid",
       commit,
@@ -32,11 +37,12 @@ export async function validateLocalBackupRestore(
       dumpSha256: artifact.sha256,
       backupDurationMs,
       restoreDurationMs,
-      entityCounts: restoredSnapshot.entityCounts,
-      workspaceCounts: restoredSnapshot.workspaceCounts,
+      tableRows: Object.fromEntries(
+        Object.entries(restoredSnapshot).map(([table, { rows }]) => [table, rows]),
+      ),
       migrations: "current",
       persistedIntegrity: "valid",
-      identitiesPreserved: true,
+      contentPreserved: true,
     };
   } catch (error) {
     operationFailed = true;

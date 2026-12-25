@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-24 — The backup check compares every table (KZ-E05-T10)
+
+### Added
+
+- `pnpm db:recovery:check` fails when a table has no row in the source and names it, so a new table cannot be left out of the check.
+
+### Changed
+
+- The report has `tableRows` and `contentPreserved` instead of `entityCounts`, `workspaceCounts`, and `identitiesPreserved`. A failure caused by tables also lists their names in `tables`.
+
+### Fixed
+
+- `pnpm db:recovery:check` notices lost or changed rows in every table. The schedule, the current training activities, the catalog, and other tables were not compared.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-24 — `@fradelli/ui` 0.10.0 (KZ-E10-T11)
 
 ### Added

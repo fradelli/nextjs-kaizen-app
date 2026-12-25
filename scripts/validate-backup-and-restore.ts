@@ -9,16 +9,17 @@ import { BackupRestoreValidationError } from "../src/features/backup-restore-val
 import type { BackupRestoreFailureCode } from "../src/features/backup-restore-validation/domain/backup-restore-validation.types";
 import { readBackupRestoreConfiguration } from "../src/features/backup-restore-validation/data/backup-restore-configuration.utils";
 import { DockerBackupRestoreEnvironment } from "../src/features/backup-restore-validation/data/docker-backup-restore-environment";
+import { assertCanonicalRecoveryIntegrity } from "../src/features/backup-restore-validation/data/assert-recovery-integrity";
+import { createRecoveryCanary } from "../src/features/backup-restore-validation/data/create-recovery-canary";
+import { createRecoveryPrismaClient } from "../src/features/backup-restore-validation/data/create-recovery-prisma-client";
+import { importCanonicalRecoverySource } from "../src/features/backup-restore-validation/data/import-recovery-source";
+import { readRecoverySnapshot } from "../src/features/backup-restore-validation/data/read-recovery-snapshot";
 import {
-  assertCanonicalRecoveryIntegrity,
+  applyRecoveryCatalog,
   assertRecoveryMigrationsCurrent,
   assertRecoveryTargetEmpty,
-  createRecoveryCanary,
-  createRecoveryPrismaClient,
   deployRecoveryMigrations,
-  importCanonicalRecoverySource,
-  readRecoverySnapshot,
-} from "../src/features/backup-restore-validation/data/prisma-backup-restore-validation";
+} from "../src/features/backup-restore-validation/data/recovery-database-commands";
 import type { PrismaClient } from "../src/generated/prisma/client";
 
 if (existsSync(".env")) loadEnvFile(".env");
@@ -47,8 +48,9 @@ try {
         await deployRecoveryMigrations(repositoryRoot, configuration.source.connectionString);
         sourceClient = createRecoveryPrismaClient(configuration.source.connectionString);
         const commit = await importCanonicalRecoverySource(sourceClient, repositoryRoot);
-        const canary = await createRecoveryCanary(sourceClient);
-        return { commit, canary };
+        await applyRecoveryCatalog(repositoryRoot, configuration.source.connectionString);
+        await createRecoveryCanary(sourceClient);
+        return { commit };
       } catch (error) {
         if (error instanceof BackupRestoreValidationError) throw error;
         throw new BackupRestoreValidationError("SOURCE_PREPARATION_FAILED");
@@ -56,7 +58,7 @@ try {
     },
     assertSourceIntegrity: (commit) =>
       assertCanonicalRecoveryIntegrity(requireClient(sourceClient), repositoryRoot, commit),
-    readSourceSnapshot: (canary) => readRecoverySnapshot(requireClient(sourceClient), canary),
+    readSourceSnapshot: () => readRecoverySnapshot(configuration.source.connectionString),
     createBackup: async () => {
       temporaryDirectory = await mkdtemp(join(tmpdir(), "kaizen-backup-restore-"));
       return environment.createBackup(join(temporaryDirectory, "kaizen.dump"));
@@ -66,10 +68,7 @@ try {
     restoreBackup: (artifact) => environment.restoreBackup(artifact),
     assertRestoredMigrationsCurrent: () =>
       assertRecoveryMigrationsCurrent(repositoryRoot, configuration.restore.connectionString),
-    readRestoredSnapshot: async (canary) => {
-      restoredClient ??= createRecoveryPrismaClient(configuration.restore.connectionString);
-      return readRecoverySnapshot(restoredClient, canary);
-    },
+    readRestoredSnapshot: () => readRecoverySnapshot(configuration.restore.connectionString),
     assertRestoredIntegrity: async (commit) => {
       restoredClient ??= createRecoveryPrismaClient(configuration.restore.connectionString);
       await assertCanonicalRecoveryIntegrity(restoredClient, repositoryRoot, commit);
@@ -101,6 +100,13 @@ try {
   });
   console.log(JSON.stringify(report, null, 2));
 } catch (error) {
-  console.error(JSON.stringify({ result: "failed", code: publicFailureCode(error) }));
+  const tables = error instanceof BackupRestoreValidationError ? error.tables : [];
+  console.error(
+    JSON.stringify({
+      result: "failed",
+      code: publicFailureCode(error),
+      ...(tables.length > 0 && { tables }),
+    }),
+  );
   process.exitCode = 1;
 }

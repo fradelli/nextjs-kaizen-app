@@ -55,11 +55,14 @@ O comando executa, nesta ordem:
 2. inicia as duas instâncias e aguarda os healthchecks;
 3. aplica migrations somente na origem;
 4. importa as definições canônicas do commit `HEAD`;
-5. cria um canário operacional sintético com workspace, atribuições e execuções;
-6. captura contagens, planos ativos e identidades internas da origem;
+5. carrega o catálogo de exercícios e cria registros sintéticos nas demais tabelas:
+   agenda, atividades de treino, planos escritos no app, nutrição e tabelas legadas;
+6. lê todas as tabelas da origem, com o número de linhas e um hash do conteúdo, e
+   recusa a origem se alguma estiver vazia;
 7. executa `pg_dump` em formato custom, sem owner ou privilégios;
 8. restaura em transação única com `pg_restore --exit-on-error`;
-9. confirma migrations, integridade canônica, contagens, vínculos e identidades;
+9. compara linhas e conteúdo de todas as tabelas com a origem, e confirma migrations
+   e integridade canônica;
 10. remove dump, diretório temporário e containers em `finally`.
 
 ## Resultado esperado
@@ -70,8 +73,8 @@ Sucesso retorna código zero e um JSON sanitizado com:
 - versão do PostgreSQL;
 - formato, tamanho e SHA-256 do dump;
 - duração do backup e do restore;
-- contagens globais e do workspace sintético;
-- confirmação de migrations, integridade e preservação de identidades.
+- linhas de cada tabela restaurada (`tableRows`);
+- confirmação de migrations, integridade e conteúdo preservado (`contentPreserved`).
 
 Falhas retornam código diferente de zero e apenas um destes códigos:
 
@@ -84,8 +87,20 @@ Falhas retornam código diferente de zero e apenas um destes códigos:
 - `VALIDATION_FAILED`;
 - `CLEANUP_FAILED`.
 
+Quando a causa é uma tabela, a saída também traz `tables`, só com os nomes:
+
+- com `SOURCE_PREPARATION_FAILED`, tabelas sem nenhuma linha na origem;
+- com `VALIDATION_FAILED`, tabelas diferentes entre a origem e o destino.
+
 Não copiar o dump ou a saída bruta das ferramentas para issues, PRs ou logs
 públicos. O relatório sanitizado e o check da CI são a evidência suficiente.
+
+## Tabela nova
+
+As tabelas são lidas do banco, e não de uma lista no código. Uma migration que cria
+uma tabela faz a validação falhar até que ela receba ao menos uma linha sintética em
+`src/features/backup-restore-validation/data/create-recovery-canary.ts`. Sem linhas, a
+perda da tabela não seria percebida.
 
 ## Recuperação de falha
 
