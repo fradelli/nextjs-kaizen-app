@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-25 — Script changes run the lint and the structure check (KZ-E00-T31)
+
+### Added
+
+- Sem alterações nesta categoria.
+
+### Changed
+
+- The repository map requires `pnpm lint` and `pnpm structure:check` for a change that touches only scripts or configuration, before its pull request opens. Until now only the CI ran them.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-25 — Delete plans and workouts from their "⋯" menus (KZ-E06-T32)
 
 ### Added
