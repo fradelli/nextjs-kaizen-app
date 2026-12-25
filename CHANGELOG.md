@@ -12,6 +12,7 @@
 
 - The active plan is not deleted, and its workouts are not changed from the plan page: a notice asks to make another plan active first. The server refuses both too, and a deletion and an activation of the same plan never overlap.
 - Training plan activation locks the workspace row, as deletion does.
+- Importing the versioned plans never activates a deleted nutrition plan.
 
 ### Fixed
 

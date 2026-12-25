@@ -347,6 +347,20 @@ describe("nutrition plans written in the app", () => {
         where: { id: active.id },
         data: { supersededAt: new Date() },
       });
+      const markDeleted = (deletedAt: Date | null) =>
+        client.nutritionPlan.updateMany({
+          where: { workspaceId: workspace.id, planId: "imported_plan" },
+          data: { deletedAt },
+        });
+      // A plan deleted in the app never comes back through the import.
+      await markDeleted(new Date());
+      expect(await activate()).toBe(0);
+      expect(
+        await client.nutritionPlanActivation.count({
+          where: { workspaceId: workspace.id, supersededAt: null },
+        }),
+      ).toBe(0);
+      await markDeleted(null);
       expect(await activate()).toBe(1);
       expect(
         (
