@@ -260,12 +260,22 @@ como entrada pública e delegam regra de negócio para a camada de aplicação.
 | Origem        | Pode depender de                                                        |
 | ------------- | ----------------------------------------------------------------------- |
 | `domain`      | biblioteca padrão e código do próprio domínio                           |
-| `application` | `domain` e portas definidas em `application`                            |
-| `data`        | `application`, `domain`, Prisma e adapters server-only                  |
-| `ui`          | DTOs/casos de uso públicos da feature e React                           |
+| `application` | `domain`, portas definidas em `application` e Zod em schemas de entrada |
+| `data`        | `application`, `domain`, Prisma, Zod e adapters server-only             |
+| `ui`          | DTOs/casos de uso públicos da feature, regras puras de `domain` e React |
 | `app`         | `ui`, composition root e funções server-only em entrypoints do servidor |
 
-Importação inversa falha no lint/validação arquitetural.
+`pnpm structure:check` recusa as demais direções, inclusive em `import()` e em imports
+só de tipos, a leitura de `process` em `domain` e os ciclos de importação em tempo de
+execução. As exceções ainda aceitas ficam em `knownViolations`, em
+`scripts/validate-layer-boundaries.mjs`; uma exceção que deixa de existir no código faz
+a validação falhar.
+
+Um arquivo de feature fora de `domain`, `application` e `data`, ou em `components/` e
+`hooks/` de uma rota, segue as regras de `ui`. Um arquivo fora das camadas, como os de
+`src/lib` e `src/i18n`, não importa nenhuma delas; só `src/lib/db`, `src/lib/env` e
+`src/lib/security` usam código de servidor, e a `ui` não os importa. A `ui` pode usar
+qualquer pacote que não seja de servidor. Um caminho de importação é sempre literal.
 
 ## Next.js
 
