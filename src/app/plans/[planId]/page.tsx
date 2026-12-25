@@ -6,6 +6,9 @@ import { queryTrainingPlan } from "@/features/training/data/training-queries";
 import { TrainingPlanView } from "@/features/training/ui/components/training-plan-view/training-plan-view";
 import {
   activateTrainingPlanAction,
+  deleteTrainingPlanAction,
+  deleteTrainingWorkoutAction,
+  linkTrainingWarmupAction,
   renameTrainingPlanAction,
   renameTrainingWorkoutAction,
 } from "../training-plan-actions";
@@ -27,6 +30,9 @@ export default async function PlanPage({ params }: { params: Promise<{ planId: s
         rename: renameTrainingPlanAction,
         renameWorkout: renameTrainingWorkoutAction,
         activate: activateTrainingPlanAction,
+        remove: deleteTrainingPlanAction,
+        removeWorkout: deleteTrainingWorkoutAction,
+        linkWarmup: linkTrainingWarmupAction,
       }}
     />
   );

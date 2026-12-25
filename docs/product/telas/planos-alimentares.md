@@ -28,7 +28,7 @@ Route proposal: `/plans/nutrition`, reached from **Planos** with a "Treino · Al
 | State | What the person sees |
 | --- | --- |
 | No plan | `Empty` with "Você ainda não tem um plano alimentar"; "Novo plano" stays beside the search. No example plan is offered. |
-| Plans | The same list and card as the training plans: the active plan first, marked "Ativo"; then the others, with a search by name. Each card shows the name, a pencil that renames the plan, and the number of day types and of meals. The whole card opens the plan, where "Editar" is. The "⋯" menu, in the top right corner, holds "Tornar ativo" and "Excluir" (unavailable until KZ-E06-T32). |
+| Plans | The same list and card as the training plans: the active plan first, marked "Ativo"; then the others, with a search by name. Each card shows the name, a pencil that renames the plan, and the number of day types and of meals. The whole card opens the plan, where "Editar" is. The "⋯" menu, in the top right corner, holds "Tornar ativo" and "Excluir". "Excluir" asks first and hides the plan: the meals already recorded stay. The active plan is not deleted; a notice asks to make another plan active first. |
 | Imported plan | Same card. The detail shows the approval and use policy copied from the import, labelled as written in the plan file. |
 
 ## 2. Read a plan

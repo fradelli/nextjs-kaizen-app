@@ -10,6 +10,6 @@ export type PlanActivateDialogProps = Readonly<{
   note?: string;
   /** Returns the message of a failure, or `null` when the plan became active. */
   activate: () => Promise<string | null>;
-  restoreFocusRef: RefObject<HTMLButtonElement | null>;
+  restoreFocusRef: RefObject<HTMLElement | null>;
   onClose: () => void;
 }>;

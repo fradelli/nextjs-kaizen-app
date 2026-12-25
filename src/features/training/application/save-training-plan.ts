@@ -23,6 +23,8 @@ export type SaveTrainingPlanInput = Readonly<{
   expectedRevision: number | null;
   idempotencyKey: string;
   composition: TrainingPlanComposition;
+  /** Accepts a plan without a name, such as an imported one, and leaves it without one. */
+  allowUnnamed?: boolean;
 }>;
 
 /**
@@ -49,7 +51,15 @@ export async function saveTrainingPlan(
   );
   const options = await dependencies.repository.findTrainingPlanExerciseOptions([...exerciseIds]);
   const rules = new Map(options.map((option) => [option.exerciseId, option]));
-  const issues = validateTrainingPlanComposition(composition, rules);
+  const issues = validateTrainingPlanComposition(composition, rules).filter(
+    (issue) =>
+      !(
+        input.allowUnnamed &&
+        issue.itemId === null &&
+        issue.field === "name" &&
+        issue.code === "required"
+      ),
+  );
   if (issues.length > 0) return { status: "invalid", issues };
 
   const { workspaceId } = dependencies.resolveWorkspace();

@@ -30,6 +30,11 @@ export type ActivateNutritionPlanResult = Readonly<{
   status: "saved" | "unchanged" | "not_found" | "invalid" | "incomplete";
 }>;
 
+export type DeleteNutritionPlanResult = Readonly<{
+  /** `active_plan`: the active plan is not deleted; another plan becomes active first. */
+  status: "saved" | "not_found" | "invalid" | "active_plan";
+}>;
+
 export type RenameNutritionPlanResult = Readonly<{
   /** `invalid`: the name is empty or too long. */
   status: "saved" | "invalid" | "not_found" | "conflict" | "failed";
@@ -69,6 +74,9 @@ export interface NutritionPlanRepository {
   activateNutritionPlan(
     input: Readonly<{ workspaceId: string; planVersionId: string }>,
   ): Promise<ActivateNutritionPlanResult>;
+  deleteNutritionPlan(
+    input: Readonly<{ workspaceId: string; planVersionId: string }>,
+  ): Promise<DeleteNutritionPlanResult>;
 }
 
 export type NutritionPlanDependencies = Readonly<{

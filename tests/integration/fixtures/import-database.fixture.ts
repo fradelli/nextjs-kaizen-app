@@ -141,6 +141,7 @@ export async function withImportDatabase(
       ["20261222010000_editable_nutrition_plans", undefined],
       ["20261222020000_meal_execution_details", undefined],
       ["20261224010000_allow_untimed_mobility_completion", undefined],
+      ["20261225010000_hide_deleted_plans", undefined],
     ] as const;
     for (const [name, before] of lastMigrations) {
       if (before) await before(admin);

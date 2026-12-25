@@ -58,7 +58,7 @@ describe("TrainingPlanList", () => {
     render(
       <TrainingPlanList
         plans={[strength, unnamed]}
-        actions={{ rename: rename(), activate: activate() }}
+        actions={{ rename: rename(), activate: activate(), remove: activate() }}
       />,
     );
 
@@ -78,9 +78,35 @@ describe("TrainingPlanList", () => {
     expect(screen.queryByText(/training_2026_09_v1|versão|Abrir/)).toBeNull();
   });
 
+  it("deletes a plan from its menu after confirmation and refreshes the list", async () => {
+    const removeAction = activate();
+    render(
+      <TrainingPlanList
+        plans={[strength, unnamed]}
+        actions={{ rename: rename(), activate: activate(), remove: removeAction }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações: Plano sem nome" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Excluir" }));
+    const dialog = await screen.findByRole("dialog", { name: "Excluir “Plano sem nome”?" });
+    expect(
+      within(dialog).getByText(
+        "O plano sai da lista. Os treinos já feitos continuam no histórico.",
+      ),
+    ).toBeVisible();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
+
+    await waitFor(() => expect(removeAction).toHaveBeenCalledOnce());
+    expect(Object.fromEntries(removeAction.mock.calls[0]![0])).toEqual({ planVersionId: "b" });
+    await waitFor(() => expect(navigation.refresh).toHaveBeenCalledOnce());
+  });
+
   it("keeps creating plans unavailable until the editor exists", () => {
     render(
-      <TrainingPlanList plans={[strength]} actions={{ rename: rename(), activate: activate() }} />,
+      <TrainingPlanList
+        plans={[strength]}
+        actions={{ rename: rename(), activate: activate(), remove: activate() }}
+      />,
     );
 
     expect(screen.getByRole("button", { name: "Novo plano" })).toBeDisabled();
@@ -91,7 +117,7 @@ describe("TrainingPlanList", () => {
     render(
       <TrainingPlanList
         plans={[strength, unnamed]}
-        actions={{ rename: rename(), activate: activateAction }}
+        actions={{ rename: rename(), activate: activateAction, remove: activate() }}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Mais ações: Plano sem nome" }));
@@ -108,7 +134,7 @@ describe("TrainingPlanList", () => {
     render(
       <TrainingPlanList
         plans={[strength, unnamed]}
-        actions={{ rename: renameAction, activate: activate() }}
+        actions={{ rename: renameAction, activate: activate(), remove: activate() }}
       />,
     );
 
@@ -133,7 +159,7 @@ describe("TrainingPlanList", () => {
     render(
       <TrainingPlanList
         plans={[unnamed]}
-        actions={{ rename: renameAction, activate: activate() }}
+        actions={{ rename: renameAction, activate: activate(), remove: activate() }}
       />,
     );
 
@@ -151,7 +177,7 @@ describe("TrainingPlanList", () => {
     render(
       <TrainingPlanList
         plans={[strength]}
-        actions={{ rename: renameAction, activate: activate() }}
+        actions={{ rename: renameAction, activate: activate(), remove: activate() }}
       />,
     );
 
@@ -172,7 +198,7 @@ describe("TrainingPlanList", () => {
     render(
       <TrainingPlanList
         plans={[unnamed]}
-        actions={{ rename: renameAction, activate: activate() }}
+        actions={{ rename: renameAction, activate: activate(), remove: activate() }}
       />,
     );
 
@@ -188,7 +214,12 @@ describe("TrainingPlanList", () => {
   });
 
   it("shows the empty state when there is no plan", () => {
-    render(<TrainingPlanList plans={[]} actions={{ rename: rename(), activate: activate() }} />);
+    render(
+      <TrainingPlanList
+        plans={[]}
+        actions={{ rename: rename(), activate: activate(), remove: activate() }}
+      />,
+    );
 
     expect(
       screen.getByRole("heading", { level: 2, name: "Você ainda não tem um plano de treino" }),

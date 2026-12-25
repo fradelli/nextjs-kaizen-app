@@ -11,7 +11,14 @@ import { MoreActionsMenu } from "@/components/shared/more-actions-menu/more-acti
 import type { PlanCardProps } from "./plan-card.types";
 
 /** One plan of a list: its name, active badge, and summary; the "⋯" menu holds its actions. */
-export function PlanCard({ plan, icon, nameMaxLength, rename, onActivate }: PlanCardProps) {
+export function PlanCard({
+  plan,
+  icon,
+  nameMaxLength,
+  rename,
+  onActivate,
+  onDelete,
+}: PlanCardProps) {
   const t = useTranslations("plans");
   const menuRef = useRef<HTMLButtonElement>(null);
   const name = plan.name ?? t("unnamedPlan");
@@ -45,13 +52,12 @@ export function PlanCard({ plan, icon, nameMaxLength, rename, onActivate }: Plan
                     onSelect: () => onActivate(menuRef),
                   },
                 ]),
-            // Deleting plans arrives with KZ-E06-T32.
             {
               key: "delete",
               label: t("delete"),
               icon: <Trash2 aria-hidden />,
               destructive: true,
-              unavailableHint: t("comingSoon"),
+              onSelect: () => onDelete(menuRef),
             },
           ]}
         />

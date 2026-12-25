@@ -14,6 +14,7 @@ import type { NutritionPlanListProps } from "./nutrition-plan-list.types";
 export function NutritionPlanList({ plans, actions }: NutritionPlanListProps) {
   const t = useTranslations("nutritionPlans");
   const tPlans = useTranslations("plans");
+  const tDeletion = useTranslations("planDeletion");
   const router = useRouter();
   const incomplete = new Set(
     plans.filter((plan) => !plan.activatable).map((plan) => plan.planVersionId),
@@ -27,6 +28,15 @@ export function NutritionPlanList({ plans, actions }: NutritionPlanListProps) {
       status = "failed";
     }
     if (status === "invalid") return tPlans("nameInvalid", { max: nutritionPlanLimits.name });
+    if (status === "not_found") return tPlans("planNotFound");
+    if (status !== "saved") return tPlans("actionFailed");
+    router.refresh();
+    return null;
+  }
+
+  async function remove(plan: PlanListItem): Promise<string | null> {
+    const { status } = await actions.remove({ planVersionId: plan.planVersionId });
+    if (status === "active_plan") return tDeletion("activeDescription");
     if (status === "not_found") return tPlans("planNotFound");
     if (status !== "saved") return tPlans("actionFailed");
     router.refresh();
@@ -61,6 +71,8 @@ export function NutritionPlanList({ plans, actions }: NutritionPlanListProps) {
       rename={rename}
       activate={activate}
       activationNote={t(plans.some((plan) => plan.active) ? "activateHistory" : "activateFirst")}
+      remove={remove}
+      deletionNote={t("deleteHistory")}
       activationBlock={(plan) =>
         incomplete.has(plan.planVersionId)
           ? { title: t("incompleteTitle"), description: t("incompleteDescription") }

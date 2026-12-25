@@ -32,6 +32,7 @@ type PlanState = Readonly<{
   /** `0` for an imported plan never saved in the app. */
   revision: number;
   currentVersionId: string;
+  deletedAt: Date | null;
 }>;
 
 type CompositionOwner = Readonly<{ workspaceId: string; planVersionId: string }>;
@@ -83,7 +84,7 @@ export class PrismaTrainingPlanCompositionRepository implements TrainingPlanComp
     });
     if (!addressed) return null;
     const state = await readPlanState(this.client, input.workspaceId, addressed.planId);
-    if (!state) return null;
+    if (!state || state.deletedAt) return null;
     const version = await this.client.trainingPlanVersion.findUniqueOrThrow({
       where: { workspaceId_id: { workspaceId: input.workspaceId, id: state.currentVersionId } },
       include: compositionInclude,
@@ -135,7 +136,8 @@ async function saveInTransaction(
   const state = await readPlanState(transaction, command.workspaceId, command.planId);
   const creating = command.expectedRevision === null;
   if (creating && state) return { status: "conflict", currentRevision: state.revision };
-  if (!creating && !state) return { status: "not_found" };
+  // A deleted plan is not saved again; its address no longer opens.
+  if (!creating && (!state || state.deletedAt)) return { status: "not_found" };
   if (state && state.revision !== command.expectedRevision)
     return { status: "conflict", currentRevision: state.revision };
   const active = await findActiveTrainingPlan(transaction, command.workspaceId);
@@ -387,11 +389,13 @@ async function saveNames(
   command: SaveTrainingPlanCommand,
 ): Promise<void> {
   const key = { workspaceId: command.workspaceId, planId: command.planId };
-  await transaction.trainingPlanName.upsert({
-    where: { workspaceId_planId: key },
-    create: { ...key, name: command.composition.name },
-    update: { name: command.composition.name, updatedAt: new Date() },
-  });
+  // A plan without a name keeps none instead of storing an empty one.
+  if (command.composition.name)
+    await transaction.trainingPlanName.upsert({
+      where: { workspaceId_planId: key },
+      create: { ...key, name: command.composition.name },
+      update: { name: command.composition.name, updatedAt: new Date() },
+    });
   // A workout renamed in place keeps that name in sync with the one just saved.
   for (const workout of command.composition.workouts)
     await transaction.trainingSessionName.updateMany({
@@ -408,7 +412,7 @@ function readPlanState(
 ): Promise<PlanState | null> {
   return client.trainingPlan.findUnique({
     where: { workspaceId_planId: { workspaceId, planId } },
-    select: { id: true, revision: true, currentVersionId: true },
+    select: { id: true, revision: true, currentVersionId: true, deletedAt: true },
   });
 }
 

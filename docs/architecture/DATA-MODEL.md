@@ -187,7 +187,10 @@ daquela string, com unidade, escopo, faixa e qualifier; não parsear livremente 
 `training_plan` holds one row per plan in a workspace: `(workspace_id,plan_id)` is
 unique and `current_version_id` points to a version of the same workspace and plan.
 Revision 0 marks a plan never saved in the app; the migration and the import create
-that row for imported plans.
+that row for imported plans. `deleted_at` (KZ-E06-T32) marks a plan the person deleted:
+it leaves the list, its address, activation, rename, and save, but its versions and
+every row that refers to them stay, so the history reads as before. The active plan is
+never deleted; deletion and activation lock the workspace row, so they never overlap.
 
 `training_plan_activation` holds the active training plan of each workspace:
 `id`, `workspace_id`, `training_plan_version_id`, `activated_at`,
@@ -308,7 +311,8 @@ assignments and meal executions. A day type has either a whole energy range
 
 `nutrition_plan` holds one row per plan in a workspace: unique
 `(workspace_id,plan_id)`, optional `name`, `current_version_id` pointing to a
-version of the same workspace and plan, and `revision` (0 for an imported plan).
+version of the same workspace and plan, `revision` (0 for an imported plan), and
+`deleted_at`, with the same meaning as in `training_plan`.
 `nutrition_plan_activation` holds the active nutrition plan of each workspace, with
 the same shape and rules as `training_plan_activation`.
 

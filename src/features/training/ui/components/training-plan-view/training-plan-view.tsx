@@ -55,9 +55,11 @@ export function TrainingPlanView({ plan, actions }: TrainingPlanViewProps) {
               <li key={session.sessionId}>
                 <TrainingPlanWorkoutCard
                   planVersionId={plan.id}
+                  planActive={plan.active}
                   session={session}
                   marker={trainingWorkoutLetter(index)}
-                  rename={actions.renameWorkout}
+                  mainWorkouts={[]}
+                  actions={actions}
                 />
               </li>
             ))}
@@ -72,9 +74,11 @@ export function TrainingPlanView({ plan, actions }: TrainingPlanViewProps) {
               <li key={session.sessionId}>
                 <TrainingPlanWorkoutCard
                   planVersionId={plan.id}
+                  planActive={plan.active}
                   session={session}
                   marker={null}
-                  rename={actions.renameWorkout}
+                  mainWorkouts={mainWorkouts}
+                  actions={actions}
                 />
               </li>
             ))}

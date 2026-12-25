@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   activateNutritionPlan,
+  deleteNutritionPlan,
   getNutritionPlanComposition,
   renameNutritionPlan,
   saveNutritionPlan,
@@ -17,6 +18,7 @@ function setup() {
     saveNutritionPlan: vi.fn().mockResolvedValue({ status: "saved" }),
     findNutritionPlanComposition: vi.fn().mockResolvedValue(null),
     activateNutritionPlan: vi.fn().mockResolvedValue({ status: "saved" }),
+    deleteNutritionPlan: vi.fn().mockResolvedValue({ status: "saved" }),
   };
   return { repository, resolveWorkspace: () => ({ workspaceId: "workspace" }) };
 }
@@ -118,5 +120,22 @@ describe("nutrition plan use cases", () => {
     const expected = { workspaceId: "workspace", planVersionId: planId };
     expect(dependencies.repository.findNutritionPlanComposition).toHaveBeenCalledWith(expected);
     expect(dependencies.repository.activateNutritionPlan).toHaveBeenCalledWith(expected);
+  });
+});
+
+describe("deleteNutritionPlan", () => {
+  it("deletes in the server workspace and refuses a malformed address without writing", async () => {
+    const dependencies = setup();
+    await expect(deleteNutritionPlan(dependencies, { planVersionId: planId })).resolves.toEqual({
+      status: "saved",
+    });
+    expect(dependencies.repository.deleteNutritionPlan).toHaveBeenCalledWith({
+      workspaceId: "workspace",
+      planVersionId: planId,
+    });
+    await expect(deleteNutritionPlan(dependencies, { planVersionId: "x" })).resolves.toEqual({
+      status: "invalid",
+    });
+    expect(dependencies.repository.deleteNutritionPlan).toHaveBeenCalledTimes(1);
   });
 });

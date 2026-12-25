@@ -7,11 +7,13 @@ import { z } from "zod";
 
 import {
   activateNutritionPlan,
+  deleteNutritionPlan,
   renameNutritionPlan,
   saveNutritionPlan,
 } from "@/features/nutrition/application/manage-nutrition-plans";
 import type {
   ActivateNutritionPlanResult,
+  DeleteNutritionPlanResult,
   RenameNutritionPlanResult,
   SaveNutritionPlanResult,
 } from "@/features/nutrition/application/nutrition-plan.types";
@@ -91,6 +93,18 @@ export async function renameNutritionPlanAction(
     revalidatePath("/plans", "layout");
     revalidatePath("/nutrition");
   }
+  return result;
+}
+
+/** Delete the plan; its versions stay for the meals recorded with them. */
+export async function deleteNutritionPlanAction(
+  input: unknown,
+): Promise<DeleteNutritionPlanResult> {
+  if (!(await isSameOrigin())) return { status: "invalid" };
+  const parsed = activateSchema.safeParse(input);
+  if (!parsed.success) return { status: "invalid" };
+  const result = await deleteNutritionPlan(dependencies(), parsed.data);
+  if (result.status === "saved") revalidatePath("/plans", "layout");
   return result;
 }
 

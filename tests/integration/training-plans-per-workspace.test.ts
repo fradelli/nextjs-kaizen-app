@@ -175,10 +175,15 @@ const addedWorkspaceColumn = new Set([
   "training_set_prescription",
 ]);
 
+/** Columns that later migrations add; they are not part of this migration. */
+const laterColumns: Readonly<Record<string, string>> = { training_plan: "deleted_at" };
+
 async function readRows(read: (sql: string) => Promise<unknown[]>) {
   const rows: Record<string, unknown[]> = {};
   for (const table of comparedTables) {
-    const drop = addedWorkspaceColumn.has(table) ? ` - 'workspace_id'` : "";
+    const drop =
+      (addedWorkspaceColumn.has(table) ? ` - 'workspace_id'` : "") +
+      (laterColumns[table] ? ` - '${laterColumns[table]}'` : "");
     rows[table] = await read(
       `SELECT to_jsonb(t)${drop} AS row FROM "${table}" t ORDER BY to_jsonb(t)->>'id', to_jsonb(t)::text`,
     );

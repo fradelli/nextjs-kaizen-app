@@ -32,7 +32,7 @@ Shared composition built on `@fradelli/ui`, in `src/components/shared/`:
 | `Marker` | Theme category tokens | Plan header, plan cards, workout and warm-up cards | Unit test |
 | `LinkCard` | `Card` (`surface="solid"`, `size="sm"`) | Plan cards, workout and warm-up cards | Unit test; no chevron |
 | `MetaList` | Kaizen composition | Workout and warm-up cards | Unit test |
-| `MoreActionsMenu` | `DropdownMenu`, `Button` | Plan header, every link card | Unit test; delete is disabled with "Em breve" until KZ-E06-T29 |
+| `MoreActionsMenu` | `DropdownMenu`, `Button` | Plan header, every link card | Unit test; "Excluir" opens `PlanDeleteDialog`, or the notice for the active plan |
 | `PageState` | `Empty` | Not found, the nutrition placeholder, empty plan list, plan without workouts | Unit test |
 | `TrainingDuration` | Theme tokens | Active timer, plan workout page | Unit test |
 

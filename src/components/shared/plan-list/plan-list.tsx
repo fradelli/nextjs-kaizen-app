@@ -11,6 +11,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog/confirm-dialog
 import { PageLayout } from "@/components/shared/page-layout/page-layout";
 import { PageState } from "@/components/shared/page-state/page-state";
 import { PlanActivateDialog } from "@/components/shared/plan-activate-dialog/plan-activate-dialog";
+import { PlanDeleteDialog } from "@/components/shared/plan-delete-dialog/plan-delete-dialog";
 import { PlanDomainSwitch } from "@/components/shared/plan-domain-switch/plan-domain-switch";
 import { PlanCard } from "./components/plan-card/plan-card";
 import { planListStyles } from "./plan-list.styles";
@@ -35,18 +36,36 @@ export function PlanList({
   activate,
   activationNote,
   activationBlock,
+  remove,
+  deletionNote,
 }: PlanListProps) {
   const t = useTranslations("plans");
+  const tDeletion = useTranslations("planDeletion");
   const id = useId();
   const [query, setQuery] = useState("");
-  const [activating, setActivating] = useState<PlanListItem | null>(null);
-  const restoreFocus = useRef<HTMLButtonElement | null>(null);
+  const [dialog, setDialog] = useState<Readonly<{
+    kind: "activate" | "delete";
+    plan: PlanListItem;
+  }> | null>(null);
+  const restoreFocus = useRef<HTMLElement | null>(null);
+  const search = useRef<HTMLInputElement>(null);
   const visiblePlans = filterPlansByName(plans, query);
-  const block = activating ? (activationBlock?.(activating) ?? null) : null;
+  const activating = dialog?.kind === "activate" ? dialog.plan : null;
+  const deleting = dialog?.kind === "delete" ? dialog.plan : null;
+  const block = activating
+    ? (activationBlock?.(activating) ?? null)
+    : // The active plan stays: the person makes another plan active first.
+      deleting?.active
+      ? { title: tDeletion("activeTitle"), description: tDeletion("activeDescription") }
+      : null;
 
-  function startActivation(plan: PlanListItem, trigger: RefObject<HTMLButtonElement | null>) {
+  function open(
+    kind: "activate" | "delete",
+    plan: PlanListItem,
+    trigger: RefObject<HTMLButtonElement | null>,
+  ) {
     restoreFocus.current = trigger.current;
-    setActivating(plan);
+    setDialog({ kind, plan });
   }
 
   return (
@@ -62,6 +81,7 @@ export function PlanList({
             <Search aria-hidden />
           </InputGroupAddon>
           <InputGroupInput
+            ref={search}
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -103,19 +123,20 @@ export function PlanList({
                 icon={icon}
                 nameMaxLength={nameMaxLength}
                 rename={rename}
-                onActivate={(trigger) => startActivation(plan, trigger)}
+                onActivate={(trigger) => open("activate", plan, trigger)}
+                onDelete={(trigger) => open("delete", plan, trigger)}
               />
             </li>
           ))}
         </ul>
       )}
-      {activating && block ? (
+      {dialog && block ? (
         <ConfirmDialog
           title={block.title}
           description={block.description}
           cancelLabel={t("close")}
           restoreFocusRef={restoreFocus}
-          onClose={() => setActivating(null)}
+          onClose={() => setDialog(null)}
         />
       ) : activating ? (
         <PlanActivateDialog
@@ -124,7 +145,20 @@ export function PlanList({
           note={activationNote}
           activate={() => activate(activating)}
           restoreFocusRef={restoreFocus}
-          onClose={() => setActivating(null)}
+          onClose={() => setDialog(null)}
+        />
+      ) : deleting ? (
+        <PlanDeleteDialog
+          name={deleting.name}
+          note={deletionNote}
+          remove={() => remove(deleting)}
+          restoreFocusRef={restoreFocus}
+          onDeleted={() => {
+            // The card is gone: the focus goes to the search, at the top of the list.
+            restoreFocus.current = search.current;
+            setDialog(null);
+          }}
+          onClose={() => setDialog(null)}
         />
       ) : null}
     </PageLayout>

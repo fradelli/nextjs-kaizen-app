@@ -1,11 +1,17 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
 
 import {
+  deleteTrainingWorkout,
+  linkTrainingWarmup,
+} from "@/features/training/application/edit-training-plan-workouts";
+import {
   activateTrainingPlan,
+  deleteTrainingPlan,
   renameTrainingPlan,
   renameTrainingWorkout,
 } from "@/features/training/application/manage-training-plans";
@@ -61,6 +67,8 @@ const saveSchema = z.strictObject({
 });
 const renameSchema = planVersionSchema.extend({ name: z.string().max(200) });
 const renameWorkoutSchema = renameSchema.extend({ sessionId: z.string().min(1).max(200) });
+const workoutSchemaOfPlan = planVersionSchema.extend({ sessionId: z.string().min(1).max(200) });
+const linkWarmupSchema = workoutSchemaOfPlan.extend({ workoutId: z.string().min(1).max(200) });
 
 /** Give every version of the plan the name the person typed. */
 export async function renameTrainingPlanAction(
@@ -109,6 +117,51 @@ export async function activateTrainingPlanAction(
   return result;
 }
 
+/** Delete the plan; its versions stay for the history that refers to them. */
+export async function deleteTrainingPlanAction(
+  formData: FormData,
+): Promise<TrainingPlanManagementResult> {
+  const rejected = await rejectUntrustedRequest(formData);
+  if (rejected) return rejected;
+  const parsed = planVersionSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { status: "invalid", field: "planVersionId" };
+  const result = await deleteTrainingPlan(managementDependencies(), parsed.data);
+  if (result.status === "saved") revalidatePlans(parsed.data.planVersionId);
+  return result;
+}
+
+/** Delete a workout or a warm-up from a plan that is not active. */
+export async function deleteTrainingWorkoutAction(
+  formData: FormData,
+): Promise<TrainingPlanManagementResult> {
+  const rejected = await rejectUntrustedRequest(formData);
+  if (rejected) return rejected;
+  const parsed = workoutSchemaOfPlan.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { status: "invalid" };
+  const result = await deleteTrainingWorkout(compositionDependencies(), {
+    ...parsed.data,
+    idempotencyKey: randomUUID(),
+  });
+  if (result.status === "saved") revalidatePlans(parsed.data.planVersionId);
+  return result;
+}
+
+/** Suggest a warm-up before a main workout of a plan that is not active. */
+export async function linkTrainingWarmupAction(
+  formData: FormData,
+): Promise<TrainingPlanManagementResult> {
+  const rejected = await rejectUntrustedRequest(formData);
+  if (rejected) return rejected;
+  const parsed = linkWarmupSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { status: "invalid" };
+  const result = await linkTrainingWarmup(compositionDependencies(), {
+    ...parsed.data,
+    idempotencyKey: randomUUID(),
+  });
+  if (result.status === "saved") revalidatePlans(parsed.data.planVersionId);
+  return result;
+}
+
 /**
  * Create a plan, or save the whole composition of one, in one transaction. Repeating the call
  * with the same idempotency key returns the first result.
@@ -123,13 +176,7 @@ export async function saveTrainingPlanAction(input: unknown): Promise<SaveTraini
   const parsed = saveSchema.safeParse(input);
   // The strict schema also refuses a workspace sent by the client.
   if (!parsed.success) return invalidSave("payload");
-  const result = await saveTrainingPlan(
-    {
-      repository: new PrismaTrainingPlanCompositionRepository(getDatabaseClient()),
-      resolveWorkspace: resolveFixedWorkspace,
-    },
-    parsed.data,
-  );
+  const result = await saveTrainingPlan(compositionDependencies(), parsed.data);
   if (result.status === "saved") revalidatePlans(result.planVersionId);
   return result;
 }
@@ -155,6 +202,13 @@ async function rejectUntrustedRequest(
 function managementDependencies() {
   return {
     repository: new PrismaTrainingPlanCatalogRepository(getDatabaseClient()),
+    resolveWorkspace: resolveFixedWorkspace,
+  };
+}
+
+function compositionDependencies() {
+  return {
+    repository: new PrismaTrainingPlanCompositionRepository(getDatabaseClient()),
     resolveWorkspace: resolveFixedWorkspace,
   };
 }
