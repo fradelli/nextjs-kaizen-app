@@ -13,8 +13,8 @@ import { PageHeader, PageTitle } from "@/components/shared/page-header/page-head
 import { pageHeaderStyles } from "@/components/shared/page-header/page-header.styles";
 import { trainingPlanNameMaxLength } from "@/features/training/application/manage-training-plans";
 import { PlanActivateDialog } from "@/components/shared/plan-activate-dialog/plan-activate-dialog";
-import { trainingPlanFailureMessageKey } from "@/features/training/ui/lib/training-plan-feedback";
 import { useTrainingNameSave } from "@/features/training/ui/hooks/use-training-name-save/use-training-name-save";
+import { useTrainingPlanActivation } from "@/features/training/ui/hooks/use-training-plan-activation/use-training-plan-activation";
 import type { TrainingPlanHeaderProps } from "./training-plan-header.types";
 
 /**
@@ -25,6 +25,7 @@ export function TrainingPlanHeader({ plan, workoutCount, actions }: TrainingPlan
   const t = useTranslations("plans");
   const [activating, setActivating] = useState(false);
   const saveName = useTrainingNameSave(actions.rename, { planVersionId: plan.id });
+  const activate = useTrainingPlanActivation(actions.activate);
   const menuRef = useRef<HTMLButtonElement>(null);
 
   return (
@@ -83,12 +84,7 @@ export function TrainingPlanHeader({ plan, workoutCount, actions }: TrainingPlan
           plan={plan}
           replacing={plan.activePlan}
           note={t("activateHistory")}
-          activate={async () => {
-            const data = new FormData();
-            data.set("planVersionId", plan.id);
-            const failure = trainingPlanFailureMessageKey(await actions.activate(data));
-            return failure ? t(failure) : null;
-          }}
+          activate={() => activate(plan.id)}
           restoreFocusRef={menuRef}
           onClose={() => setActivating(false)}
         />

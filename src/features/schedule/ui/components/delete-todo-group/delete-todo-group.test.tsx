@@ -10,10 +10,6 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
-vi.mock(
-  "../schedule-select/schedule-select",
-  () => import("../../../../../../tests/support/schedule-select.mock"),
-);
 
 import { listFixture } from "../../../../../../tests/support/schedule-fixtures";
 import { DeleteTodoGroup } from "./delete-todo-group";

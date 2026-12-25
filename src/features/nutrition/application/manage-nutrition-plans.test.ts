@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   activateNutritionPlan,
   getNutritionPlanComposition,
+  renameNutritionPlan,
   saveNutritionPlan,
 } from "./manage-nutrition-plans";
 import type { NutritionPlanRepository } from "./nutrition-plan.types";
@@ -57,6 +58,40 @@ describe("nutrition plan use cases", () => {
     expect(result).toMatchObject({
       status: "invalid",
       issues: [expect.objectContaining({ field })],
+    });
+    expect(dependencies.repository.saveNutritionPlan).not.toHaveBeenCalled();
+  });
+
+  it("renames a plan by saving its current content with the new name", async () => {
+    const dependencies = setup();
+    vi.mocked(dependencies.repository.findNutritionPlanComposition).mockResolvedValue({
+      planId,
+      planVersionId: planId,
+      revision: 3,
+      active: false,
+      imported: false,
+      composition,
+    });
+    const input = { planVersionId: planId, name: " Leve ", idempotencyKey: key };
+    await expect(renameNutritionPlan(dependencies, input)).resolves.toEqual({ status: "saved" });
+    expect(dependencies.repository.saveNutritionPlan).toHaveBeenCalledWith(
+      expect.objectContaining({
+        planId,
+        expectedRevision: 3,
+        composition: { name: "Leve", dayTypes: [], meals: [] },
+      }),
+    );
+  });
+
+  it("refuses an empty or long name and a plan that does not exist", async () => {
+    const dependencies = setup();
+    const input = { planVersionId: planId, name: " ", idempotencyKey: key };
+    await expect(renameNutritionPlan(dependencies, input)).resolves.toEqual({ status: "invalid" });
+    await expect(
+      renameNutritionPlan(dependencies, { ...input, name: "a".repeat(81) }),
+    ).resolves.toEqual({ status: "invalid" });
+    await expect(renameNutritionPlan(dependencies, { ...input, name: "Leve" })).resolves.toEqual({
+      status: "not_found",
     });
     expect(dependencies.repository.saveNutritionPlan).not.toHaveBeenCalled();
   });

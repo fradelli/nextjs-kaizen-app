@@ -1,15 +1,18 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
 
 import {
   activateNutritionPlan,
+  renameNutritionPlan,
   saveNutritionPlan,
 } from "@/features/nutrition/application/manage-nutrition-plans";
 import type {
   ActivateNutritionPlanResult,
+  RenameNutritionPlanResult,
   SaveNutritionPlanResult,
 } from "@/features/nutrition/application/nutrition-plan.types";
 import { PrismaNutritionPlanRepository } from "@/features/nutrition/data/prisma-nutrition-plan-repository";
@@ -57,6 +60,7 @@ const saveSchema = z.strictObject({
   }),
 });
 const activateSchema = z.strictObject({ planVersionId: z.uuid() });
+const renameSchema = activateSchema.extend({ name: z.string().max(400) });
 
 /**
  * Create a nutrition plan, or save a new version of one, in one transaction. Repeating the call
@@ -69,6 +73,24 @@ export async function saveNutritionPlanAction(input: unknown): Promise<SaveNutri
   if (!parsed.success) return invalidSave("payload");
   const result = await saveNutritionPlan(dependencies(), parsed.data);
   if (result.status === "saved") revalidatePath("/plans", "layout");
+  return result;
+}
+
+/** Give the plan the name the person typed. */
+export async function renameNutritionPlanAction(
+  input: unknown,
+): Promise<RenameNutritionPlanResult> {
+  if (!(await isSameOrigin())) return { status: "failed" };
+  const parsed = renameSchema.safeParse(input);
+  if (!parsed.success) return { status: "failed" };
+  const result = await renameNutritionPlan(dependencies(), {
+    ...parsed.data,
+    idempotencyKey: randomUUID(),
+  });
+  if (result.status === "saved") {
+    revalidatePath("/plans", "layout");
+    revalidatePath("/nutrition");
+  }
   return result;
 }
 

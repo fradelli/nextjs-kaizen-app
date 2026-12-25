@@ -10,10 +10,6 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
-vi.mock(
-  "../schedule-select/schedule-select",
-  () => import("../../../../../../tests/support/schedule-select.mock"),
-);
 
 import { TagEditor } from "./tag-editor";
 const state = vi.hoisted(() => ({ saveMutation: vi.fn(), pending: false }));

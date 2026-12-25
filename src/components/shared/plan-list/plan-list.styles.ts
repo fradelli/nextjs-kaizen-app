@@ -1,4 +1,4 @@
-export const trainingPlanListStyles = {
+export const planListStyles = {
   toolbar: "flex items-center gap-2",
   search: "flex-1",
   plans: "m-0 flex list-none flex-col gap-2 p-0",

@@ -101,7 +101,9 @@ Look here before writing interface code, then follow the playbook standard `stan
 | Rows with an input and a check | The columns of the set table: `Input` in one column and `Checkbox` at the end | Treino, Alimentação do dia |
 | Unit or detail of a row | A line below the name in secondary text | Alimentação do dia |
 | Choose among cards of one group | `NutritionOptionCarousel`; move it to `src/components/shared/` when a second screen needs it | Alimentação do dia |
-| Card that opens a page | `LinkCard` with `MoreActionsMenu` | Planos |
+| List of plans, with switch, search, and "Novo plano" | `PlanList`; a new kind of plan passes its data, texts, and icon | Planos de treino, Planos alimentares |
+| Card that opens a page | `LinkCard` with `MoreActionsMenu` in the top right corner; its actions live in the menu | Planos |
+| Choice among a few values | `NativeSelect`, which opens the picker of the phone; in the schedule, `ScheduleSelect` | Agenda, Treino, Alimentação do dia |
 | Switch between training and nutrition plans | `PlanDomainSwitch` | Planos |
 | Empty or missing state | `PageState` | Alimentação do dia |
 | Page that failed to load | `RouteError` | Alimentação do dia, Treino |

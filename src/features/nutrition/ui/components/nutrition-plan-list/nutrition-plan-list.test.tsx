@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { NutritionPlanListItem } from "@/features/nutrition/application/nutrition-plan.types";
+import type {
+  NutritionPlanListItem,
+  RenameNutritionPlanResult,
+} from "@/features/nutrition/application/nutrition-plan.types";
 import {
   cleanup,
   fireEvent,
@@ -30,61 +33,93 @@ const plan = (overrides: Partial<NutritionPlanListItem>): NutritionPlanListItem 
   ...overrides,
 });
 
+function setup(
+  plans: readonly NutritionPlanListItem[],
+  renamed: RenameNutritionPlanResult["status"] = "saved",
+) {
+  const actions = {
+    rename: vi.fn(async () => ({ status: renamed })),
+    activate: vi.fn(async () => ({ status: "saved" as const })),
+  };
+  render(<NutritionPlanList plans={plans} actions={actions} />);
+  return actions;
+}
+
+async function makeActive(name: string) {
+  fireEvent.click(screen.getByRole("button", { name: `Mais ações: ${name}` }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Tornar ativo" }));
+  return screen.findByRole("dialog");
+}
+
+function saveName(value: string) {
+  fireEvent.click(screen.getByRole("button", { name: /^Renomear / }));
+  const field = screen.getByRole("textbox", { name: "Nome do plano" });
+  fireEvent.change(field, { target: { value } });
+  fireEvent.keyDown(field, { key: "Enter" });
+}
+
 describe("NutritionPlanList", () => {
-  it("hides the page title and puts Criar plano in the row of the switch", () => {
-    render(<NutritionPlanList plans={[plan({ active: true })]} activate={vi.fn()} />);
-    expect(screen.getByRole("heading", { level: 1, name: "Planos alimentares" })).toHaveClass(
-      "sr-only",
-    );
-    const create = screen.getByRole("link", { name: "Criar plano" });
-    expect(create).toHaveAttribute("href", "/plans/nutrition/new");
-    const nav = screen.getByRole("navigation");
-    expect(nav.parentElement).toBe(create.parentElement);
-    expect(within(nav).getByRole("link", { name: "Alimentação" })).toHaveAttribute(
+  it("opens each plan, links Novo plano, and names a plan without a name", () => {
+    setup([plan({ active: true }), plan({ planId: "p2", planVersionId: "v2", name: "" })]);
+    expect(screen.getByRole("heading", { level: 1, name: "Planos alimentares" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Alimentação" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-  });
-
-  it("offers Criar plano in the empty state only", () => {
-    render(<NutritionPlanList plans={[]} activate={vi.fn()} />);
-    expect(screen.getAllByRole("link", { name: "Criar plano" })).toHaveLength(1);
-    expect(screen.getByText("Você ainda não tem um plano alimentar")).toBeVisible();
-  });
-
-  it("names each action after its plan and activates after confirmation", async () => {
-    const activate = vi.fn(async () => ({ status: "saved" as const }));
-    render(
-      <NutritionPlanList
-        plans={[plan({ active: true, planId: "a", planVersionId: "va", name: "Atual" }), plan({})]}
-        activate={activate}
-      />,
-    );
-    expect(screen.getByRole("link", { name: "Editar Semana comum" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Novo plano" })).toHaveAttribute(
       "href",
-      "/plans/nutrition/v1/edit",
+      "/plans/nutrition/new",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Tornar Semana comum o plano ativo" }));
-    const dialog = screen.getByRole("dialog", { name: "Tornar “Semana comum” o plano ativo?" });
+    expect(screen.getByRole("link", { name: "Semana comum" })).toHaveAttribute(
+      "href",
+      "/plans/nutrition/v1",
+    );
+    expect(screen.getByRole("link", { name: "Plano sem nome" })).toBeVisible();
+    expect(screen.getAllByText("1 tipo de dia · 2 refeições")).toHaveLength(2);
+    expect(screen.getByRole("searchbox", { name: "Buscar plano" })).toBeVisible();
+  });
+
+  it("activates the plan after confirmation", async () => {
+    const { activate } = setup([
+      plan({ active: true, planId: "a", planVersionId: "va", name: "Atual" }),
+      plan({}),
+    ]);
+    const dialog = await makeActive("Semana comum");
     expect(within(dialog).getByText(/“Atual” deixa de ser o plano ativo/)).toBeVisible();
     fireEvent.click(within(dialog).getByRole("button", { name: "Tornar ativo" }));
     await waitFor(() => expect(activate).toHaveBeenCalledWith({ planVersionId: "v1" }));
-    expect(navigation.refresh).toHaveBeenCalled();
   });
 
-  it("says what the first active plan becomes", () => {
-    render(<NutritionPlanList plans={[plan({})]} activate={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Tornar Semana comum o plano ativo" }));
-    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+  it("says what the first active plan becomes", async () => {
+    setup([plan({})]);
+    expect(await makeActive("Semana comum")).toHaveAccessibleDescription(
       /Ele passa a ser o seu plano alimentar\./,
     );
   });
 
-  it("explains instead of activating an incomplete plan", () => {
-    const activate = vi.fn();
-    render(<NutritionPlanList plans={[plan({ activatable: false })]} activate={activate} />);
-    fireEvent.click(screen.getByRole("button", { name: "Tornar Semana comum o plano ativo" }));
-    expect(screen.getByRole("dialog", { name: "Este plano ainda está incompleto" })).toBeVisible();
+  it("explains instead of activating an incomplete plan", async () => {
+    const { activate } = setup([plan({ activatable: false })]);
+    expect(await makeActive("Semana comum")).toHaveAccessibleName(
+      "Este plano ainda está incompleto",
+    );
     expect(activate).not.toHaveBeenCalled();
+  });
+
+  it("renames a plan and refreshes the page", async () => {
+    const { rename } = setup([plan({})]);
+    saveName("Semana leve");
+    await waitFor(() => expect(navigation.refresh).toHaveBeenCalled());
+    expect(rename).toHaveBeenCalledWith({ planVersionId: "v1", name: "Semana leve" });
+  });
+
+  it.each([
+    ["invalid", "Informe um nome com até 80 caracteres."],
+    ["not_found", "Este plano não existe mais. Recarregue a página."],
+    ["conflict", "Não foi possível salvar. Tente novamente."],
+  ] as const)("keeps the field open when the rename is %s", async (status, message) => {
+    setup([plan({})], status);
+    saveName("Semana leve");
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(navigation.refresh).not.toHaveBeenCalled();
   });
 });

@@ -1,99 +1,71 @@
 "use client";
 
-import { Button } from "@fradelli/ui/button";
-import { Plus, Salad } from "lucide-react";
-import Link from "next/link";
+import { Salad } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useRef, useState } from "react";
 
-import { ConfirmDialog } from "@/components/shared/confirm-dialog/confirm-dialog";
-import { PageLayout } from "@/components/shared/page-layout/page-layout";
-import { PageState } from "@/components/shared/page-state/page-state";
-import { PlanActivateDialog } from "@/components/shared/plan-activate-dialog/plan-activate-dialog";
-import { PlanDomainSwitch } from "@/components/shared/plan-domain-switch/plan-domain-switch";
-import type { NutritionPlanListItem } from "@/features/nutrition/application/nutrition-plan.types";
-import { NutritionPlanCard } from "./components/nutrition-plan-card/nutrition-plan-card";
+import { PlanList } from "@/components/shared/plan-list/plan-list";
+import type { PlanListItem } from "@/components/shared/plan-list/plan-list.types";
+import type { RenameNutritionPlanResult } from "@/features/nutrition/application/nutrition-plan.types";
+import { nutritionPlanLimits } from "@/features/nutrition/domain/nutrition-plan-composition.rules";
 import type { NutritionPlanListProps } from "./nutrition-plan-list.types";
 
-/** The nutrition plans of the workspace, the active one first, with activation and editing. */
-export function NutritionPlanList({ plans, activate }: NutritionPlanListProps) {
+/** The nutrition plans of the workspace, the active one first. */
+export function NutritionPlanList({ plans, actions }: NutritionPlanListProps) {
   const t = useTranslations("nutritionPlans");
-  const [activating, setActivating] = useState<NutritionPlanListItem | null>(null);
-  const [incomplete, setIncomplete] = useState(false);
-  const restoreFocus = useRef<HTMLButtonElement | null>(null);
-  const current = plans.find((plan) => plan.active) ?? null;
+  const tPlans = useTranslations("plans");
+  const router = useRouter();
+  const incomplete = new Set(
+    plans.filter((plan) => !plan.activatable).map((plan) => plan.planVersionId),
+  );
+
+  async function rename(plan: PlanListItem, name: string): Promise<string | null> {
+    let status: RenameNutritionPlanResult["status"];
+    try {
+      ({ status } = await actions.rename({ planVersionId: plan.planVersionId, name }));
+    } catch {
+      status = "failed";
+    }
+    if (status === "invalid") return tPlans("nameInvalid", { max: nutritionPlanLimits.name });
+    if (status === "not_found") return tPlans("planNotFound");
+    if (status !== "saved") return tPlans("actionFailed");
+    router.refresh();
+    return null;
+  }
+
+  async function activate(plan: PlanListItem): Promise<string | null> {
+    const { status } = await actions.activate({ planVersionId: plan.planVersionId });
+    if (status === "saved" || status === "unchanged") return null;
+    if (status === "incomplete") return t("incompleteDescription");
+    return tPlans(status === "not_found" ? "planNotFound" : "actionFailed");
+  }
 
   return (
-    <PageLayout aria-labelledby="nutrition-plan-list-title">
-      <h1 id="nutrition-plan-list-title" className="sr-only">
-        {t("title")}
-      </h1>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <PlanDomainSwitch current="nutrition" />
-        {plans.length > 0 ? (
-          <Button tone="general" asChild>
-            <Link href="/plans/nutrition/new">
-              <Plus aria-hidden />
-              {t("newPlan")}
-            </Link>
-          </Button>
-        ) : null}
-      </div>
-      {plans.length === 0 ? (
-        <PageState
-          titleId="nutrition-plan-list-empty"
-          layout="inline"
-          icon={<Salad />}
-          title={t("emptyTitle")}
-          description={t("emptyDescription")}
-          actions={
-            <Button tone="general" asChild>
-              <Link href="/plans/nutrition/new">
-                <Plus aria-hidden />
-                {t("newPlan")}
-              </Link>
-            </Button>
-          }
-        />
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label={t("listLabel")}>
-          {plans.map((plan) => (
-            <li key={plan.planId}>
-              <NutritionPlanCard
-                plan={plan}
-                onActivate={(button) => {
-                  restoreFocus.current = button;
-                  if (plan.activatable) setActivating(plan);
-                  else setIncomplete(true);
-                }}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-      {activating ? (
-        <PlanActivateDialog
-          plan={activating}
-          replacing={current}
-          note={t(current ? "activateHistory" : "activateFirst")}
-          activate={async () => {
-            const result = await activate({ planVersionId: activating.planVersionId });
-            if (result.status === "saved" || result.status === "unchanged") return null;
-            if (result.status === "incomplete") return t("incompleteDescription");
-            return t(result.status === "not_found" ? "notFound" : "actionFailed");
-          }}
-          restoreFocusRef={restoreFocus}
-          onClose={() => setActivating(null)}
-        />
-      ) : null}
-      {incomplete ? (
-        <ConfirmDialog
-          title={t("incompleteTitle")}
-          description={t("incompleteDescription")}
-          cancelLabel={t("close")}
-          onClose={() => setIncomplete(false)}
-        />
-      ) : null}
-    </PageLayout>
+    <PlanList
+      domain="nutrition"
+      title={t("title")}
+      listLabel={t("listLabel")}
+      emptyTitle={t("emptyTitle")}
+      emptyDescription={t("emptyDescription")}
+      icon={<Salad />}
+      plans={plans.map((plan) => ({
+        planId: plan.planId,
+        planVersionId: plan.planVersionId,
+        name: plan.name || null,
+        active: plan.active,
+        href: `/plans/nutrition/${encodeURIComponent(plan.planVersionId)}`,
+        summary: t("summary", { dayTypes: plan.dayTypeCount, meals: plan.mealCount }),
+      }))}
+      newPlanHref="/plans/nutrition/new"
+      nameMaxLength={nutritionPlanLimits.name}
+      rename={rename}
+      activate={activate}
+      activationNote={t(plans.some((plan) => plan.active) ? "activateHistory" : "activateFirst")}
+      activationBlock={(plan) =>
+        incomplete.has(plan.planVersionId)
+          ? { title: t("incompleteTitle"), description: t("incompleteDescription") }
+          : null
+      }
+    />
   );
 }

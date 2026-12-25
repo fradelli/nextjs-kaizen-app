@@ -169,7 +169,7 @@ test("the end can be dragged while the editor is open, and the editor shows the 
   const { id } = await createActivity("Browser open", "2026-12-02", "18:00", "19:00");
   await openSchedule(page);
   await activityCard(page, id).getByRole("button").first().click();
-  await expect(page.getByRole("combobox", { name: "Fim", exact: true })).toContainText("16:00");
+  await expect(page.getByRole("combobox", { name: "Fim", exact: true })).toHaveValue("16:00");
   const handle = page.getByRole("button", {
     name: "Alterar término de Browser open",
     exact: true,
@@ -180,7 +180,7 @@ test("the end can be dragged while the editor is open, and the editor shows the 
   await expect
     .poll(async () => (await readActivity(id)).endsAt)
     .toEqual(new Date("2026-12-02T20:00:00Z"));
-  await expect(page.getByRole("combobox", { name: "Fim", exact: true })).toContainText("17:00");
+  await expect(page.getByRole("combobox", { name: "Fim", exact: true })).toHaveValue("17:00");
 });
 
 test("the start can be dragged and the end does not change", async ({ page }) => {
@@ -397,8 +397,7 @@ test("moving a parent keeps or shifts its reservation as chosen", async ({ page 
   expect((await reservation()).parentActivityId).toBe(parent.id);
   await openSchedule(page);
   await drag(page, await point(page, "2026-12-02", 690), await point(page, "2026-12-02", 750));
-  await page.getByRole("dialog").getByRole("combobox").click();
-  await page.getByRole("option", { name: "Reajustar horários", exact: true }).click();
+  await page.getByRole("dialog").getByRole("combobox").selectOption("Reajustar horários");
   await page.getByRole("button", { name: "Mover", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect((await reservation()).startsAt).toEqual(at("13:30"));
@@ -532,13 +531,12 @@ test("one reservation moves and resizes alone, inside its block or out of it, an
   await drag(page, await centerOf(card), await point(page, "2026-12-04", 1020));
   await card.click();
   await expect(page.getByText(/Sem internet/)).toBeVisible();
-  await page.getByRole("combobox", { name: "Início", exact: true }).click();
-  await page.getByRole("option", { name: "15:00", exact: true }).click();
+  await page.getByRole("combobox", { name: "Início", exact: true }).selectOption("15:00");
   const save = page.getByRole("button", { name: "Salvar", exact: true });
   await expect(save).toBeDisabled();
   expect((await read(held.id)).revision).toBe(3);
   await page.context().setOffline(false);
-  await expect(page.getByRole("combobox", { name: "Início", exact: true })).toContainText("15:00");
+  await expect(page.getByRole("combobox", { name: "Início", exact: true })).toHaveValue("15:00");
   await save.click();
   await expect.poll(async () => (await read(held.id)).revision).toBe(4);
   expect((await read(held.id)).startsAt.toISOString()).toBe(at("2026-12-04", "18:00"));

@@ -1,8 +1,9 @@
 "use client";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@fradelli/ui/select";
+import { NativeSelect, NativeSelectOption } from "@fradelli/ui/native-select";
 
 export type SelectOption<Value extends string> = { value: Value; label: string };
 
+/** A choice among a few values with the native picker, like every other choice in the app. */
 export function ScheduleSelect<Value extends string>({
   label,
   value,
@@ -17,25 +18,21 @@ export function ScheduleSelect<Value extends string>({
   disabled?: boolean;
 }) {
   return (
-    <Select
+    <NativeSelect
+      aria-label={label}
+      className="w-full min-w-0"
       value={value}
-      onValueChange={(next) => {
-        const item = items.find((option) => option.value === next);
+      disabled={disabled}
+      onChange={(event) => {
+        const item = items.find((option) => option.value === event.target.value);
         if (item) onChange(item.value);
       }}
-      items={items}
-      disabled={disabled}
     >
-      <SelectTrigger aria-label={label} className="w-full min-w-0">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {items.map((item) => (
-          <SelectItem key={item.value} value={item.value}>
-            {item.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+      {items.map((item) => (
+        <NativeSelectOption key={item.value} value={item.value}>
+          {item.label}
+        </NativeSelectOption>
+      ))}
+    </NativeSelect>
   );
 }

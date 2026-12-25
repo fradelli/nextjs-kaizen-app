@@ -1,0 +1,39 @@
+import type { ReactNode } from "react";
+
+import type { PlanDomainSwitchProps } from "@/components/shared/plan-domain-switch/plan-domain-switch.types";
+
+/** A plan as every plan list shows it, whatever the plan holds. */
+export type PlanListItem = Readonly<{
+  /** Stays the same when a new version of the plan is saved. */
+  planId: string;
+  planVersionId: string;
+  /** `null` when the plan was never named. */
+  name: string | null;
+  active: boolean;
+  href: string;
+  /** What the plan holds, such as "3 treinos". */
+  summary: string;
+}>;
+
+export type PlanListProps = Readonly<{
+  domain: PlanDomainSwitchProps["current"];
+  title: string;
+  /** Names the list for assistive technology. */
+  listLabel: string;
+  emptyTitle: string;
+  emptyDescription: string;
+  /** The icon of every plan of this list. */
+  icon: ReactNode;
+  plans: readonly PlanListItem[];
+  /** Where "Novo plano" goes; without it, creating is shown as unavailable. */
+  newPlanHref?: string;
+  nameMaxLength: number;
+  /** Returns the message of a failure, or `null` when the name was saved. */
+  rename: (plan: PlanListItem, name: string) => Promise<string | null>;
+  /** Returns the message of a failure, or `null` when the plan became active. */
+  activate: (plan: PlanListItem) => Promise<string | null>;
+  /** Shown in the confirmation: what changing the active plan does not touch. */
+  activationNote?: string;
+  /** Why the plan cannot be active yet, shown instead of the confirmation. */
+  activationBlock?: (plan: PlanListItem) => Readonly<{ title: string; description: string }> | null;
+}>;

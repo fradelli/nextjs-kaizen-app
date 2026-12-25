@@ -30,6 +30,11 @@ export type ActivateNutritionPlanResult = Readonly<{
   status: "saved" | "unchanged" | "not_found" | "invalid" | "incomplete";
 }>;
 
+export type RenameNutritionPlanResult = Readonly<{
+  /** `invalid`: the name is empty or too long. */
+  status: "saved" | "invalid" | "not_found" | "conflict" | "failed";
+}>;
+
 /** A plan as the editor opens it: its current content and the revision to save against. */
 export type NutritionPlanCompositionSnapshot = Readonly<{
   planId: string;

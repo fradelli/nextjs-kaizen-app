@@ -8,7 +8,7 @@
 
 ## Approved decisions (2026-12-22)
 
-1. Nutrition plans live under Planos, beside training, with a "Treino · Alimentação" switch (`/plans` and `/plans/nutrition`). The list shows no visible page title; "Criar plano" sits beside the switch.
+1. Nutrition plans live under Planos, beside training, with a "Treino · Alimentação" switch (`/plans` and `/plans/nutrition`). The list shows no visible page title; "Novo plano" sits beside the search, below the switch (changed on 2026-12-24 to match training).
 2. A plan can be saved with a name only. Activation needs at least one day type with a meal that has an option; the server refuses it otherwise and the screen says why.
 3. An existing imported plan can be edited: the save creates a new version and keeps the original. What the editor does not show (item alternatives and other item fields, carbohydrate modules and limits, energy band status, timing rules, follow-up rules, unknowns, option references, and plan policy) is carried over on the server.
 4. An import never replaces a plan already active. Plans are no longer imported (KZ-E12-T26 removes the import).
@@ -17,7 +17,7 @@
 7. Meals come only from the fixed list Café da manhã, Lanche da manhã, Almoço, Lanche da tarde, Jantar, and Ceia, marked in "Quais refeições você faz?". The server refuses any other new meal. A stored meal with another name keeps it and stays editable and removable. There is no free meal name.
 8. A meal can have several options. The first is the default of the diet, marked "Padrão", and options can be reordered.
 
-Approved differences from the static mockup: remove buttons for day type, meal, option, and food; optional notes; "Tornar ativo" and "Editar" in view on each plan instead of a "⋯" menu; a confirmation before leaving with unsaved changes; removing a meal names the day types that use it.
+Approved differences from the static mockup: remove buttons for day type, meal, option, and food; optional notes; a confirmation before leaving with unsaved changes; removing a meal names the day types that use it.
 
 The editor follows the [training plans page](planos.md) and the content-page rules of the [style guide](guia-de-estilo.md#content-pages--2026-12-15): one 768 px column, design system `Card`, `Field`, `Input`, `Textarea`, `Button`, `PendingButton`, `Dialog` (also for confirmations), and `Empty`. Touch targets follow the [measures](medidas.md). The app never calculates or suggests calories, nutrients, or equivalent foods, and a plan written by the person is never shown as reviewed by a professional.
 
@@ -27,8 +27,8 @@ Route proposal: `/plans/nutrition`, reached from **Planos** with a "Treino · Al
 
 | State | What the person sees |
 | --- | --- |
-| No plan | `Empty` with "Você ainda não tem um plano alimentar" and "Criar plano". No example plan is offered. |
-| Plans | The active plan first, with a star and "Ativo"; then the others. Each card shows the name and, with icons, the number of day types and of meals. The whole card opens the plan; the "⋯" menu holds "Tornar ativo" and "Editar". |
+| No plan | `Empty` with "Você ainda não tem um plano alimentar"; "Novo plano" stays beside the search. No example plan is offered. |
+| Plans | The same list and card as the training plans: the active plan first, marked "Ativo"; then the others, with a search by name. Each card shows the name, a pencil that renames the plan, and the number of day types and of meals. The whole card opens the plan, where "Editar" is. The "⋯" menu, in the top right corner, holds "Tornar ativo" and "Excluir" (unavailable until KZ-E06-T32). |
 | Imported plan | Same card. The detail shows the approval and use policy copied from the import, labelled as written in the plan file. |
 
 ## 2. Read a plan

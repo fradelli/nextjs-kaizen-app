@@ -33,10 +33,6 @@ vi.mock("../schedule-clock/schedule-clock", () => ({
     onChange: (v: string) => void;
   }) => <input aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />,
 }));
-vi.mock(
-  "../schedule-select/schedule-select",
-  () => import("../../../../../../tests/support/schedule-select.mock"),
-);
 
 import { ReservationEditor } from "./reservation-editor";
 

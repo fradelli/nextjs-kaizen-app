@@ -43,7 +43,7 @@ export function LinkCard({
           </CardTitle>
           <CardDescription>{description}</CardDescription>
         </div>
-        {menu}
+        {menu ? <div className={linkCardStyles.menu}>{menu}</div> : null}
       </div>
     </Card>
   );
