@@ -1,5 +1,6 @@
 import {
   normalizeNutritionPlanComposition,
+  nutritionPlanLimits,
   validateNutritionPlanComposition,
 } from "../domain/nutrition-plan-composition.rules";
 import type { NutritionPlanComposition } from "../domain/nutrition-plan-composition.types";
@@ -8,6 +9,7 @@ import type {
   NutritionPlanCompositionSnapshot,
   NutritionPlanDependencies,
   NutritionPlanListItem,
+  RenameNutritionPlanResult,
   SaveNutritionPlanResult,
 } from "./nutrition-plan.types";
 
@@ -49,6 +51,27 @@ export async function saveNutritionPlan(
     idempotencyKey: input.idempotencyKey.toLowerCase(),
     composition,
   });
+}
+
+/** Give the plan another name and keep everything else, as a save of the editor would. */
+export async function renameNutritionPlan(
+  dependencies: NutritionPlanDependencies,
+  input: Readonly<{ planVersionId: string; name: string; idempotencyKey: string }>,
+): Promise<RenameNutritionPlanResult> {
+  const name = input.name.trim();
+  if (!name || name.length > nutritionPlanLimits.name) return { status: "invalid" };
+  const current = await getNutritionPlanComposition(dependencies, input);
+  if (!current) return { status: "not_found" };
+  const result = await saveNutritionPlan(dependencies, {
+    planId: current.planId,
+    expectedRevision: current.revision,
+    idempotencyKey: input.idempotencyKey,
+    composition: { ...current.composition, name },
+  });
+  if (result.status === "saved" || result.status === "not_found" || result.status === "conflict")
+    return { status: result.status };
+  // The name is valid here, so any other refusal comes from the stored content.
+  return { status: "failed" };
 }
 
 /** The current content of the plan the address names; an earlier address opens the current one. */

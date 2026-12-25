@@ -1,45 +1,51 @@
 "use client";
 
 import { Badge } from "@fradelli/ui/badge";
-import { Dumbbell, Trash2 } from "lucide-react";
+import { CircleCheck, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useRef } from "react";
 
 import { LinkCard } from "@/components/shared/link-card/link-card";
 import { Marker } from "@/components/shared/marker/marker";
 import { MoreActionsMenu } from "@/components/shared/more-actions-menu/more-actions-menu";
-import { trainingPlanNameMaxLength } from "@/features/training/application/manage-training-plans";
-import { useTrainingNameSave } from "@/features/training/ui/hooks/use-training-name-save/use-training-name-save";
-import type { TrainingPlanCardProps } from "./training-plan-card.types";
+import type { PlanCardProps } from "./plan-card.types";
 
-/** One plan of the list: its name, active badge, and workout count; the pencil edits the name. */
-export function TrainingPlanCard({ plan, rename }: TrainingPlanCardProps) {
+/** One plan of a list: its name, active badge, and summary; the "⋯" menu holds its actions. */
+export function PlanCard({ plan, icon, nameMaxLength, rename, onActivate }: PlanCardProps) {
   const t = useTranslations("plans");
-  const saveName = useTrainingNameSave(rename, { planVersionId: plan.id });
+  const menuRef = useRef<HTMLButtonElement>(null);
   const name = plan.name ?? t("unnamedPlan");
 
   return (
     <LinkCard
-      href={`/plans/${encodeURIComponent(plan.id)}`}
+      href={plan.href}
       title={plan.name}
       editTitle={{
-        onSave: saveName,
+        onSave: (value) => rename(plan, value),
         label: t("nameLabel"),
         editLabel: (value) => t("renamePlan", { name: value ?? t("unnamedPlan") }),
         placeholder: t("unnamedPlan"),
-        maxLength: trainingPlanNameMaxLength,
+        maxLength: nameMaxLength,
       }}
       titleExtras={plan.active ? <Badge variant="success">{t("active")}</Badge> : null}
-      marker={
-        <Marker>
-          <Dumbbell />
-        </Marker>
-      }
-      description={t("workoutCount", { count: plan.workoutCount })}
+      marker={<Marker>{icon}</Marker>}
+      description={plan.summary}
       menu={
-        // Deleting plans arrives with the plan editor of KZ-E06-T29.
         <MoreActionsMenu
           label={t("moreActions", { name })}
+          triggerRef={menuRef}
           items={[
+            ...(plan.active
+              ? []
+              : [
+                  {
+                    key: "activate",
+                    label: t("makeActive"),
+                    icon: <CircleCheck aria-hidden />,
+                    onSelect: () => onActivate(menuRef),
+                  },
+                ]),
+            // Deleting plans arrives with KZ-E06-T32.
             {
               key: "delete",
               label: t("delete"),

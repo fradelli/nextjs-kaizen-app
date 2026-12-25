@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
   saveNutritionPlan: vi.fn(),
   activateNutritionPlan: vi.fn(),
+  renameNutritionPlan: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -21,10 +22,15 @@ vi.mock("@/lib/security/workspace", () => ({
 vi.mock("@/features/nutrition/application/manage-nutrition-plans", () => ({
   saveNutritionPlan: mocks.saveNutritionPlan,
   activateNutritionPlan: mocks.activateNutritionPlan,
+  renameNutritionPlan: mocks.renameNutritionPlan,
 }));
 
 import { InvalidRequestOriginError } from "@/lib/security/request-origin";
-import { activateNutritionPlanAction, saveNutritionPlanAction } from "./nutrition-plan-actions";
+import {
+  activateNutritionPlanAction,
+  renameNutritionPlanAction,
+  saveNutritionPlanAction,
+} from "./nutrition-plan-actions";
 
 const input = {
   planId: "0b9f1f0e-3a55-4f2b-9d7e-8f6c1b2a3c4d",
@@ -83,5 +89,22 @@ describe("nutrition plan actions", () => {
       status: "invalid",
     });
     expect(mocks.activateNutritionPlan).toHaveBeenCalledOnce();
+  });
+
+  it("renames with a server key and workspace and refuses anything else", async () => {
+    mocks.renameNutritionPlan.mockResolvedValue({ status: "saved" });
+    const payload = { planVersionId: input.planId, name: "Leve" };
+    await expect(renameNutritionPlanAction(payload)).resolves.toEqual({ status: "saved" });
+    const [dependencies, command] = mocks.renameNutritionPlan.mock.calls[0]!;
+    expect(dependencies.resolveWorkspace()).toEqual({ workspaceId: "server-workspace" });
+    expect(command).toEqual({ ...payload, idempotencyKey: expect.any(String) });
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/nutrition");
+    for (const refused of [{ ...payload, workspaceId: "x" }, { name: "Leve" }, null])
+      await expect(renameNutritionPlanAction(refused)).resolves.toEqual({ status: "failed" });
+    mocks.assertSameOriginRequest.mockImplementationOnce(() => {
+      throw new InvalidRequestOriginError();
+    });
+    await expect(renameNutritionPlanAction(payload)).resolves.toEqual({ status: "failed" });
+    expect(mocks.renameNutritionPlan).toHaveBeenCalledOnce();
   });
 });

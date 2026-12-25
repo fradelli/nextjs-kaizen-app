@@ -1,10 +1,10 @@
-import type { TrainingPlanListItemDto } from "@/features/training/application/training-dto";
+import type { PlanListItem } from "./plan-list.types";
 
 /** Plans whose name contains the query, ignoring case and accents; unnamed plans never match. */
-export function filterTrainingPlansByName(
-  plans: readonly TrainingPlanListItemDto[],
+export function filterPlansByName(
+  plans: readonly PlanListItem[],
   query: string,
-): readonly TrainingPlanListItemDto[] {
+): readonly PlanListItem[] {
   const needle = normalizeForSearch(query);
   if (!needle) return plans;
   return plans.filter((plan) => plan.name && normalizeForSearch(plan.name).includes(needle));

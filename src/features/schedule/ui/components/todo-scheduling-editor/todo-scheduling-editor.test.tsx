@@ -9,10 +9,6 @@ import {
 import { activityFixture, todoFixture } from "../../../../../../tests/support/schedule-fixtures";
 import { TodoSchedulingEditor } from "./todo-scheduling-editor";
 
-vi.mock(
-  "../schedule-select/schedule-select",
-  () => import("../../../../../../tests/support/schedule-select.mock"),
-);
 const activity = activityFixture();
 const todo = todoFixture();
 const state = vi.hoisted(() => ({

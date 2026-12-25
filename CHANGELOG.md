@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-24 — One plan list for training and nutrition (KZ-E12-T30)
+
+### Added
+
+- Nutrition plans can be searched by name and renamed in the list, like training plans. Renaming saves a new version of the plan, as the editor does.
+- A training plan can be made active from its card in the list.
+
+### Changed
+
+- Training and nutrition plans show the same page: the switch, the search with "New plan" beside it, and the same cards. The "⋯" button is in the top right corner and holds "Make active" and "Delete", which is still unavailable. "Edit" of a nutrition plan is on the page of the plan.
+- The choice lists of the schedule open the native picker of the device, like the other choices in the app.
+
+### Fixed
+
+- A nutrition plan without a name shows "Unnamed plan" instead of an empty title.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-24 — The backup check compares every table (KZ-E05-T10)
 
 ### Added

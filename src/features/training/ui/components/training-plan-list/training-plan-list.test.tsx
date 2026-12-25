@@ -40,6 +40,10 @@ function rename() {
   return vi.fn<TrainingPlanManagementAction>(async () => ({ status: "saved" }));
 }
 
+function activate() {
+  return vi.fn<TrainingPlanManagementAction>(async () => ({ status: "saved" }));
+}
+
 function cards() {
   return within(screen.getByRole("list", { name: "Planos de treino" })).getAllByRole("listitem");
 }
@@ -51,7 +55,12 @@ function editName(card: HTMLElement) {
 
 describe("TrainingPlanList", () => {
   it("shows each plan by name with its workout count, the active one marked, and no version", () => {
-    render(<TrainingPlanList plans={[strength, unnamed]} rename={rename()} />);
+    render(
+      <TrainingPlanList
+        plans={[strength, unnamed]}
+        actions={{ rename: rename(), activate: activate() }}
+      />,
+    );
 
     expect(screen.getByRole("heading", { level: 1, name: "Planos" })).toBeVisible();
     const [first, second] = cards();
@@ -69,41 +78,39 @@ describe("TrainingPlanList", () => {
     expect(screen.queryByText(/training_2026_09_v1|versão|Abrir/)).toBeNull();
   });
 
-  it("filters plans by name, ignoring case and accents", () => {
-    render(<TrainingPlanList plans={[strength, unnamed]} rename={rename()} />);
-
-    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar plano" }), {
-      target: { value: "FORCA" },
-    });
-    expect(cards()).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "Treino de força" })).toBeVisible();
-
-    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar plano" }), {
-      target: { value: "calistenia" },
-    });
-    expect(screen.queryByRole("list")).toBeNull();
-    expect(screen.getByRole("status")).toHaveTextContent("Nenhum plano com “calistenia”.");
-  });
-
   it("keeps creating plans unavailable until the editor exists", () => {
-    render(<TrainingPlanList plans={[strength]} rename={rename()} />);
+    render(
+      <TrainingPlanList plans={[strength]} actions={{ rename: rename(), activate: activate() }} />,
+    );
 
     expect(screen.getByRole("button", { name: "Novo plano" })).toBeDisabled();
   });
 
-  it("puts a rename button beside each name and no actions menu", () => {
-    render(<TrainingPlanList plans={[strength, unnamed]} rename={rename()} />);
-    const [first, second] = cards();
+  it("activates a plan from its menu after confirmation", async () => {
+    const activateAction = activate();
+    render(
+      <TrainingPlanList
+        plans={[strength, unnamed]}
+        actions={{ rename: rename(), activate: activateAction }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações: Plano sem nome" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Tornar ativo" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Tornar ativo" }));
 
-    expect(within(first!).getByRole("button", { name: "Renomear Treino de força" })).toBeVisible();
-    expect(within(second!).getByRole("button", { name: "Renomear Plano sem nome" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: /^Ações de/ })).toBeNull();
-    expect(screen.queryByText("Tornar ativo")).toBeNull();
+    await waitFor(() => expect(activateAction).toHaveBeenCalledOnce());
+    expect(Object.fromEntries(activateAction.mock.calls[0]![0])).toEqual({ planVersionId: "b" });
   });
 
   it("edits the name in place, selected, and saves it with Enter", async () => {
     const renameAction = rename();
-    render(<TrainingPlanList plans={[strength, unnamed]} rename={renameAction} />);
+    render(
+      <TrainingPlanList
+        plans={[strength, unnamed]}
+        actions={{ rename: renameAction, activate: activate() }}
+      />,
+    );
 
     const field = editName(cards()[0]!);
     expect(field).toHaveValue("Treino de força");
@@ -123,7 +130,12 @@ describe("TrainingPlanList", () => {
 
   it("saves when the field loses focus", async () => {
     const renameAction = rename();
-    render(<TrainingPlanList plans={[unnamed]} rename={renameAction} />);
+    render(
+      <TrainingPlanList
+        plans={[unnamed]}
+        actions={{ rename: renameAction, activate: activate() }}
+      />,
+    );
 
     const field = editName(cards()[0]!);
     expect(field).toHaveValue("");
@@ -136,7 +148,12 @@ describe("TrainingPlanList", () => {
 
   it("gives up with Esc and closes without saving an unchanged name", () => {
     const renameAction = rename();
-    render(<TrainingPlanList plans={[strength]} rename={renameAction} />);
+    render(
+      <TrainingPlanList
+        plans={[strength]}
+        actions={{ rename: renameAction, activate: activate() }}
+      />,
+    );
 
     fireEvent.change(editName(cards()[0]!), { target: { value: "Outro" } });
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
@@ -152,7 +169,12 @@ describe("TrainingPlanList", () => {
       status: "invalid",
       field: "name",
     }));
-    render(<TrainingPlanList plans={[unnamed]} rename={renameAction} />);
+    render(
+      <TrainingPlanList
+        plans={[unnamed]}
+        actions={{ rename: renameAction, activate: activate() }}
+      />,
+    );
 
     const field = editName(cards()[0]!);
     fireEvent.change(field, { target: { value: "Calistenia" } });
@@ -166,9 +188,11 @@ describe("TrainingPlanList", () => {
   });
 
   it("shows the empty state when there is no plan", () => {
-    render(<TrainingPlanList plans={[]} rename={rename()} />);
+    render(<TrainingPlanList plans={[]} actions={{ rename: rename(), activate: activate() }} />);
 
-    expect(screen.getByRole("heading", { level: 2, name: "Nenhum plano" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Você ainda não tem um plano de treino" }),
+    ).toBeVisible();
     expect(screen.queryByRole("list")).toBeNull();
   });
 });

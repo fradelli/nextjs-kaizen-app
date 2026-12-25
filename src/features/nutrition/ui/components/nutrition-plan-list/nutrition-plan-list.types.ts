@@ -1,9 +1,13 @@
 import type {
   ActivateNutritionPlanResult,
   NutritionPlanListItem,
+  RenameNutritionPlanResult,
 } from "@/features/nutrition/application/nutrition-plan.types";
 
 export type NutritionPlanListProps = Readonly<{
   plans: readonly NutritionPlanListItem[];
-  activate: (input: unknown) => Promise<ActivateNutritionPlanResult>;
+  actions: Readonly<{
+    rename: (input: unknown) => Promise<RenameNutritionPlanResult>;
+    activate: (input: unknown) => Promise<ActivateNutritionPlanResult>;
+  }>;
 }>;
