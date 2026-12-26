@@ -38,7 +38,7 @@ export function TrainingPlanHeader({ plan, workoutCount, actions }: TrainingPlan
   return (
     <>
       <PageHeader
-        back={<BackButton href="/plans" label={t("backToPlans")} />}
+        back={<BackButton href="/programs" label={t("backToPlans")} />}
         marker={
           <Marker>
             <Dumbbell />
@@ -110,7 +110,7 @@ export function TrainingPlanHeader({ plan, workoutCount, actions }: TrainingPlan
           remove={() => remove({ planVersionId: plan.id })}
           restoreFocusRef={menuRef}
           // The plan is gone: the list of plans opens.
-          onDeleted={() => router.push("/plans")}
+          onDeleted={() => router.push("/programs")}
           onClose={() => setDialog(null)}
         />
       ) : null}

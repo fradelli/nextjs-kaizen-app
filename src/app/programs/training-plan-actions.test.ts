@@ -66,8 +66,8 @@ describe("saveTrainingPlanAction", () => {
     const [dependencies, command] = mocks.saveTrainingPlan.mock.calls[0]!;
     expect(dependencies.resolveWorkspace()).toEqual({ workspaceId: "server-workspace" });
     expect(command).toEqual(input);
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/plans");
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/plans/version-1");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/programs");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/programs/version-1");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/training");
   });
 
@@ -129,8 +129,8 @@ describe.each([
     const [dependencies, command] = useCase.mock.calls[0]!;
     expect(dependencies.resolveWorkspace()).toEqual({ workspaceId: "server-workspace" });
     expect(command).toEqual({ ...fields, ...key });
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/plans");
-    expect(mocks.revalidatePath).toHaveBeenCalledWith(`/plans/${input.planId}`);
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/programs");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith(`/programs/${input.planId}`);
   });
 
   it("does not refresh when the active plan refuses the change", async () => {

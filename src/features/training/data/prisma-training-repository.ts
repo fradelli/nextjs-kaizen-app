@@ -683,7 +683,7 @@ async function startTrainingWorkoutInTransaction(
     (candidate) => candidate.sessionId === input.sessionId && candidate.assignmentRole === "main",
   );
   if (!plan || !session) {
-    return invalid("O treino selecionado não pertence ao plano ativo.", "sessionId");
+    return invalid("O treino selecionado não pertence ao programa ativo.", "sessionId");
   }
   const scheduled = await transaction.trainingDayActivity.findFirst({
     where: {
@@ -1500,7 +1500,7 @@ async function resolveActivityDefinition(
   if (input.type !== "structured_training") {
     const sportName = input.sport;
     if (input.sessionId) {
-      return invalid("Somente treino estruturado aceita uma sessão do plano.", "sessionId");
+      return invalid("Somente treino estruturado aceita uma sessão do programa.", "sessionId");
     }
     if (input.preparationSessionId !== undefined) {
       if (input.preparationSessionId === null)
@@ -1518,7 +1518,10 @@ async function resolveActivityDefinition(
           session.assignmentRole === "preparation",
       );
       if (!selectedPlan || !selectedPreparation)
-        return invalid("Selecione um aquecimento válido do plano ativo.", "preparationSessionId");
+        return invalid(
+          "Selecione um aquecimento válido do programa ativo.",
+          "preparationSessionId",
+        );
       return {
         trainingPlanVersionId: selectedPlan.id,
         sessionDefinitionId: null,
@@ -1575,11 +1578,11 @@ async function resolveActivityDefinition(
     (candidate) => candidate.sessionId === input.sessionId && candidate.assignmentRole === "main",
   );
   if (!plan || !session) {
-    return invalid("O treino selecionado não pertence ao plano ativo.", "sessionId");
+    return invalid("O treino selecionado não pertence ao programa ativo.", "sessionId");
   }
   const preparation = resolveStructuredPreparation(plan, session, input.preparationSessionId);
   if (preparation === "invalid") {
-    return invalid("Selecione um aquecimento válido do plano ativo.", "preparationSessionId");
+    return invalid("Selecione um aquecimento válido do programa ativo.", "preparationSessionId");
   }
   return {
     name: session.name,

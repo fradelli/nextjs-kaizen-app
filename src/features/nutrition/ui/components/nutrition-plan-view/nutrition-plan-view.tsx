@@ -28,7 +28,7 @@ export function NutritionPlanView({ plan }: NutritionPlanViewProps) {
   return (
     <PageLayout aria-labelledby="nutrition-plan-title">
       <PageHeader
-        back={<BackButton href="/plans/nutrition" label={t("backToPlans")} />}
+        back={<BackButton href="/programs/nutrition" label={t("backToPlans")} />}
         title={
           <PageTitle id="nutrition-plan-title">{composition.name || t("unnamedPlan")}</PageTitle>
         }
@@ -36,7 +36,7 @@ export function NutritionPlanView({ plan }: NutritionPlanViewProps) {
         description={plan.imported ? t("imported") : t("written")}
         actions={
           <Button tone="general" asChild>
-            <Link href={`/plans/nutrition/${encodeURIComponent(plan.planVersionId)}/edit`}>
+            <Link href={`/programs/nutrition/${encodeURIComponent(plan.planVersionId)}/edit`}>
               <Pencil aria-hidden />
               {t("edit")}
             </Link>

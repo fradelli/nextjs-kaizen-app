@@ -71,7 +71,7 @@ export function NutritionPlanEditor({ plan, save }: NutritionPlanEditorProps) {
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const problemRef = useRef<HTMLDivElement>(null);
   const dirty = JSON.stringify(draft) !== saved;
-  const listHref = "/plans/nutrition";
+  const listHref = "/programs/nutrition";
 
   useEffect(() => {
     if (!dirty) return;

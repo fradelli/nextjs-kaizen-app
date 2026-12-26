@@ -30,7 +30,7 @@ export function TrainingPlanList({ plans, actions }: TrainingPlanListProps) {
         planVersionId: plan.id,
         name: plan.name,
         active: plan.active,
-        href: `/plans/${encodeURIComponent(plan.id)}`,
+        href: `/programs/${encodeURIComponent(plan.id)}`,
         summary: t("workoutCount", { count: plan.workoutCount }),
       }))}
       // Creating training plans arrives with the editor of KZ-E06-T31.

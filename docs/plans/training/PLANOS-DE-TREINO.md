@@ -14,8 +14,8 @@ O primeiro incremento cobre planos do workspace, composição e ordenação de t
 
 | Ponto do código | Responsabilidade proposta |
 |---|---|
-| src/app/plans/page.tsx, new/page.tsx e [planId]/page.tsx dentro da mesma rota | Server Components para lista, criação e detalhe. Resolver workspace, buscar apenas dados da tela e responder com notFound para ID ausente ou inacessível. Usar a URL permanente após criar. |
-| src/app/plans/plan-actions.ts | Adaptar formulários e comandos, validar origem e entrada com Zod, resolver workspace, invocar o caso de uso, invalidar lista/detalhe após commit. Seguir [training-actions.ts](../../../src/app/workout/training-actions.ts). |
+| src/app/programs/page.tsx, new/page.tsx e [planId]/page.tsx dentro da mesma rota | Server Components para lista, criação e detalhe. Resolver workspace, buscar apenas dados da tela e responder com notFound para ID ausente ou inacessível. Usar a URL permanente após criar. |
+| src/app/programs/plan-actions.ts | Adaptar formulários e comandos, validar origem e entrada com Zod, resolver workspace, invocar o caso de uso, invalidar lista/detalhe após commit. Seguir [training-actions.ts](../../../src/app/workout/training-actions.ts). |
 | src/features/training/domain | Contrato de dose e carga, validação da prescrição, ordenação por identidade e compatibilidade. Extrair regras existentes somente quando prescrição e execução compartilham a mesma semântica. |
 | src/features/training/application | Casos listTrainingPlans, getTrainingPlan, saveTrainingPlan, searchCatalogExercises e saveEquipmentGroup. Portas focadas nos dados consumidos. A aplicação define a unidade transacional do salvamento. |
 | src/features/training/data | Adaptador Prisma server-only específico para planos e consultas ao catálogo. Evitar aumentar o repositório da agenda para acomodar o editor. Projeções pequenas para lista e catálogo. Árvore completa somente no detalhe. |

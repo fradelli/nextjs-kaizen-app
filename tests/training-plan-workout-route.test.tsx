@@ -19,9 +19,9 @@ vi.mock("@/features/training/data/training-queries", () => ({
   queryTrainingPlanWorkout: queryWorkout,
   queryTodayScheduledTrainingStarts: queryStarts,
 }));
-vi.mock("@/app/plans/training-start-actions", () => ({ startTrainingWorkoutAction: vi.fn() }));
+vi.mock("@/app/programs/training-start-actions", () => ({ startTrainingWorkoutAction: vi.fn() }));
 
-import PlanWorkoutPage from "@/app/plans/[planId]/[sessionId]/page";
+import PlanWorkoutPage from "@/app/programs/[planId]/[sessionId]/page";
 
 const planId = "8f0c2a61-6b1e-4c3d-9a57-2f4b1d0e9c11";
 const scheduledStart = { activityId: "activity-1", civilDate: "2026-12-22" };
@@ -75,11 +75,11 @@ describe("plan workout route", () => {
     });
 
     it("redirects to the current one and keeps the training origin", async () => {
-      await expect(open("training")).rejects.toThrow("redirect /plans/current/t1?from=training");
+      await expect(open("training")).rejects.toThrow("redirect /programs/current/t1?from=training");
     });
 
     it.each(otherOrigins)("drops the origin %j", async (from) => {
-      await expect(open(from)).rejects.toThrow(/^redirect \/plans\/current\/t1$/);
+      await expect(open(from)).rejects.toThrow(/^redirect \/programs\/current\/t1$/);
     });
   });
 });

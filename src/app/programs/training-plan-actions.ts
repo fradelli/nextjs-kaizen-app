@@ -95,7 +95,7 @@ export async function renameTrainingWorkoutAction(
   if (result.status === "saved") {
     revalidatePlans(parsed.data.planVersionId);
     // The schedule, workouts, and history show the workout name too.
-    revalidatePath("/plans", "layout");
+    revalidatePath("/programs", "layout");
     revalidatePath("/workout", "layout");
   }
   return result;
@@ -214,7 +214,7 @@ function compositionDependencies() {
 }
 
 function revalidatePlans(planVersionId: string): void {
-  revalidatePath("/plans");
-  revalidatePath(`/plans/${planVersionId}`);
+  revalidatePath("/programs");
+  revalidatePath(`/programs/${planVersionId}`);
   revalidatePath("/training");
 }

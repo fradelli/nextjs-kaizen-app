@@ -121,9 +121,9 @@ describe("NutritionDayPage", () => {
       />,
     );
     expect(screen.getByRole("heading", { level: 1, name: "Alimentação" })).toHaveClass("sr-only");
-    expect(screen.getByRole("link", { name: "Escolher em Planos" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Escolher em Programas" })).toHaveAttribute(
       "href",
-      "/plans/nutrition",
+      "/programs/nutrition",
     );
   });
 
@@ -136,9 +136,9 @@ describe("NutritionDayPage", () => {
     );
     expect(screen.getByRole("heading", { level: 1, name: "Semana comum" })).toBeVisible();
     expect(screen.queryByRole("heading", { name: /Alimentação|Dieta/ })).toBeNull();
-    expect(screen.getByRole("link", { name: "Trocar plano" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Trocar programa" })).toHaveAttribute(
       "href",
-      "/plans/nutrition",
+      "/programs/nutrition",
     );
     expect(screen.getByRole("link", { name: "Próximo dia" })).toHaveAttribute(
       "href",

@@ -38,7 +38,7 @@ export function TrainingPlanWorkout({
   const back =
     origin === "training"
       ? { href: TRAINING_PAGE_HREF, label: tPlans("backToTraining") }
-      : { href: `/plans/${encodeURIComponent(plan.id)}`, label: tPlans("backToPlan") };
+      : { href: `/programs/${encodeURIComponent(plan.id)}`, label: tPlans("backToPlan") };
 
   function renderSession(item: TrainingDaySessionDto) {
     return (

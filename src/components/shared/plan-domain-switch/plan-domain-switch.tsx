@@ -5,8 +5,8 @@ import { useTranslations } from "next-intl";
 import type { PlanDomainSwitchProps } from "./plan-domain-switch.types";
 
 const domains = [
-  { key: "training", href: "/plans" },
-  { key: "nutrition", href: "/plans/nutrition" },
+  { key: "training", href: "/programs" },
+  { key: "nutrition", href: "/programs/nutrition" },
 ] as const;
 
 /** Switches Plans between training and nutrition plans. */

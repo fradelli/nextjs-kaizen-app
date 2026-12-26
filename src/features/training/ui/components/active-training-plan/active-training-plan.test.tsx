@@ -8,7 +8,7 @@ import { ActiveTrainingPlan } from "./active-training-plan";
 
 afterEach(cleanup);
 
-const planPath = "/plans/8f0c2a61-6b1e-4c3d-9a57-2f4b1d0e9c11";
+const planPath = "/programs/8f0c2a61-6b1e-4c3d-9a57-2f4b1d0e9c11";
 const plan = trainingPlanDetailFixture({ name: "Força em casa" });
 
 describe("ActiveTrainingPlan", () => {
@@ -17,7 +17,10 @@ describe("ActiveTrainingPlan", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "Força em casa" })).toBeVisible();
     expect(screen.getByText("2 treinos")).toBeVisible();
-    expect(screen.getByRole("link", { name: "Trocar plano" })).toHaveAttribute("href", "/plans");
+    expect(screen.getByRole("link", { name: "Trocar programa" })).toHaveAttribute(
+      "href",
+      "/programs",
+    );
 
     const workouts = screen.getByRole("list", { name: "Treinos" });
     expect(
@@ -53,10 +56,10 @@ describe("ActiveTrainingPlan", () => {
     render(<ActiveTrainingPlan plan={null} />);
 
     expect(screen.getByRole("heading", { level: 1, name: "Treinos" })).toHaveClass("sr-only");
-    expect(screen.getByRole("heading", { level: 2, name: "Nenhum plano ativo" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "Escolher em Planos" })).toHaveAttribute(
+    expect(screen.getByRole("heading", { level: 2, name: "Nenhum programa ativo" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Escolher em Programas" })).toHaveAttribute(
       "href",
-      "/plans",
+      "/programs",
     );
     expect(screen.queryByRole("list")).toBeNull();
   });
@@ -68,9 +71,12 @@ describe("ActiveTrainingPlan", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Força em casa" })).toBeVisible();
     expect(screen.queryByText(/0 treino/)).toBeNull();
     expect(
-      screen.getByRole("heading", { level: 2, name: "Este plano ainda não tem treinos" }),
+      screen.getByRole("heading", { level: 2, name: "Este programa ainda não tem treinos" }),
     ).toBeVisible();
-    expect(screen.getByRole("link", { name: "Abrir Planos" })).toHaveAttribute("href", "/plans");
+    expect(screen.getByRole("link", { name: "Abrir Programas" })).toHaveAttribute(
+      "href",
+      "/programs",
+    );
     expect(screen.queryByRole("list", { name: "Treinos" })).toBeNull();
     expect(
       within(screen.getByRole("region", { name: "Aquecimentos" })).getAllByRole("listitem"),
@@ -84,8 +90,8 @@ describe("ActiveTrainingPlan", () => {
       </NextIntlClientProvider>,
     );
 
-    expect(screen.getByRole("heading", { level: 1, name: "Unnamed plan" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Unnamed program" })).toBeVisible();
     expect(screen.getByText("2 workouts")).toBeVisible();
-    expect(screen.getByRole("link", { name: "Change plan" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Change program" })).toBeVisible();
   });
 });

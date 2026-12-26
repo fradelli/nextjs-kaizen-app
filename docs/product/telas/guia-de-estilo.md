@@ -101,15 +101,15 @@ Look here before writing interface code, then follow the playbook standard `stan
 | Rows with an input and a check | The columns of the set table: `Input` in one column and `Checkbox` at the end | Treino, Alimentação do dia |
 | Unit or detail of a row | A line below the name in secondary text | Alimentação do dia |
 | Choose among cards of one group | `NutritionOptionCarousel`; move it to `src/components/shared/` when a second screen needs it | Alimentação do dia |
-| List of plans, with switch, search, and "Novo plano" | `PlanList`; a new kind of plan passes its data, texts, and icon | Planos de treino, Planos alimentares |
-| Card that opens a page | `LinkCard` with `MoreActionsMenu` in the top right corner; its actions live in the menu | Planos |
+| List of plans, with switch, search, and "Novo programa" | `PlanList`; a new kind of plan passes its data, texts, and icon | Programas de treino, Programas alimentares |
+| Card that opens a page | `LinkCard` with `MoreActionsMenu` in the top right corner; its actions live in the menu | Programas |
 | Choice among a few values | `NativeSelect`, which opens the picker of the phone; in the schedule, `ScheduleSelect` | Agenda, Treino, Alimentação do dia |
-| Switch between training and nutrition plans | `PlanDomainSwitch` | Planos |
+| Switch between training and nutrition plans | `PlanDomainSwitch` | Programas |
 | Empty or missing state | `PageState` | Alimentação do dia |
 | Page that failed to load | `RouteError` | Alimentação do dia, Treino |
-| Question before an action, or a notice with one button | `ConfirmDialog`: safe answer first, action last, `danger` when something is lost | Agenda, Planos, Treino |
-| Make a plan the active one | `PlanActivateDialog` | Planos |
-| Delete a plan or a workout of a plan | `PlanDeleteDialog`: a `danger` `ConfirmDialog` that names it and says what the history keeps | Planos |
+| Question before an action, or a notice with one button | `ConfirmDialog`: safe answer first, action last, `danger` when something is lost | Agenda, Programas, Treino |
+| Make a plan the active one | `PlanActivateDialog` | Programas |
+| Delete a plan or a workout of a plan | `PlanDeleteDialog`: a `danger` `ConfirmDialog` that names it and says what the history keeps | Programas |
 | One sentence about what a person just did | `ActionMessage`; with a title or buttons, `Alert` | Agenda, Treino, Alimentação do dia |
 | Loading a page | `RouteLoading` | Alimentação do dia |
 

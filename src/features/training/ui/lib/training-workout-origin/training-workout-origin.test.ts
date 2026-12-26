@@ -25,9 +25,9 @@ describe("readTrainingWorkoutOrigin", () => {
 
 describe("trainingPlanWorkoutHref", () => {
   it("marks only workouts opened from the training page and encodes both IDs", () => {
-    expect(trainingPlanWorkoutHref("a b", "t/1", "plan")).toBe("/plans/a%20b/t%2F1");
+    expect(trainingPlanWorkoutHref("a b", "t/1", "plan")).toBe("/programs/a%20b/t%2F1");
     expect(trainingPlanWorkoutHref("a b", "t/1", "training")).toBe(
-      "/plans/a%20b/t%2F1?from=training",
+      "/programs/a%20b/t%2F1?from=training",
     );
   });
 });
