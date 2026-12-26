@@ -9,6 +9,7 @@
 ### Changed
 
 - The decisions on Google sign-in, database, privacy, and public mode point to the new decision and state what it replaces.
+- `docs/architecture/TARGET-ARCHITECTURE.md` shows the boundary between Next.js and the C# API.
 
 ### Fixed
 
