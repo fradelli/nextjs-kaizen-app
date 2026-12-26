@@ -22,7 +22,7 @@ Treino e Alimentação são tags padrão permanentes, com nome fixo e cor editá
 ## 2. O que acontece ao abrir um card
 
 - Uma atividade comum abre o editor da agenda, inclusive quando concluída ou em data passada. A edição se aplica também a atividades futuras.
-- Um treino selecionado do plano abre o treino correspondente para visualizar ou executar. Séries e exercícios pertencem ao fluxo de treino. Aplicar a tag Treino a uma partida avulsa de futevôlei mantém a partida como atividade comum.
+- Um treino selecionado do programa abre o treino correspondente para visualizar ou executar. Séries e exercícios pertencem ao fluxo de treino. Aplicar a tag Treino a uma partida avulsa de futevôlei mantém a partida como atividade comum.
 - Uma ocorrência vinculada à dieta deve levar à página de dieta. Refeições avulsas serão criadas naquela página. Os detalhes de integração ficam para a definição do produto de alimentação.
 - O painel esquerdo reúne grupos e to-dos. O direito permite criar e editar atividades. No mobile, o editor abre de baixo para cima. Os controles e mensagens usam o design system Mira.
 
@@ -95,11 +95,11 @@ Ao mover Trabalho e escolher **Manter horários atuais**, uma reserva de to-do q
 - **Mover “Trabalho”?** Opções: **Reajustar horários** e **Manter horários**. Botões: **Cancelar** e **Mover**. Cancelar preserva o estado anterior.
 - Usar os componentes Mira do design system, com diálogo centralizado no desktop e abertura inferior no mobile.
 
-## 5. Plano, calendário e histórico
+## 5. Programa, calendário e histórico
 
-Um plano define a programação recorrente e pode ter vigência aberta ou data final. Ao abrir uma semana, a agenda exibe as ocorrências dos planos vigentes, as atividades avulsas e as alterações do período. A simples consulta de uma semana futura idêntica ao plano dispensa a criação de cópias diárias.
+Um programa define a programação recorrente e pode ter vigência aberta ou data final. Ao abrir uma semana, a agenda exibe as ocorrências dos programas vigentes, as atividades avulsas e as alterações do período. A simples consulta de uma semana futura idêntica ao programa dispensa a criação de cópias diárias.
 
-Ao alterar uma ocorrência de plano, oferecer “Somente esta” e “Esta e as próximas”. Uma exceção pontual, inclusão avulsa ou conclusão é registrada para o dia correspondente. A programação dos dias passados deve continuar recuperável como estava antes de uma alteração posterior do plano. O usuário pode editar o histórico intencionalmente. A passagem do horário, sozinha, não marca uma atividade como feita ou omitida.
+Ao alterar uma ocorrência de programa, oferecer “Somente esta” e “Esta e as próximas”. Uma exceção pontual, inclusão avulsa ou conclusão é registrada para o dia correspondente. A programação dos dias passados deve continuar recuperável como estava antes de uma alteração posterior do programa. O usuário pode editar o histórico intencionalmente. A passagem do horário, sozinha, não marca uma atividade como feita ou omitida.
 
 ## 6. Exemplos para validar o comportamento
 

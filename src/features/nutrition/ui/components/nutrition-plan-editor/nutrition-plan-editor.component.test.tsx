@@ -74,8 +74,10 @@ describe("NutritionPlanEditor", { timeout: 30_000 }, () => {
   it("refuses a plan without a name and focuses the field", async () => {
     const save = saveMock();
     render(<NutritionPlanEditor plan={null} save={save} />);
-    expect(screen.getByRole("heading", { level: 1, name: "Novo plano alimentar" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Salvar plano" }));
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Novo programa alimentar" }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Salvar programa" }));
     expect(await screen.findByText("Preencha este campo.")).toBeVisible();
     expect(screen.getByRole("alert")).toHaveTextContent("Revise os campos destacados.");
     expect(save).not.toHaveBeenCalled();
@@ -84,17 +86,17 @@ describe("NutritionPlanEditor", { timeout: 30_000 }, () => {
   it("saves the whole plan with the revision and opens the saved version", async () => {
     const save = saveMock();
     render(<NutritionPlanEditor plan={existing} save={save} />);
-    fireEvent.change(screen.getByRole("textbox", { name: "Nome do plano" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "Nome do programa" }), {
       target: { value: "Semana nova" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Salvar plano" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar programa" }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     expect(save.mock.calls[0]![0]).toMatchObject({
       planId: "p1",
       expectedRevision: 2,
       composition: { name: "Semana nova" },
     });
-    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/plans/nutrition/v9"));
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/programs/nutrition/v9"));
   });
 
   it("keeps what was typed on a conflict and saves again on request", async () => {
@@ -104,13 +106,13 @@ describe("NutritionPlanEditor", { timeout: 30_000 }, () => {
       currentRevision: 5,
     } as SaveNutritionPlanResult);
     render(<NutritionPlanEditor plan={existing} save={save} />);
-    fireEvent.change(screen.getByRole("textbox", { name: "Nome do plano" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "Nome do programa" }), {
       target: { value: "Minha versão" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Salvar plano" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar programa" }));
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Este plano mudou desde que você abriu");
-    expect(screen.getByRole("textbox", { name: "Nome do plano" })).toHaveValue("Minha versão");
+    expect(alert).toHaveTextContent("Este programa mudou desde que você abriu");
+    expect(screen.getByRole("textbox", { name: "Nome do programa" })).toHaveValue("Minha versão");
     fireEvent.click(within(alert).getByRole("button", { name: "Manter minhas alterações" }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
     expect(save.mock.calls[1]![0]).toMatchObject({ expectedRevision: 5 });
@@ -118,19 +120,19 @@ describe("NutritionPlanEditor", { timeout: 30_000 }, () => {
 
   it("asks before leaving with unsaved changes", () => {
     render(<NutritionPlanEditor plan={existing} save={saveMock()} />);
-    fireEvent.change(screen.getByRole("textbox", { name: "Nome do plano" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "Nome do programa" }), {
       target: { value: "Outro" },
     });
-    fireEvent.click(screen.getByRole("link", { name: "Planos alimentares" }));
+    fireEvent.click(screen.getByRole("link", { name: "Programas alimentares" }));
     const dialog = screen.getByRole("dialog", { name: "Sair sem salvar?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Continuar editando" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(navigation.push).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("link", { name: "Planos alimentares" }));
+    fireEvent.click(screen.getByRole("link", { name: "Programas alimentares" }));
     fireEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Sair sem salvar" }),
     );
-    expect(navigation.push).toHaveBeenCalledWith("/plans/nutrition");
+    expect(navigation.push).toHaveBeenCalledWith("/programs/nutrition");
   });
 
   it("names the remove and order buttons and confirms a removal", () => {
@@ -143,7 +145,9 @@ describe("NutritionPlanEditor", { timeout: 30_000 }, () => {
 
   it("keeps the save bar above the phone navigation", () => {
     render(<NutritionPlanEditor plan={existing} save={saveMock()} />);
-    const bar = screen.getByRole("button", { name: "Salvar plano" }).closest("[class*='bottom']");
+    const bar = screen
+      .getByRole("button", { name: "Salvar programa" })
+      .closest("[class*='bottom']");
     expect(bar?.className).toContain("max-md:bottom-(--kaizen-mobile-nav-height)");
   });
 });

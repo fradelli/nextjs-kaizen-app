@@ -51,7 +51,7 @@ describe("nutrition plan actions", () => {
     const [dependencies, command] = mocks.saveNutritionPlan.mock.calls[0]!;
     expect(dependencies.resolveWorkspace()).toEqual({ workspaceId: "server-workspace" });
     expect(command).toEqual(input);
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/plans", "layout");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/programs", "layout");
   });
 
   it("refuses a workspace, an unknown field, or another origin without saving", async () => {
@@ -103,7 +103,7 @@ describe("nutrition plan actions", () => {
     const [dependencies, command] = mocks.deleteNutritionPlan.mock.calls[0]!;
     expect(dependencies.resolveWorkspace()).toEqual({ workspaceId: "server-workspace" });
     expect(command).toEqual({ planVersionId });
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/plans", "layout");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/programs", "layout");
     for (const payload of [{ planVersionId, workspaceId: "x" }, { planVersionId: "x" }, null])
       await expect(deleteNutritionPlanAction(payload)).resolves.toEqual({ status: "invalid" });
     mocks.assertSameOriginRequest.mockImplementationOnce(() => {

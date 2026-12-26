@@ -400,7 +400,7 @@ function projectAssignmentSchedule(assignment: TrainingAssignmentSnapshot) {
 
 function requireAssignedPlan(assignment: TrainingAssignmentSnapshot): TrainingPlanSnapshot {
   if (!assignment.plan) {
-    return invalidReference("A atribuição não referencia uma versão de plano válida.");
+    return invalidReference("A atribuição não referencia uma versão de programa válida.");
   }
 
   return assignment.plan;

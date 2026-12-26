@@ -33,7 +33,7 @@ export function NutritionDayHeader({
         title={<PageTitle id={titleId}>{planName || t("unnamedPlan")}</PageTitle>}
         actions={
           <Button asChild tone="general">
-            <Link href="/plans/nutrition">{t("changePlan")}</Link>
+            <Link href="/programs/nutrition">{t("changePlan")}</Link>
           </Button>
         }
       />

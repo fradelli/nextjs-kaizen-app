@@ -4,13 +4,13 @@
 - **Área:** Agenda.
 - **Tarefas relacionadas:** Vínculo formal não identificado; não inferir status de tarefa.
 
-Sessões registradas com menos de um minuto mantêm a precisão dos horários reais. A grade mostra marcadores compactos, e o botão “Menos de 1 min” abre uma lista filtrada com áreas de toque confortáveis. A apresentação não aumenta a duração registrada nem substitui os horários por aqueles previstos no plano.
+Sessões registradas com menos de um minuto mantêm a precisão dos horários reais. A grade mostra marcadores compactos, e o botão “Menos de 1 min” abre uma lista filtrada com áreas de toque confortáveis. A apresentação não aumenta a duração registrada nem substitui os horários por aqueles previstos no programa.
 
 [Mapa de navegação](README.md) · [Wireframe de celular e desktop](meu-dia.svg) · [Explorar as 24 horas](meu-dia-grade.html)
 
 ## Composição proposta
 
-A agenda ocupa a página diretamente. Reservar cards para atividades e para a retomada do treino. No celular, a barra inferior reúne ícones e rótulos de Alimentação, [Treinos](treino.md), Meu Dia e Planos acima da área segura. No desktop, os mesmos destinos ficam no cabeçalho. Apenas a grade rola entre as barras.
+A agenda ocupa a página diretamente. Reservar cards para atividades e para a retomada do treino. No celular, a barra inferior reúne ícones e rótulos de Alimentação, [Treinos](treino.md), Meu Dia e Programas acima da área segura. No desktop, os mesmos destinos ficam no cabeçalho. Apenas a grade rola entre as barras.
 
 Ao abrir Meu Dia, o celular mostra apenas hoje. No desktop, a primeira coluna é hoje e as seguintes vão até o fim da semana. O exemplo usa a convenção do calendário de referência, de domingo a sábado. Em uma terça aparecem cinco colunas; em um sábado aparece uma. A navegação por data continua disponível para consultar outros dias.
 
@@ -24,7 +24,7 @@ No desktop, usar navegação principal no cabeçalho, grade de horários e resum
 
 No estudo visual, o fundo é grafite neutro (`#191919`), com contornos de 1 px em grafite. Cores pastel identificam as categorias na lateral e tingem levemente o interior dos eventos. O card de retomada usa grafite quase opaco. Os horários usam 12 px, títulos de atividade 16 px e título de página 24 px. Ícones de navegação têm 20 px. Para eventos muito curtos, preservar a geometria do intervalo e mostrar os detalhes ao selecionar; a proposta de interação para eventos adjacentes ainda precisa de validação no celular.
 
-A borda fina delimita cada atividade sobre o fundo da página. A data aparece no cabeçalho. O texto de estado acompanha qualquer sinal de cor. A etiqueta “Fora do plano” identifica uma atividade avulsa. O desenho usa horários e durações fictícios.
+A borda fina delimita cada atividade sobre o fundo da página. A data aparece no cabeçalho. O texto de estado acompanha qualquer sinal de cor. A etiqueta “Fora do programa” identifica uma atividade avulsa. O desenho usa horários e durações fictícios.
 
 ## Hoje e passagem do tempo
 
@@ -39,19 +39,19 @@ A borda fina delimita cada atividade sobre o fundo da página. A data aparece no
 | Entrada | O que abre | Resultado e retorno |
 | --- | --- | --- |
 | Data, anterior, seguinte e Hoje | Calendário ou dia vizinho | Consultar outra data preserva os dados. Mostrar Hoje quando outra data estiver selecionada. |
-| Adicionar | Escolha entre bloco de agenda, atividade específica ou realizar treino existente | A atividade avulsa pertence à data. Criar uma nova prescrição exige abrir um plano. |
+| Adicionar | Escolha entre bloco de agenda, atividade específica ou realizar treino existente | A atividade avulsa pertence à data. Criar uma nova prescrição exige abrir um programa. |
 | Card de treino estruturado | Prévia com URL própria, em tela cheia no celular e sobre a agenda no desktop | Fechar retorna à data e posição de origem. Em acesso por link direto, voltar à agenda daquela data. Abrir a prévia é somente leitura. |
 | Checkbox do esporte ou treino específico | Diálogo Finalizar atividade, com intensidade, disposição e nota | Salvar marca o checkbox e grava a atividade; depois disso ele não desmarca, e "Corrigir avaliação" fica no editor do card. Fechar sem salvar deixa o checkbox desmarcado. Vale para hoje e qualquer data passada; em data futura ou antes do horário de início de hoje, o checkbox fica desabilitado. O aquecimento, quando desejado, é outro treino com horário próprio. |
-| Checkbox da mobilidade sem sessão do plano | Diálogo Finalizar atividade, só com a nota | Segue as regras do checkbox do esporte, sem pedir intensidade nem disposição. A mobilidade com sessão do plano não usa este registro. |
-| Menu ⋯ no card | Mudar dia ou horário, remover ocorrência | Confirmar a alteração do dia. Para mudança recorrente, oferecer abrir o plano. Durante execução, bloquear remoção da ocorrência. |
-| Fora do plano | Diálogo para incluir no plano | Ao aceitar, escolher dias da semana e horário. Cancelar mantém a atividade avulsa. |
+| Checkbox da mobilidade sem sessão do programa | Diálogo Finalizar atividade, só com a nota | Segue as regras do checkbox do esporte, sem pedir intensidade nem disposição. A mobilidade com sessão do programa não usa este registro. |
+| Menu ⋯ no card | Mudar dia ou horário, remover ocorrência | Confirmar a alteração do dia. Para mudança recorrente, oferecer abrir o programa. Durante execução, bloquear remoção da ocorrência. |
+| Fora do programa | Diálogo para incluir no programa | Ao aceitar, escolher dias da semana e horário. Cancelar mantém a atividade avulsa. |
 | Voltar ao treino, no card ou na barra inferior | Execução em andamento | Reabrir os dados preenchidos do rascunho local. |
 | Lixeira na barra de execução | Confirmar descarte | Explicar a perda das séries preenchidas. Ao confirmar, limpar o rascunho e liberar novo início. Preservar treino e agenda. |
 | Resumo | Detalhe dos tempos do dia | Diferenciar blocos atribuídos pelo horário de treinos registrados pela duração real confirmada. Contar apenas uma vez o intervalo sobreposto no tempo coberto. |
 
 ## Estados a validar
 
-- Dia vazio com plano e sem atividades mostra a data e permite adicionar. Sem plano, oferecer criar ou escolher um plano e continuar permitindo atividades avulsas.
+- Dia vazio com programa e sem atividades mostra a data e permite adicionar. Sem programa, oferecer criar ou escolher um programa e continuar permitindo atividades avulsas.
 - Hoje e futuro exibem a programação. Visitar qualquer dia não gera execuções. No passado, mostrar treinos efetivamente registrados, respeitando a janela acordada para concluir pendências de ontem. Blocos comuns seguem suas próprias regras de histórico.
 - Iniciar cria um rascunho local. Sair da tela ou trocar de data mantém a retomada. Finalizar só libera o rascunho após confirmação da gravação. Se falhar, permitir tentar novamente sem duplicação.
 - No exemplo, Estudo já ocupa 1 h. As durações planejadas das três atividades físicas e os minutos do treino em andamento ficam fora do total realizado.

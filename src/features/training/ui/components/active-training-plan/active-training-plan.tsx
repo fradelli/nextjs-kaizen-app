@@ -30,7 +30,7 @@ export function ActiveTrainingPlan({ plan }: ActiveTrainingPlanProps) {
           description={t("noActivePlanDescription")}
           actions={
             <Button asChild>
-              <Link href="/plans">{t("choosePlan")}</Link>
+              <Link href="/programs">{t("choosePlan")}</Link>
             </Button>
           }
         />
@@ -54,7 +54,7 @@ export function ActiveTrainingPlan({ plan }: ActiveTrainingPlanProps) {
         }
         actions={
           <Button asChild tone="general">
-            <Link href="/plans">{t("changePlan")}</Link>
+            <Link href="/programs">{t("changePlan")}</Link>
           </Button>
         }
       />
@@ -77,7 +77,7 @@ export function ActiveTrainingPlan({ plan }: ActiveTrainingPlanProps) {
           description={t("noWorkoutsDescription")}
           actions={
             <Button asChild>
-              <Link href="/plans">{t("openPlans")}</Link>
+              <Link href="/programs">{t("openPlans")}</Link>
             </Button>
           }
         />

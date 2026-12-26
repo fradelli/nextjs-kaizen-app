@@ -49,7 +49,7 @@ describe("TrainingPlanView", () => {
     expect(screen.getByText("Ativo")).toBeVisible();
     expect(screen.queryByText(/Versão|1\.1\.0/)).toBeNull();
     expect(screen.getByText("2 treinos")).toBeVisible();
-    expect(screen.getByRole("link", { name: "Planos" })).toHaveAttribute("href", "/plans");
+    expect(screen.getByRole("link", { name: "Programas" })).toHaveAttribute("href", "/programs");
     expect(screen.getByRole("button", { name: "Renomear Treino de força" })).toBeVisible();
     expect(screen.queryByText(/training_2026_09_v1/)).toBeNull();
   });
@@ -57,7 +57,7 @@ describe("TrainingPlanView", () => {
   it("lists main workouts as lettered cards in plan order, then warm-ups, each opening its page", () => {
     render(<TrainingPlanView plan={trainingPlanDetailFixture()} actions={actions()} />);
 
-    expect(screen.getByRole("heading", { level: 2, name: "Treinos do plano" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 2, name: "Treinos do programa" })).toBeVisible();
     const workouts = within(screen.getByRole("list", { name: "Treinos" })).getAllByRole("listitem");
     expect(workouts.map((workout) => workout.textContent)).toEqual([
       expect.stringMatching(/^APush Workout2 exercícios·Duração planejada:~ 40 min$/),
@@ -65,7 +65,7 @@ describe("TrainingPlanView", () => {
     ]);
     expect(within(workouts[0]!).getByRole("link", { name: "Push Workout" })).toHaveAttribute(
       "href",
-      `/plans/${planId}/t1`,
+      `/programs/${planId}/t1`,
     );
     const warmups = within(screen.getByRole("region", { name: "Aquecimentos" })).getAllByRole(
       "link",
@@ -94,7 +94,7 @@ describe("TrainingPlanView", () => {
     });
     expect(await screen.findByRole("link", { name: "Treino A" })).toHaveAttribute(
       "href",
-      `/plans/${planId}/t1`,
+      `/programs/${planId}/t1`,
     );
     expect(planActions.rename).not.toHaveBeenCalled();
   });
@@ -112,8 +112,8 @@ describe("TrainingPlanView", () => {
     const planActions = actions();
     render(<TrainingPlanView plan={trainingPlanDetailFixture()} actions={planActions} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Renomear Plano sem nome" }));
-    const field = screen.getByRole("textbox", { name: "Nome do plano" });
+    fireEvent.click(screen.getByRole("button", { name: "Renomear Programa sem nome" }));
+    const field = screen.getByRole("textbox", { name: "Nome do programa" });
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     fireEvent.change(field, { target: { value: "Calistenia" } });
     fireEvent.keyDown(field, { key: "Enter" });
@@ -147,11 +147,13 @@ describe("TrainingPlanView", () => {
 
     expect(screen.queryByText("Ativo")).toBeNull();
     expect(screen.queryByText(/Versão|versão/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Mais ações do plano" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações do programa" }));
     expect(await screen.findAllByRole("menuitem")).toHaveLength(2);
     fireEvent.click(screen.getByRole("menuitem", { name: "Tornar ativo" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("“Treino de força” deixa de ser o plano ativo.")).toBeVisible();
+    expect(
+      within(dialog).getByText("“Treino de força” deixa de ser o programa ativo."),
+    ).toBeVisible();
     fireEvent.click(within(dialog).getByRole("button", { name: "Tornar ativo" }));
 
     await waitFor(() => expect(navigation.refresh).toHaveBeenCalledOnce());
@@ -164,13 +166,13 @@ describe("TrainingPlanView", () => {
     const planActions = actions();
     render(<TrainingPlanView plan={trainingPlanDetailFixture()} actions={planActions} />);
 
-    const trigger = screen.getByRole("button", { name: "Mais ações do plano" });
+    const trigger = screen.getByRole("button", { name: "Mais ações do programa" });
     fireEvent.click(trigger);
     const items = await screen.findAllByRole("menuitem");
     expect(items.map((item) => item.textContent)).toEqual(["Excluir"]);
     fireEvent.click(items[0]!);
     const dialog = await screen.findByRole("dialog", {
-      name: "O plano ativo não pode ser excluído",
+      name: "O programa ativo não pode ser excluído",
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Fechar" }));
     await waitFor(() => expect(trigger).toHaveFocus());
@@ -181,12 +183,12 @@ describe("TrainingPlanView", () => {
     const planActions = actions();
     render(<TrainingPlanView plan={inactive()} actions={planActions} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Mais ações do plano" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações do programa" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Excluir" }));
     const dialog = await screen.findByRole("dialog", { name: "Excluir “Antigo”?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
 
-    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/plans"));
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/programs"));
     expect(Object.fromEntries(vi.mocked(planActions.remove).mock.calls[0]![0])).toEqual({
       planVersionId: "older",
     });
@@ -218,8 +220,10 @@ describe("TrainingPlanView", () => {
     const trigger = screen.getByRole("button", { name: "Mais ações: Push Warmup" });
     fireEvent.click(trigger);
     fireEvent.click(await screen.findByRole("menuitem", { name: "Vincular a um treino" }));
-    const dialog = await screen.findByRole("dialog", { name: "O plano ativo não muda aqui" });
-    expect(within(dialog).getByText("Torne outro plano ativo antes de mudar este.")).toBeVisible();
+    const dialog = await screen.findByRole("dialog", { name: "O programa ativo não muda aqui" });
+    expect(
+      within(dialog).getByText("Torne outro programa ativo antes de mudar este."),
+    ).toBeVisible();
     fireEvent.click(within(dialog).getByRole("button", { name: "Fechar" }));
     await waitFor(() => expect(trigger).toHaveFocus());
     expect(planActions.linkWarmup).not.toHaveBeenCalled();
@@ -265,7 +269,7 @@ describe("TrainingPlanView", () => {
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Vincular" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Torne outro plano ativo antes de mudar este.",
+      "Torne outro programa ativo antes de mudar este.",
     );
   });
 
@@ -298,8 +302,8 @@ describe("TrainingPlanView", () => {
       </NextIntlClientProvider>,
     );
 
-    expect(screen.getByRole("heading", { level: 1, name: "Unnamed plan" })).toBeVisible();
-    expect(screen.getByRole("heading", { level: 2, name: "Plan workouts" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Unnamed program" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 2, name: "Program workouts" })).toBeVisible();
     expect(screen.getByText("2 workouts")).toBeVisible();
   });
 });

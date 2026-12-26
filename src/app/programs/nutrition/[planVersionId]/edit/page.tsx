@@ -15,7 +15,7 @@ export default async function EditNutritionPlanPage({
   const plan = await queryNutritionPlan(planVersionId);
   if (!plan) notFound();
   if (plan.planVersionId !== planVersionId)
-    redirect(`/plans/nutrition/${encodeURIComponent(plan.planVersionId)}/edit`);
+    redirect(`/programs/nutrition/${encodeURIComponent(plan.planVersionId)}/edit`);
   return (
     <NutritionPlanEditor key={plan.planVersionId} plan={plan} save={saveNutritionPlanAction} />
   );

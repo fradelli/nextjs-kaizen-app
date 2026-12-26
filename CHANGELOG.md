@@ -19,6 +19,26 @@
 
 - Sem alterações nesta categoria.
 
+## 2026-12-26 — Plans are called programs in the interface (KZ-E12-T31)
+
+### Added
+
+- Sem alterações nesta categoria.
+
+### Changed
+
+- The interface says "Programa" and "Programa alimentar" ("Program" and "Nutrition program" in English) instead of "Plano", which stays free for paid subscription plans. Code, tables, and `data/` keep their names.
+- The pages under `/plans` moved to `/programs`. The old addresses do not redirect.
+- A workout added from a program is stored as "Treino do programa", and a planned rest as "Descanso previsto na programação semanal". Records already stored keep their text.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-25 — Map of the data of each account (KZ-E17-T07)
 
 ### Added

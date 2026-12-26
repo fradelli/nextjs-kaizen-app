@@ -29,9 +29,9 @@ describe("TrainingPlanWorkout", () => {
       />,
     );
 
-    expect(screen.getByRole("link", { name: "Voltar ao plano" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Voltar ao programa" })).toHaveAttribute(
       "href",
-      "/plans/8f0c2a61-6b1e-4c3d-9a57-2f4b1d0e9c11",
+      "/programs/8f0c2a61-6b1e-4c3d-9a57-2f4b1d0e9c11",
     );
     expect(screen.getByRole("heading", { level: 2, name: "Push Workout" })).toBeVisible();
     expect(screen.getByText("0/5")).toBeVisible();
@@ -65,7 +65,7 @@ describe("TrainingPlanWorkout", () => {
       "href",
       "/training",
     );
-    expect(screen.queryByRole("link", { name: "Voltar ao plano" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Voltar ao programa" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Iniciar treino" }));
     expect(screen.getByRole("combobox", { name: "Aquecimento" })).toHaveValue("pre_t1");
   });
@@ -103,12 +103,12 @@ describe("TrainingPlanWorkout", () => {
     [
       "a workout of a plan that is not active",
       trainingPlanWorkoutFixture("t1", trainingPlanDetailFixture({ active: false })),
-      "Só o plano ativo permite iniciar um treino.",
+      "Só o programa ativo permite iniciar um treino.",
     ],
     [
       "a warm-up",
       trainingPlanWorkoutFixture("pre_fv"),
-      "O aquecimento começa junto com um treino do plano.",
+      "O aquecimento começa junto com um treino do programa.",
     ],
   ])("offers no start on %s", (_case, workout, notice) => {
     render(

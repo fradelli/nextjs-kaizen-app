@@ -20,7 +20,7 @@ export default async function PlanPage({ params }: { params: Promise<{ planId: s
   if (!plan) notFound();
   // A plan reads as one plan: an earlier composition opens the one the list shows.
   const shown = pickShownTrainingPlanVersion(plan.versions);
-  if (shown && shown.id !== plan.id) redirect(`/plans/${encodeURIComponent(shown.id)}`);
+  if (shown && shown.id !== plan.id) redirect(`/programs/${encodeURIComponent(shown.id)}`);
 
   // Workouts start from their own page, never from the plan.
   return (

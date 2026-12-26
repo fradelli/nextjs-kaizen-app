@@ -24,7 +24,7 @@ export function NutritionDayPage({ day, actions }: NutritionDayPageProps) {
           description={t("noPlanDescription")}
           actions={
             <Button asChild>
-              <Link href="/plans/nutrition">{t("choosePlan")}</Link>
+              <Link href="/programs/nutrition">{t("choosePlan")}</Link>
             </Button>
           }
         />

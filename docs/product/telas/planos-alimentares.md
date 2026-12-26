@@ -8,7 +8,7 @@
 
 ## Approved decisions (2026-12-22)
 
-1. Nutrition plans live under Planos, beside training, with a "Treino · Alimentação" switch (`/plans` and `/plans/nutrition`). The list shows no visible page title; "Novo plano" sits beside the search, below the switch (changed on 2026-12-24 to match training).
+1. Nutrition plans live under Programas, beside training, with a "Treino · Alimentação" switch (`/programs` and `/programs/nutrition`). The list shows no visible page title; "Novo programa" sits beside the search, below the switch (changed on 2026-12-24 to match training).
 2. A plan can be saved with a name only. Activation needs at least one day type with a meal that has an option; the server refuses it otherwise and the screen says why.
 3. An existing imported plan can be edited: the save creates a new version and keeps the original. What the editor does not show (item alternatives and other item fields, carbohydrate modules and limits, energy band status, timing rules, follow-up rules, unknowns, option references, and plan policy) is carried over on the server.
 4. An import never replaces a plan already active. Plans are no longer imported (KZ-E12-T26 removes the import).
@@ -23,11 +23,11 @@ The editor follows the [training plans page](planos.md) and the content-page rul
 
 ## 1. Enter and choose
 
-Route proposal: `/plans/nutrition`, reached from **Planos** with a "Treino · Alimentação" switch at the top, so training keeps `/plans`. The nutrition page of the day (KZ-E07-T01) links here when there is no plan.
+Route proposal: `/programs/nutrition`, reached from **Programas** with a "Treino · Alimentação" switch at the top, so training keeps `/programs`. The nutrition page of the day (KZ-E07-T01) links here when there is no plan.
 
 | State | What the person sees |
 | --- | --- |
-| No plan | `Empty` with "Você ainda não tem um plano alimentar"; "Novo plano" stays beside the search. No example plan is offered. |
+| No plan | `Empty` with "Você ainda não tem um programa alimentar"; "Novo programa" stays beside the search. No example plan is offered. |
 | Plans | The same list and card as the training plans: the active plan first, marked "Ativo"; then the others, with a search by name. Each card shows the name, a pencil that renames the plan, and the number of day types and of meals. The whole card opens the plan, where "Editar" is. The "⋯" menu, in the top right corner, holds "Tornar ativo" and "Excluir". "Excluir" asks first and hides the plan: the meals already recorded stay. The active plan is not deleted; a notice asks to make another plan active first. |
 | Imported plan | Same card. The detail shows the approval and use policy copied from the import, labelled as written in the plan file. |
 
@@ -47,10 +47,10 @@ Ordering uses "Subir" and "Descer" buttons, which work by keyboard and touch. Re
 
 ## 4. Save, conflict, and activation
 
-- "Salvar plano" sits in a bar fixed at the bottom of the editor; on a phone the bar stays above the bottom navigation.
-- "Salvar plano" stores the whole plan in one request with a repeat-safe key and the revision the edit started from. The button shows "Salvando…" and the page announces "Salvo" only after the server answers.
+- "Salvar programa" sits in a bar fixed at the bottom of the editor; on a phone the bar stays above the bottom navigation.
+- "Salvar programa" stores the whole plan in one request with a repeat-safe key and the revision the edit started from. The button shows "Salvando…" and the page announces "Salvo" only after the server answers.
 - Invalid fields keep their values; focus moves to the first error, and the error sits under its field.
-- If someone saved a newer version meanwhile, the editor keeps what the person typed and shows "Este plano mudou desde que você abriu" with "Ver versão nova" (opens it in a dialog, read-only) and "Manter minhas alterações" (saves again against the newer revision).
+- If someone saved a newer version meanwhile, the editor keeps what the person typed and shows "Este programa mudou desde que você abriu" with "Ver versão nova" (opens it in a dialog, read-only) and "Manter minhas alterações" (saves again against the newer revision).
 - A meal already recorded keeps showing what was planned that day: saving a plan with recorded meals creates a new version instead of changing the old one.
 - "Tornar ativo" opens a dialog naming the plan that will stop being active. Confirming changes the active plan of the workspace only.
 - Leaving the editor with unsaved changes asks for confirmation.
@@ -68,7 +68,7 @@ At 390 px the editor is one column, buttons are at least 44 px tall, and the sav
 
 | Question | Recommendation |
 | --- | --- |
-| Where does the editor live: `/plans/nutrition` under Planos, or under the nutrition page? | Under Planos, beside training, so plans are always edited in one place. |
+| Where does the editor live: `/programs/nutrition` under Programas, or under the nutrition page? | Under Programas, beside training, so plans are always edited in one place. |
 | Can a plan be saved while incomplete (no day type, no meal)? | Yes, with a name only; activation requires at least one day type with one meal that has one option. |
 | Are carbohydrate modules editable in the app? | Not in this task. Keep them on imported plans only; they need their own definition before a person writes them. |
 | Are times per day type (timing rules) editable? | Not in this task. A meal has one optional time; imported timing rules stay read-only. |

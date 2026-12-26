@@ -39,9 +39,9 @@ describe("AppShellNavigation", () => {
       "href",
       "/nutrition?date=2026-09-28",
     );
-    expect(screen.getByRole("link", { name: "Planos" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Programas" })).toHaveAttribute(
       "href",
-      "/plans?date=2026-09-28",
+      "/programs?date=2026-09-28",
     );
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
   });
@@ -55,7 +55,7 @@ describe("AppShellNavigation", () => {
       "Alimentação",
       "Treinos",
       "Agenda",
-      "Planos",
+      "Programas",
     ]);
     expect(within(navigation).getByRole("link", { name: "Alimentação" })).toHaveAttribute(
       "href",
@@ -73,11 +73,11 @@ describe("AppShellNavigation", () => {
       "href",
       "/workout",
     );
-    expect(within(navigation).getByRole("link", { name: "Planos" })).toHaveAttribute(
+    expect(within(navigation).getByRole("link", { name: "Programas" })).toHaveAttribute(
       "href",
-      "/plans",
+      "/programs",
     );
-    expect(within(navigation).getByRole("link", { name: "Planos" })).not.toHaveAttribute(
+    expect(within(navigation).getByRole("link", { name: "Programas" })).not.toHaveAttribute(
       "aria-current",
     );
   });
@@ -91,15 +91,21 @@ describe("AppShellNavigation", () => {
     expect(screen.getByRole("link", { name: "Alimentação" })).not.toHaveAttribute("aria-current");
   });
 
-  it.each(["/plans", "/plans/training_2026_09_v1"])("marca Planos como atual em %s", (pathname) => {
-    vi.mocked(usePathname).mockReturnValue(pathname);
+  it.each(["/programs", "/programs/training_2026_09_v1"])(
+    "marca Programas como atual em %s",
+    (pathname) => {
+      vi.mocked(usePathname).mockReturnValue(pathname);
 
-    render(<AppShellNavigation />);
+      render(<AppShellNavigation />);
 
-    expect(screen.getByRole("link", { name: "Planos" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Agenda" })).not.toHaveAttribute("aria-current");
-    expect(screen.getByRole("link", { name: "Alimentação" })).not.toHaveAttribute("aria-current");
-  });
+      expect(screen.getByRole("link", { name: "Programas" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      expect(screen.getByRole("link", { name: "Agenda" })).not.toHaveAttribute("aria-current");
+      expect(screen.getByRole("link", { name: "Alimentação" })).not.toHaveAttribute("aria-current");
+    },
+  );
 });
 
 describe("AppShellNavigation current item", () => {
@@ -117,20 +123,20 @@ describe("AppShellNavigation current item", () => {
 
   it.each([
     ["/training", ""],
-    ["/plans/plan-1/t1", "from=training"],
+    ["/programs/plan-1/t1", "from=training"],
   ])("marks only Treinos on %s?%s", (pathname, search) => {
     expect(currentItems(pathname, search)).toEqual(["Treinos"]);
   });
 
   it.each([
-    ["/plans/plan-1/t1", ""],
-    ["/plans/plan-1/t1", "from=https://evil"],
-    ["/plans/plan-1/t1", "from=//evil"],
-    ["/plans/plan-1/t1", "from=training&from=training"],
-    ["/plans/plan-1", "from=training"],
-    ["/plans", "from=training"],
-  ])("marks only Planos on %s?%s", (pathname, search) => {
-    expect(currentItems(pathname, search)).toEqual(["Planos"]);
+    ["/programs/plan-1/t1", ""],
+    ["/programs/plan-1/t1", "from=https://evil"],
+    ["/programs/plan-1/t1", "from=//evil"],
+    ["/programs/plan-1/t1", "from=training&from=training"],
+    ["/programs/plan-1", "from=training"],
+    ["/programs", "from=training"],
+  ])("marks only Programas on %s?%s", (pathname, search) => {
+    expect(currentItems(pathname, search)).toEqual(["Programas"]);
   });
 });
 

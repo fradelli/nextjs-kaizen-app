@@ -15,6 +15,6 @@ export default async function NutritionPlanPage({
   if (!plan) notFound();
   // An earlier version's address opens the current one.
   if (plan.planVersionId !== planVersionId)
-    redirect(`/plans/nutrition/${encodeURIComponent(plan.planVersionId)}`);
+    redirect(`/programs/nutrition/${encodeURIComponent(plan.planVersionId)}`);
   return <NutritionPlanView plan={plan} />;
 }

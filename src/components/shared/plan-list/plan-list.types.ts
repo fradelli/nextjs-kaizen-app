@@ -25,7 +25,7 @@ export type PlanListProps = Readonly<{
   /** The icon of every plan of this list. */
   icon: ReactNode;
   plans: readonly PlanListItem[];
-  /** Where "Novo plano" goes; without it, creating is shown as unavailable. */
+  /** Where "Novo programa" goes; without it, creating is shown as unavailable. */
   newPlanHref?: string;
   nameMaxLength: number;
   /** Returns the message of a failure, or `null` when the name was saved. */

@@ -74,7 +74,7 @@ export async function saveNutritionPlanAction(input: unknown): Promise<SaveNutri
   const parsed = saveSchema.safeParse(input);
   if (!parsed.success) return invalidSave("payload");
   const result = await saveNutritionPlan(dependencies(), parsed.data);
-  if (result.status === "saved") revalidatePath("/plans", "layout");
+  if (result.status === "saved") revalidatePath("/programs", "layout");
   return result;
 }
 
@@ -90,7 +90,7 @@ export async function renameNutritionPlanAction(
     idempotencyKey: randomUUID(),
   });
   if (result.status === "saved") {
-    revalidatePath("/plans", "layout");
+    revalidatePath("/programs", "layout");
     revalidatePath("/nutrition");
   }
   return result;
@@ -104,7 +104,7 @@ export async function deleteNutritionPlanAction(
   const parsed = activateSchema.safeParse(input);
   if (!parsed.success) return { status: "invalid" };
   const result = await deleteNutritionPlan(dependencies(), parsed.data);
-  if (result.status === "saved") revalidatePath("/plans", "layout");
+  if (result.status === "saved") revalidatePath("/programs", "layout");
   return result;
 }
 
@@ -117,7 +117,7 @@ export async function activateNutritionPlanAction(
   if (!parsed.success) return { status: "invalid" };
   const result = await activateNutritionPlan(dependencies(), parsed.data);
   if (result.status === "saved") {
-    revalidatePath("/plans", "layout");
+    revalidatePath("/programs", "layout");
     revalidatePath("/nutrition");
   }
   return result;

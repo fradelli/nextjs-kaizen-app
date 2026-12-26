@@ -56,30 +56,30 @@ async function makeActive(name: string) {
 
 function saveName(value: string) {
   fireEvent.click(screen.getByRole("button", { name: /^Renomear / }));
-  const field = screen.getByRole("textbox", { name: "Nome do plano" });
+  const field = screen.getByRole("textbox", { name: "Nome do programa" });
   fireEvent.change(field, { target: { value } });
   fireEvent.keyDown(field, { key: "Enter" });
 }
 
 describe("NutritionPlanList", () => {
-  it("opens each plan, links Novo plano, and names a plan without a name", () => {
+  it("opens each plan, links Novo programa, and names a plan without a name", () => {
     setup([plan({ active: true }), plan({ planId: "p2", planVersionId: "v2", name: "" })]);
-    expect(screen.getByRole("heading", { level: 1, name: "Planos alimentares" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Programas alimentares" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Alimentação" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    expect(screen.getByRole("link", { name: "Novo plano" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Novo programa" })).toHaveAttribute(
       "href",
-      "/plans/nutrition/new",
+      "/programs/nutrition/new",
     );
     expect(screen.getByRole("link", { name: "Semana comum" })).toHaveAttribute(
       "href",
-      "/plans/nutrition/v1",
+      "/programs/nutrition/v1",
     );
-    expect(screen.getByRole("link", { name: "Plano sem nome" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Programa sem nome" })).toBeVisible();
     expect(screen.getAllByText("1 tipo de dia · 2 refeições")).toHaveLength(2);
-    expect(screen.getByRole("searchbox", { name: "Buscar plano" })).toBeVisible();
+    expect(screen.getByRole("searchbox", { name: "Buscar programa" })).toBeVisible();
   });
 
   it("activates the plan after confirmation", async () => {
@@ -88,7 +88,7 @@ describe("NutritionPlanList", () => {
       plan({}),
     ]);
     const dialog = await makeActive("Semana comum");
-    expect(within(dialog).getByText(/“Atual” deixa de ser o plano ativo/)).toBeVisible();
+    expect(within(dialog).getByText(/“Atual” deixa de ser o programa ativo/)).toBeVisible();
     fireEvent.click(within(dialog).getByRole("button", { name: "Tornar ativo" }));
     await waitFor(() => expect(activate).toHaveBeenCalledWith({ planVersionId: "v1" }));
   });
@@ -103,7 +103,7 @@ describe("NutritionPlanList", () => {
     const dialog = await screen.findByRole("dialog", { name: "Excluir “Antigo”?" });
     expect(
       within(dialog).getByText(
-        "O plano sai da lista. As refeições já registradas continuam no histórico.",
+        "O programa sai da lista. As refeições já registradas continuam no histórico.",
       ),
     ).toBeVisible();
     fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
@@ -117,20 +117,22 @@ describe("NutritionPlanList", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: "Excluir" }));
     const dialog = await screen.findByRole("dialog", { name: "Excluir “Antigo”?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Torne outro plano ativo");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Torne outro programa ativo",
+    );
   });
 
   it("says what the first active plan becomes", async () => {
     setup([plan({})]);
     expect(await makeActive("Semana comum")).toHaveAccessibleDescription(
-      /Ele passa a ser o seu plano alimentar\./,
+      /Ele passa a ser o seu programa alimentar\./,
     );
   });
 
   it("explains instead of activating an incomplete plan", async () => {
     const { activate } = setup([plan({ activatable: false })]);
     expect(await makeActive("Semana comum")).toHaveAccessibleName(
-      "Este plano ainda está incompleto",
+      "Este programa ainda está incompleto",
     );
     expect(activate).not.toHaveBeenCalled();
   });
@@ -144,7 +146,7 @@ describe("NutritionPlanList", () => {
 
   it.each([
     ["invalid", "Informe um nome com até 80 caracteres."],
-    ["not_found", "Este plano não existe mais. Recarregue a página."],
+    ["not_found", "Este programa não existe mais. Recarregue a página."],
     ["conflict", "Não foi possível salvar. Tente novamente."],
   ] as const)("keeps the field open when the rename is %s", async (status, message) => {
     setup([plan({})], status);

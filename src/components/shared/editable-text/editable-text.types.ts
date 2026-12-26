@@ -9,7 +9,7 @@ export type EditableTextProps = Readonly<{
   /** How the text shows when it is not being edited; it receives the text to show. */
   children: (value: string | null) => ReactNode;
   onSave: EditableTextSave;
-  /** Names the text, for the field: "Nome do plano". */
+  /** Names the text, for the field: "Nome do programa". */
   label: string;
   /** Names the pencil from the text shown now: "Renomear Treino 2". */
   editLabel: (value: string | null) => string;
