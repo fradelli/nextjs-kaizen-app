@@ -7,5 +7,5 @@ export const APP_SHELL_NAVIGATION_ITEMS = [
   { href: "/nutrition", labelKey: "nutrition", icon: Utensils },
   { href: TRAINING_PAGE_HREF, labelKey: "trainingPage", icon: Dumbbell },
   { href: "/workout", labelKey: "training", icon: CalendarDays },
-  { href: "/plans", labelKey: "plans", icon: ClipboardList },
+  { href: "/programs", labelKey: "plans", icon: ClipboardList },
 ] as const satisfies readonly AppShellNavigationItem[];

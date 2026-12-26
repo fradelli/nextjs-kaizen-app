@@ -19,7 +19,7 @@ import type { PlanListItem, PlanListProps } from "./plan-list.types";
 import { filterPlansByName } from "./plan-list.utils";
 
 /**
- * The page of the plans of one kind: switch, search, "Novo plano", and one card per plan. Training
+ * The page of the plans of one kind: switch, search, "Novo programa", and one card per plan. Training
  * and nutrition show this same page; only the texts, the icon, and the actions behind it differ.
  */
 export function PlanList({

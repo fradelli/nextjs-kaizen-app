@@ -9,10 +9,10 @@
 ## Page
 
 - Route: `/nutrition`, with `?date=YYYY-MM-DD`. A missing or invalid date opens today in America/Sao_Paulo.
-- The page does not repeat its own name as a visible title (owner rule, 2026-12-22). The visible `h1` is the active plan's name, which wraps on a phone, with "Trocar plano" beside it, linking to `/plans/nutrition`.
+- The page does not repeat its own name as a visible title (owner rule, 2026-12-22). The visible `h1` is the active plan's name, which wraps on a phone, with "Trocar programa" beside it, linking to `/programs/nutrition`.
 - Below it: the date and the calendar's date controls, shared with `/workout` (`DateStepLink` and `DateTodayControl` in `src/components/shared/`): ghost arrows for the previous and next day and "Hoje" in the middle, with a tooltip and the "T" shortcut. On today, "Hoje" shows as current and is disabled.
 - While the page loads, the shared route loading shows, as on Treinos.
-- No active plan: a visually hidden `h1` "Alimentação" and the same empty state as Treinos, with "Escolher em Planos".
+- No active plan: a visually hidden `h1` "Alimentação" and the same empty state as Treinos, with "Escolher em Programas".
 - The plan changes only in Plans. A day with recorded meals keeps the plan version they were recorded with.
 
 ## Day type

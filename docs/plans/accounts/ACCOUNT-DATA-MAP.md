@@ -220,9 +220,9 @@ KZ-E17-T05 replaces the application uses.
 | `src/lib/security/workspace.ts` | Defines `resolveFixedWorkspace` |
 | `src/lib/env/server.ts` | Reads `PERSONAL_WORKSPACE_ID` |
 | `src/app/nutrition/nutrition-day-actions.ts` | Meal records |
-| `src/app/plans/nutrition/nutrition-plan-actions.ts` | Nutrition plan writes |
-| `src/app/plans/training-plan-actions.ts` | Training plan writes |
-| `src/app/plans/training-start-actions.ts` | Starting a workout from a plan |
+| `src/app/programs/nutrition/nutrition-plan-actions.ts` | Nutrition plan writes |
+| `src/app/programs/training-plan-actions.ts` | Training plan writes |
+| `src/app/programs/training-start-actions.ts` | Starting a workout from a plan |
 | `src/app/workout/schedule-actions.ts` | Schedule writes |
 | `src/app/workout/training-actions.ts` | Workout writes |
 | `src/features/nutrition/data/nutrition-day-queries.ts` | Diet reads |
@@ -234,7 +234,7 @@ KZ-E17-T05 replaces the application uses.
 | `scripts/ensure-fixed-workspace.ts` | Creates the fixed workspace; KZ-E17-T04 decides if local setup still needs it |
 | `scripts/import-versioned-plan-definitions.ts` | Imports the plans into the fixed workspace; KZ-E12-T26 removes it |
 
-Tests that use it: `src/app/plans/training-plan-actions.test.ts`, `src/app/plans/nutrition/nutrition-plan-actions.test.ts`, `src/features/training/data/training-queries.test.ts`, `src/lib/security/workspace.test.ts`, and `src/lib/env/server.test.ts`. The `Build` job of `.github/workflows/ci.yml` and `playwright.schedule.config.ts` set the variable.
+Tests that use it: `src/app/programs/training-plan-actions.test.ts`, `src/app/programs/nutrition/nutrition-plan-actions.test.ts`, `src/features/training/data/training-queries.test.ts`, `src/lib/security/workspace.test.ts`, and `src/lib/env/server.test.ts`. The `Build` job of `.github/workflows/ci.yml` and `playwright.schedule.config.ts` set the variable.
 
 ### Old active plan per environment
 

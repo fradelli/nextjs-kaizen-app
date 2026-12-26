@@ -45,12 +45,12 @@ function activate() {
 }
 
 function cards() {
-  return within(screen.getByRole("list", { name: "Planos de treino" })).getAllByRole("listitem");
+  return within(screen.getByRole("list", { name: "Programas de treino" })).getAllByRole("listitem");
 }
 
 function editName(card: HTMLElement) {
   fireEvent.click(within(card).getByRole("button", { name: /^Renomear / }));
-  return within(card).getByRole("textbox", { name: "Nome do plano" });
+  return within(card).getByRole("textbox", { name: "Nome do programa" });
 }
 
 describe("TrainingPlanList", () => {
@@ -62,17 +62,17 @@ describe("TrainingPlanList", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { level: 1, name: "Planos" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Programas" })).toBeVisible();
     const [first, second] = cards();
     expect(within(first!).getByRole("link", { name: "Treino de força" })).toHaveAttribute(
       "href",
-      "/plans/a",
+      "/programs/a",
     );
     expect(within(first!).getByText("Ativo")).toBeVisible();
     expect(within(first!).getByText("3 treinos")).toBeVisible();
-    expect(within(second!).getByRole("link", { name: "Plano sem nome" })).toHaveAttribute(
+    expect(within(second!).getByRole("link", { name: "Programa sem nome" })).toHaveAttribute(
       "href",
-      "/plans/b",
+      "/programs/b",
     );
     expect(within(second!).queryByText("Ativo")).toBeNull();
     expect(screen.queryByText(/training_2026_09_v1|versão|Abrir/)).toBeNull();
@@ -86,12 +86,12 @@ describe("TrainingPlanList", () => {
         actions={{ rename: rename(), activate: activate(), remove: removeAction }}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Mais ações: Plano sem nome" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações: Programa sem nome" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Excluir" }));
-    const dialog = await screen.findByRole("dialog", { name: "Excluir “Plano sem nome”?" });
+    const dialog = await screen.findByRole("dialog", { name: "Excluir “Programa sem nome”?" });
     expect(
       within(dialog).getByText(
-        "O plano sai da lista. Os treinos já feitos continuam no histórico.",
+        "O programa sai da lista. Os treinos já feitos continuam no histórico.",
       ),
     ).toBeVisible();
     fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
@@ -109,7 +109,7 @@ describe("TrainingPlanList", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Novo plano" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Novo programa" })).toBeDisabled();
   });
 
   it("activates a plan from its menu after confirmation", async () => {
@@ -120,7 +120,7 @@ describe("TrainingPlanList", () => {
         actions={{ rename: rename(), activate: activateAction, remove: activate() }}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Mais ações: Plano sem nome" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações: Programa sem nome" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Tornar ativo" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Tornar ativo" }));
@@ -222,7 +222,7 @@ describe("TrainingPlanList", () => {
     );
 
     expect(
-      screen.getByRole("heading", { level: 2, name: "Você ainda não tem um plano de treino" }),
+      screen.getByRole("heading", { level: 2, name: "Você ainda não tem um programa de treino" }),
     ).toBeVisible();
     expect(screen.queryByRole("list")).toBeNull();
   });

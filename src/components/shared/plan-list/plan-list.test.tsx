@@ -23,7 +23,7 @@ const strength: PlanListItem = {
   planVersionId: "v1",
   name: "Treino de força",
   active: true,
-  href: "/plans/v1",
+  href: "/programs/v1",
   summary: "3 treinos",
 };
 const unnamed: PlanListItem = {
@@ -32,16 +32,16 @@ const unnamed: PlanListItem = {
   planVersionId: "v2",
   name: null,
   active: false,
-  href: "/plans/v2",
+  href: "/programs/v2",
   summary: "1 treino",
 };
 
 function setup(overrides: Partial<PlanListProps> = {}) {
   const props: PlanListProps = {
     domain: "training",
-    title: "Planos",
+    title: "Programas",
     listLabel: "Lista",
-    emptyTitle: "Nenhum plano",
+    emptyTitle: "Nenhum programa",
     emptyDescription: "Vazio",
     icon: null,
     plans: [strength, unnamed],
@@ -58,7 +58,9 @@ function setup(overrides: Partial<PlanListProps> = {}) {
 
 const cards = () => within(screen.getByRole("list", { name: "Lista" })).getAllByRole("listitem");
 const search = (value: string) =>
-  fireEvent.change(screen.getByRole("searchbox", { name: "Buscar plano" }), { target: { value } });
+  fireEvent.change(screen.getByRole("searchbox", { name: "Buscar programa" }), {
+    target: { value },
+  });
 
 async function openMenu(name: string) {
   const trigger = screen.getByRole("button", { name: `Mais ações: ${name}` });
@@ -69,16 +71,16 @@ async function openMenu(name: string) {
 describe("PlanList", () => {
   it("shows the switch, the hidden title, and each plan with its badge and summary", () => {
     setup();
-    expect(screen.getByRole("heading", { level: 1, name: "Planos" })).toHaveClass("sr-only");
+    expect(screen.getByRole("heading", { level: 1, name: "Programas" })).toHaveClass("sr-only");
     expect(screen.getByRole("link", { name: "Treino" })).toHaveAttribute("aria-current", "page");
     const [first, second] = cards();
     expect(within(first!).getByRole("link", { name: "Treino de força" })).toHaveAttribute(
       "href",
-      "/plans/v1",
+      "/programs/v1",
     );
     expect(within(first!).getByText("Ativo")).toBeVisible();
     expect(within(first!).getByText("3 treinos")).toBeVisible();
-    expect(within(second!).getByRole("link", { name: "Plano sem nome" })).toBeVisible();
+    expect(within(second!).getByRole("link", { name: "Programa sem nome" })).toBeVisible();
     expect(within(second!).queryByText("Ativo")).toBeNull();
   });
 
@@ -88,26 +90,26 @@ describe("PlanList", () => {
     expect(cards()).toHaveLength(1);
     search("calistenia");
     expect(screen.queryByRole("list")).toBeNull();
-    expect(screen.getByRole("status")).toHaveTextContent("Nenhum plano com “calistenia”.");
+    expect(screen.getByRole("status")).toHaveTextContent("Nenhum programa com “calistenia”.");
   });
 
-  it("links Novo plano, or shows it as unavailable without an address", () => {
+  it("links Novo programa, or shows it as unavailable without an address", () => {
     setup({ newPlanHref: "/new" });
-    expect(screen.getByRole("link", { name: "Novo plano" })).toHaveAttribute("href", "/new");
+    expect(screen.getByRole("link", { name: "Novo programa" })).toHaveAttribute("href", "/new");
     cleanup();
     setup();
-    expect(screen.getByRole("button", { name: "Novo plano" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Novo programa" })).toBeDisabled();
   });
 
-  it("keeps the search and Novo plano when there is no plan", () => {
+  it("keeps the search and Novo programa when there is no plan", () => {
     setup({ plans: [], newPlanHref: "/new" });
-    expect(screen.getByRole("heading", { level: 2, name: "Nenhum plano" })).toBeVisible();
-    expect(screen.getAllByRole("link", { name: "Novo plano" })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 2, name: "Nenhum programa" })).toBeVisible();
+    expect(screen.getAllByRole("link", { name: "Novo programa" })).toHaveLength(1);
   });
 
   it("holds Tornar ativo and Excluir in the menu; the active plan has only Excluir", async () => {
     setup();
-    const { menu } = await openMenu("Plano sem nome");
+    const { menu } = await openMenu("Programa sem nome");
     expect(
       within(menu)
         .getAllByRole("menuitem")
@@ -124,12 +126,14 @@ describe("PlanList", () => {
 
   it("activates after confirmation, naming the plan that stops being active", async () => {
     const { activate } = setup({ activationNote: "Nada muda no histórico." });
-    const { menu } = await openMenu("Plano sem nome");
+    const { menu } = await openMenu("Programa sem nome");
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Tornar ativo" }));
     const dialog = await screen.findByRole("dialog", {
-      name: "Tornar “Plano sem nome” o plano ativo?",
+      name: "Tornar “Programa sem nome” o programa ativo?",
     });
-    expect(within(dialog).getByText(/“Treino de força” deixa de ser o plano ativo/)).toBeVisible();
+    expect(
+      within(dialog).getByText(/“Treino de força” deixa de ser o programa ativo/),
+    ).toBeVisible();
     expect(within(dialog).getByText(/Nada muda no histórico/)).toBeVisible();
     fireEvent.click(within(dialog).getByRole("button", { name: "Tornar ativo" }));
     await waitFor(() => expect(activate).toHaveBeenCalledWith(unnamed));
@@ -139,7 +143,7 @@ describe("PlanList", () => {
     const { activate } = setup({
       activationBlock: () => ({ title: "Incompleto", description: "Falta uma refeição." }),
     });
-    const { trigger, menu } = await openMenu("Plano sem nome");
+    const { trigger, menu } = await openMenu("Programa sem nome");
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Tornar ativo" }));
     const dialog = await screen.findByRole("dialog", { name: "Incompleto" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Fechar" }));
@@ -151,7 +155,7 @@ describe("PlanList", () => {
     const rename = vi.fn(async () => "Não foi possível salvar.");
     setup({ rename });
     fireEvent.click(screen.getByRole("button", { name: "Renomear Treino de força" }));
-    const field = screen.getByRole("textbox", { name: "Nome do plano" });
+    const field = screen.getByRole("textbox", { name: "Nome do programa" });
     fireEvent.change(field, { target: { value: "Força" } });
     fireEvent.keyDown(field, { key: "Enter" });
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível salvar.");
@@ -160,9 +164,9 @@ describe("PlanList", () => {
 
   it("deletes after confirmation, says what the history keeps, and moves the focus to the search", async () => {
     const { remove } = setup();
-    const { menu } = await openMenu("Plano sem nome");
+    const { menu } = await openMenu("Programa sem nome");
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Excluir" }));
-    const dialog = await screen.findByRole("dialog", { name: "Excluir “Plano sem nome”?" });
+    const dialog = await screen.findByRole("dialog", { name: "Excluir “Programa sem nome”?" });
     expect(within(dialog).getByText("Os treinos feitos continuam no histórico.")).toBeVisible();
     // The safe answer comes first and has the focus.
     const buttons = within(dialog).getAllByRole("button");
@@ -174,16 +178,16 @@ describe("PlanList", () => {
     await waitFor(() => expect(remove).toHaveBeenCalledWith(unnamed));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() =>
-      expect(screen.getByRole("searchbox", { name: "Buscar plano" })).toHaveFocus(),
+      expect(screen.getByRole("searchbox", { name: "Buscar programa" })).toHaveFocus(),
     );
   });
 
   it("keeps the dialog open with the error of a failed deletion, and cancels back to the menu", async () => {
     const remove = vi.fn(async () => "Não foi possível excluir.");
     setup({ remove });
-    const { trigger, menu } = await openMenu("Plano sem nome");
+    const { trigger, menu } = await openMenu("Programa sem nome");
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Excluir" }));
-    const dialog = await screen.findByRole("dialog", { name: "Excluir “Plano sem nome”?" });
+    const dialog = await screen.findByRole("dialog", { name: "Excluir “Programa sem nome”?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Não foi possível excluir.");
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
@@ -195,10 +199,10 @@ describe("PlanList", () => {
     const { trigger, menu } = await openMenu("Treino de força");
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Excluir" }));
     const dialog = await screen.findByRole("dialog", {
-      name: "O plano ativo não pode ser excluído",
+      name: "O programa ativo não pode ser excluído",
     });
     expect(
-      within(dialog).getByText("Torne outro plano ativo antes de excluir este."),
+      within(dialog).getByText("Torne outro programa ativo antes de excluir este."),
     ).toBeVisible();
     expect(
       within(dialog)

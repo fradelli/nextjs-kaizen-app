@@ -186,7 +186,7 @@ async function loadScheduledTrainingDay(
         restEntry && "session" in restEntry && restEntry.session === "rest_or_light_mobility"
           ? "Descanso ou mobilidade leve"
           : restEntry
-            ? "Descanso previsto no plano semanal"
+            ? "Descanso previsto na programação semanal"
             : null,
     },
   };
@@ -299,7 +299,7 @@ function buildPlannedActivity(
   if (!session || plannedStartMinute === null) {
     throw new TrainingProjectionError(
       "TRAINING_DEFINITION_INVALID",
-      `A sessão ${entry.session} não corresponde ao plano ativo ou está sem horário.`,
+      `A sessão ${entry.session} não corresponde ao programa ativo ou está sem horário.`,
     );
   }
   const plannedEndMinute = plannedStartMinute + roundUpToQuarterHour(session.targetDurationMinutes);

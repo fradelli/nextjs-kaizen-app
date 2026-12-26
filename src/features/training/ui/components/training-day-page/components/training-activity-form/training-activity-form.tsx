@@ -270,7 +270,7 @@ export function TrainingActivityForm({
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
-              <input type="hidden" name="name" value="Treino do plano" />
+              <input type="hidden" name="name" value="Treino do programa" />
             </Field>
           ) : (
             <input type="hidden" name="sessionId" value="" />

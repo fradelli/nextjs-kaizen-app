@@ -130,7 +130,7 @@ describe("schedule activity editing", () => {
   });
   it("hands plan training off to the executor selector", () => {
     render(<ScheduleActivityEditor editor={editor} />);
-    fireEvent.click(screen.getByRole("button", { name: "Treino do plano" }));
+    fireEvent.click(screen.getByRole("button", { name: "Treino do programa" }));
     expect(state.requestTraining).toHaveBeenCalledWith("2026-11-17", "09:00", "10:00");
     expect(state.setEditor).toHaveBeenCalledWith(null);
   });
