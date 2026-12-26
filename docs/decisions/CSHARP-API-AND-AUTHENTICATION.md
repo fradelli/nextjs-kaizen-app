@@ -4,7 +4,7 @@
 - **Area:** Access and backend architecture.
 - **Related tasks:** [KZ-E15-T01](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E15-accounts-and-csharp-api/T01-define-csharp-api-architecture.md), [KZ-E15-T02](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E15-accounts-and-csharp-api/T02-create-csharp-api-repository.md), [KZ-E15-T03](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E15-accounts-and-csharp-api/T03-implement-accounts-and-sessions.md), [KZ-E16-T01](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E16-backend-migration/T01-plan-migration-by-area.md), [KZ-E17-T03](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E17-google-sign-in-and-hosting/T03-add-google-sign-in.md), [KZ-E17-T04](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E17-google-sign-in-and-hosting/T04-link-workspaces-to-accounts.md).
 - **Date:** 2026-12-26.
-- **Status:** Proposed. The items under "Approved by the owner" are approved; the owner approves the rest by merging the pull request that adds this document.
+- **Status:** Approved by the owner on 2026-12-26.
 
 How the Kaizen web app uses its C# API for authentication, and how the product modules move into that API later. For anyone who builds a KZ-E15, KZ-E16, or KZ-E17 task.
 
@@ -19,11 +19,11 @@ Kaizen has no accounts. Every read and write uses the workspace that `src/lib/se
 - 2026-12-25: the technology and the four layers of the Suna C# API are the baseline.
 - 2026-12-26: the session is one opaque token in a cookie, which the API checks on each request. It keeps the Kaizen limits of 30 days idle and 90 days in total. This differs from the Suna access and refresh tokens.
 - 2026-12-26: the API uses the same PostgreSQL database as Next.js, with its own schema and role.
+- 2026-12-26: the remaining rules of this document, including the password hasher and policy, the common-password list, the linking rules, the request limits, the owner procedure, and the names and routes below.
 
-### Proposed here
+### Still open
 
-- Accept with this document: the password hasher and policy, the common-password list, the linking rules, the request limits, the owner procedure, and the names and routes below.
-- Still open: whether each environment's database is on Neon or on the VPS. The owner decides before KZ-E15-T08 for the preview and before KZ-E08-T06 for production.
+- Whether each environment's database is on Neon or on the VPS. The owner decides before KZ-E15-T08 for the preview and before KZ-E08-T06 for production.
 
 ## Architecture
 
@@ -288,7 +288,6 @@ KZ-E16-T01 plans the move, starting with nutrition. This document fixes only wha
 - Each protected request adds one call to the API, and the API becomes a dependency of every protected page. Both run on the same VPS.
 - Kaizen and Suna share the stack and the layers, not the session code.
 - The API adds the OpenID Connect handler and the Identity hasher, both from Microsoft.
-- These playbook tasks still describe refresh tokens or signing keys and need a planning change: KZ-E15-T03, KZ-E15-T08, KZ-E15-T10, KZ-E15-T11, and KZ-E08-T06.
 
 ## Replacements and references
 
