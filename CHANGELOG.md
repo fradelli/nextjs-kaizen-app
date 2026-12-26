@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-26 — C# API and authentication decision (KZ-E15-T01)
+
+### Added
+
+- `docs/decisions/CSHARP-API-AND-AUTHENTICATION.md` defines the layers of the C# API, who writes each database schema, the session, the three sign-in methods, and what must be ready before public signup.
+
+### Changed
+
+- The decisions on Google sign-in, database, privacy, and public mode point to the new decision and state what it replaces.
+- `docs/architecture/TARGET-ARCHITECTURE.md` shows the boundary between Next.js and the C# API.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-26 — Plans are called programs in the interface (KZ-E12-T31)
 
 ### Added

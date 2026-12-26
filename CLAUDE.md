@@ -29,7 +29,7 @@ The roadmap and the shared standards live in [`fradelli/playbook`](https://githu
 
 ## Product and architecture
 
-- Next.js full-stack with PostgreSQL and Prisma. Definitions live in Git and JSON; operation lives in the database. No separate backend or internal HTTP client.
+- Next.js full-stack with PostgreSQL and Prisma. Definitions live in Git and JSON; operation lives in the database. Accounts and sign-in go to a separate C# API ([decision](docs/decisions/CSHARP-API-AND-AUTHENTICATION.md)), which is not built yet; the product modules have no other backend or internal HTTP client.
 - P0 is public without authentication by explicit decision. The fixed workspace is resolved on the server. Authentication comes before multiple users or sensitive data.
 - Civil dates use `America/Sao_Paulo`; timestamps use UTC.
 - Server Actions validate origin, input, ownership, and concurrency on the server. Never accept `workspace_id` from the client.

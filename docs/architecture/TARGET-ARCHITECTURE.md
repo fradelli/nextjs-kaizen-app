@@ -13,6 +13,7 @@
 - Tarefa: `E03-T04`
 - Escopo: MVP pessoal de Dieta e Treino
 - Revisão visual: `E04-T06` substitui somente a fundação visual exclusiva local por [`@fradelli/ui`](../decisions/SHARED-DESIGN-SYSTEM-ADOPTION.md); as demais decisões de E03 permanecem válidas.
+- Backend revision: `KZ-E15-T01` (2026-12-26) adds a C# API for accounts and sessions, defined in [C# API and authentication](../decisions/CSHARP-API-AND-AUTHENTICATION.md). The API is not built yet. Until KZ-E17-T05, the fixed workspace and the public access described here stay in force.
 
 ## Drivers
 
@@ -66,6 +67,30 @@ PostgreSQL local / Neon por ambiente
 ```
 
 É uma única aplicação full-stack e um único banco por ambiente. O navegador não acessa o banco, e o servidor não faz requisição HTTP para suas próprias rotas.
+
+### C# Auth boundary
+
+This is the target after KZ-E17-T05:
+
+```text
+Browser (one origin)
+  └─ VPS proxy
+       ├─ /auth/*, /health/live, /health/ready ──> Kaizen C# API ──> schema auth (EF Core)
+       └─ everything else ───────────────────────> Next.js ────────> schema public (Prisma)
+                                                     └─ GET /auth/me, private network ──> Kaizen C# API
+```
+
+| Responsibility | Owner |
+| --- | --- |
+| Accounts, sign-in methods, sessions, and their limits | C# API |
+| Workspace, membership, schedule, training, and nutrition | Next.js, until KZ-E16 moves each module |
+| Which workspace a request may use | Next.js, from the account ID that the API confirms |
+
+- `src/lib/security/` holds the server-only session reader and the workspace resolver. The feature use cases keep receiving a workspace context and never call the API.
+- Next.js never creates, extends, or ends a session, and never reads the `auth` schema.
+- When the API does not answer, protected reads and writes stop.
+
+The session contract, the layers of the API, and the sign-in rules live only in [C# API and authentication](../decisions/CSHARP-API-AND-AUTHENTICATION.md).
 
 ## Estrutura de diretórios alvo
 
@@ -315,10 +340,11 @@ Server Actions são tratadas como endpoints públicos. Não se confia em compone
 No P0, existem somente quando há consumidor HTTP real:
 
 - health check sanitizado;
-- callbacks futuros de provedor, inexistentes no MVP;
 - automação operacional que não possa chamar código interno diretamente.
 
 Não existe REST interna, OpenAPI ou BFF separado para a própria UI.
+
+Next.js has no route under `/auth`: the C# API receives the provider callbacks. The generated client of `openapi/kaizen-api.json` serves only accounts and sessions.
 
 ## Rotas do P0
 
@@ -473,6 +499,8 @@ Não há autenticação, sessão ou pareamento nesta fase. Qualquer pessoa que a
 URL pode usar as operações expostas; autenticação real é obrigatória antes de
 múltiplos usuários ou dados considerados sensíveis.
 
+After KZ-E17-T05, a session resolver replaces the fixed one. Every page, Server Action, and Route Handler that uses workspace data checks the session through the C# API, next to the data access. See [Reading the session in Next.js](../decisions/CSHARP-API-AND-AUTHENTICATION.md#reading-the-session-in-nextjs).
+
 ### Security headers and trusted proxy
 
 `next.config.ts` sends these headers on every response:
@@ -497,6 +525,7 @@ The policy has no nonce. `script-src` keeps `'unsafe-inline'` for the inline scr
 - `dev`, `build`, `typecheck`, testes unitários, cobertura e integração geram o Client antes de executar sua ferramenta. Não depender de geração manual ou exclusiva da CI. O código gerado é ignorado pelo Git e não recebe edição manual.
 - Manter ESM e runtime Node do Next.js. Não importar convenções específicas de NestJS, CommonJS ou cascatas de outro projeto sem requisito aprovado. Tipos Prisma permanecem na camada de dados e são mapeados para contratos de aplicação.
 - Separar arquivos de schema sem mudar entidades não exige migration nova. Confirmar equivalência do schema e ausência de diferença SQL; migrations existentes permanecem intactas. Mudanças reais de modelo seguem o processo abaixo.
+- Prisma owns only the `public` schema. The C# API owns `auth`, with EF Core and its own roles and migration history. No Prisma model, query, migration, or foreign key refers to `auth`.
 
 ## Migrations
 
@@ -568,7 +597,7 @@ Cada incremento deve manter lint, tipos, testes, integridade e build verdes. Nã
 
 ## Alternativas rejeitadas no P0
 
-- NestJS, backend separado ou microserviços: duplicam deploy e contratos sem consumidor externo.
+- NestJS, backend separado ou microserviços: duplicam deploy e contratos sem consumidor externo. Replaced on 2026-12-25 by the owner for one C# API, which starts with accounts; microservices stay rejected.
 - REST/OpenAPI interna: adiciona serialização e manutenção entre partes do mesmo Next.js.
 - Monorepo para compartilhar UI: acopla ciclos de entrega independentes; o Design System permanece em repositório próprio e chega ao Kaizen por package versionado.
 - Edge Runtime: Prisma/PostgreSQL, criptografia e ferramentas operacionais usam Node com menos restrições.
@@ -578,7 +607,7 @@ Cada incremento deve manter lint, tipos, testes, integridade e build verdes. Nã
 - Prisma Accelerate: Neon já oferece pooling; outra camada não resolve requisito confirmado.
 - Redux ou TanStack Query: Server Components e estado local de formulário cobrem o P0.
 - Tailwind ou biblioteca de componentes: rejeição original de E03, substituída em E04-T06 após surgir um package compartilhado com ownership e consumidor reais; CSS Modules continuam válidos somente para composição local.
-- autenticação nesta fase: adiada enquanto há um único usuário e risco público aceito; os boundaries permitem o cutover futuro.
+- autenticação nesta fase: adiada enquanto há um único usuário e risco público aceito; os boundaries permitem o cutover futuro. KZ-E15 and KZ-E17 now plan that cutover.
 
 ## Fontes oficiais
 
