@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-26 — Kaizen Aurora brand (KZ-E10-T12)
+
+### Added
+
+- No additions.
+
+### Changed
+
+- The header and install hint use the approved Aurora sphere. The header wordmark uses Figtree 800.
+- The browser and installed-app icons use the Aurora kit.
+
+### Fixed
+
+- No fixes.
+
+### Removed
+
+- The former sun artwork and its animated light and halo.
+
 ## 2026-12-26 — C# API and authentication decision (KZ-E15-T01)
 
 ### Added

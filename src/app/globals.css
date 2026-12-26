@@ -8,12 +8,11 @@ a[href] {
 }
 
 /* Kept: @fradelli/ui has no opt-in static motion attribute; it reduces motion only under prefers-reduced-motion. */
-/* As camadas solares respeitam a preferência de movimento no CSS do logo. */
 html.kaizen-static-motion,
 html.kaizen-static-motion
   *:not([data-slot="status-indicator"][data-pulse="true"]):not([data-slot="dialog-content"]):not(
     [data-slot="alert-dialog-content"]
-  ):not([data-kaizen-solar-layer]),
+  ),
 html.kaizen-static-motion *::before,
 html.kaizen-static-motion *::after,
 html.kaizen-static-motion dialog::backdrop {

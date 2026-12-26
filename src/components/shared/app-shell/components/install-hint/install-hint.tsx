@@ -133,7 +133,7 @@ export function InstallHint() {
       className={`${styles.hint} bg-surface-elevated`}
     >
       <ItemMedia>
-        <Image src="/brand/kaizen-solar.png" alt="" width={32} height={32} />
+        <Image src="/brand/kaizen-symbol.png" alt="" width={32} height={32} />
       </ItemMedia>
       <ItemContent>
         <ItemTitle>{t("title")}</ItemTitle>
