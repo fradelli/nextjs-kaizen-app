@@ -4,7 +4,9 @@
 - **Area:** Access and hosting.
 - **Related tasks:** [KZ-E17-T01](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E17-google-sign-in-and-hosting/T01-decide-sign-in-and-hosting.md), [KZ-E17-T02](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E17-google-sign-in-and-hosting/T02-connect-kaizen-domain.md), [KZ-E17-T03](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E17-google-sign-in-and-hosting/T03-add-google-sign-in.md), [KZ-E17-T04](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E17-google-sign-in-and-hosting/T04-link-workspaces-to-accounts.md), [KZ-E17-T05](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E17-google-sign-in-and-hosting/T05-require-session-for-workspace-data.md), [KZ-E15-T01](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E15-accounts-and-csharp-api/T01-define-csharp-api-architecture.md).
 - **Date:** 2026-12-13.
-- **Status:** Approved by the owner on 2026-12-14.
+- **Status:** Approved by the owner on 2026-12-14. Partly replaced on 2026-12-26.
+
+> Update of 2026-12-26 (KZ-E15-T01): [C# API and authentication](CSHARP-API-AND-AUTHENTICATION.md) replaces the sign-in library, the Google-only rule, the tables, the owner binding, and the separate API hosts. Its [replacement table](CSHARP-API-AND-AUTHENTICATION.md#replacements-and-references) lists what stays, section by section.
 
 ## Context
 

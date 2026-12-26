@@ -46,6 +46,7 @@ Navegação por finalidade. Este catálogo não replica estados de tarefas; cons
 | --- | --- |
 | [Branches e ambientes](decisions/BRANCHING-AND-ENVIRONMENTS.md) | `docs/decisions/BRANCHING-AND-ENVIRONMENTS.md` |
 | [Governança de CI/CD](decisions/CI-CD-GOVERNANCE.md) | `docs/decisions/CI-CD-GOVERNANCE.md` |
+| [C# API and authentication](decisions/CSHARP-API-AND-AUTHENTICATION.md) | `docs/decisions/CSHARP-API-AND-AUTHENTICATION.md` |
 | [Transição da fonte de verdade](decisions/DATA-SOURCE-TRANSITION.md) | `docs/decisions/DATA-SOURCE-TRANSITION.md` |
 | [Banco de dados e ORM](decisions/DATABASE-AND-ORM.md) | `docs/decisions/DATABASE-AND-ORM.md` |
 | [Google sign-in and hosting](decisions/GOOGLE-SIGN-IN-AND-HOSTING.md) | `docs/decisions/GOOGLE-SIGN-IN-AND-HOSTING.md` |

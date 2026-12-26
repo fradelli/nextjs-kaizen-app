@@ -4,7 +4,7 @@
 - **Área:** Acesso.
 - **Tarefas relacionadas:** [E05-T06](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E05-database-and-import/T06-implement-personal-access.md), [E06-T01](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E06-training-execution/T01-project-active-training-plan.md), [E07-T01](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E07-nutrition-execution/T01-project-active-nutrition-plan.md), [E05-T05](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E05-database-and-import/T05-validate-backup-and-restore.md), [E08-T02](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E08-personal-release/T02-protect-access.md).
 
-> Update approved on 2026-12-14 (KZ-E17-T01): [Google sign-in and hosting](GOOGLE-SIGN-IN-AND-HOSTING.md) defines the accounts, sessions, and memberships that replace this mode. This mode stays in force until KZ-E17-T05 requires a session for workspace data.
+> Update approved on 2026-12-14 (KZ-E17-T01): [Google sign-in and hosting](GOOGLE-SIGN-IN-AND-HOSTING.md) defines the accounts, sessions, and memberships that replace this mode. This mode stays in force until KZ-E17-T05 requires a session for workspace data. Since 2026-12-26, [C# API and authentication](CSHARP-API-AND-AUTHENTICATION.md) defines the accounts and sessions.
 
 ## Status
 

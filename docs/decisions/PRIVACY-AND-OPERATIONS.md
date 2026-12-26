@@ -6,6 +6,8 @@
 
 > Update approved on 2026-12-14 (KZ-E17-T01): [Google sign-in and hosting](GOOGLE-SIGN-IN-AND-HOSTING.md) replaces device pairing, its session cookie, the generated `*.vercel.app` production URL without a domain, and the pairing variables (`OWNER_EDIT_TOKEN_HASH`, `SESSION_SECRET`). The gate before public sign-up, the 90-day cookie limit, logs, secrets, backup, and the remaining rules of this decision stay in force.
 
+> Update of 2026-12-26 (KZ-E15-T01): [C# API and authentication](CSHARP-API-AND-AUTHENTICATION.md) moves accounts and sessions to the C# API. The gate before public sign-up, the 90-day cookie limit, and the rules for logs, secrets, and backup stay in force.
+
 > Consulta dirigida: acesso atual → [workspace público](PUBLIC-SINGLE-WORKSPACE-MODE.md); recuperação local → [runbook](../operations/BACKUP-AND-RESTORE.md). Pareamento/cookie são desenho histórico adiado. Decisões operacionais não comprovam produção configurada.
 
 ## Status

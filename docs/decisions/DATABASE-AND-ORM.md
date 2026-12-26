@@ -4,6 +4,8 @@
 - **Área:** Banco de dados.
 - **Tarefas relacionadas:** [E03-T04](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E03-product-and-architecture/T04-define-target-architecture.md), [E03-T05](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E03-product-and-architecture/T05-approve-implementation-guide.md).
 
+> Update of 2026-12-26 (KZ-E15-T01): Prisma keeps the `public` schema. The C# API owns the `auth` schema, with EF Core and its own roles and migration history. See [C# API and authentication](CSHARP-API-AND-AUTHENTICATION.md).
+
 ## Status
 
 - Data: 2026-09-02

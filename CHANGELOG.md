@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-26 — C# API and authentication decision (KZ-E15-T01)
+
+### Added
+
+- `docs/decisions/CSHARP-API-AND-AUTHENTICATION.md` defines the layers of the C# API, who writes each database schema, the session, the three sign-in methods, and what must be ready before public signup.
+
+### Changed
+
+- The decisions on Google sign-in, database, privacy, and public mode point to the new decision and state what it replaces.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-25 — Map of the data of each account (KZ-E17-T07)
 
 ### Added
