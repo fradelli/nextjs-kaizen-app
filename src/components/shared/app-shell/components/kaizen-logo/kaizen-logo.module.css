@@ -1,0 +1,20 @@
+.vivid {
+  opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .logo:hover .aurora {
+    opacity: 0;
+  }
+
+  .logo:hover .vivid {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .aurora,
+    .vivid {
+      transition: opacity 180ms ease-out;
+    }
+  }
+}
