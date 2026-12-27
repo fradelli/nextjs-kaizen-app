@@ -144,7 +144,7 @@ export function TrainingInlineActivityCard({
               {session.intensity ? ` · ${humanize(session.intensity)}` : ""}
             </p>
           </div>
-          <Badge variant={session.role !== "main" ? "info" : "warning"}>
+          <Badge variant={session.role === "main" ? "secondary" : "info"}>
             {session.role !== "main" ? t("preparation") : t("training")}
           </Badge>
         </div>

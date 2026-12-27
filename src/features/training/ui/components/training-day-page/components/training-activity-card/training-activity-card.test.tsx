@@ -624,7 +624,7 @@ describe("TrainingActivityCard", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Ir para o treino" }));
     expect(screen.getByText("Treino", { selector: "span[data-slot='badge']" })).toHaveClass(
-      "border-status-warning-border",
+      "bg-surface-interactive",
     );
     expect(screen.getByText("Agachamento")).toBeInTheDocument();
     expect(screen.getByText(/65 min · high quality heavy/)).toBeInTheDocument();

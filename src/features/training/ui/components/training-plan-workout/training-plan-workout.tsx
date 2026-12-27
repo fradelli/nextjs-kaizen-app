@@ -52,7 +52,7 @@ export function TrainingPlanWorkout({
               {item.targetDurationMinutes} {t("minutes")}
             </p>
           </div>
-          <Badge variant={item.role === "main" ? "warning" : "info"}>
+          <Badge variant={item.role === "main" ? "secondary" : "info"}>
             {item.role === "main" ? t("training") : t("preparation")}
           </Badge>
         </div>

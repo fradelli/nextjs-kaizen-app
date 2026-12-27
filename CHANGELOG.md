@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Active navigation controls, program and workout markers, and main session badges use neutral design system colors.
+
 ## 2026-12-26 — Kaizen Aurora brand (KZ-E10-T12)
 
 ### Added
