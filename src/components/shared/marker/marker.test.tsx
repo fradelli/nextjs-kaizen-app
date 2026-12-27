@@ -16,7 +16,8 @@ describe("Marker", () => {
     const [accent, neutral] = Array.from(container.querySelectorAll("span"));
     expect(accent).toHaveAttribute("aria-hidden", "true");
     expect(accent?.className).toContain("size-10");
-    expect(accent?.className).toContain("bg-category-yellow-subtle");
+    expect(accent?.className).toContain("bg-surface-interactive");
+    expect(accent?.className).toContain("text-foreground");
     expect(neutral?.className).toContain("size-10");
     expect(neutral?.className).toContain("bg-surface-elevated");
   });

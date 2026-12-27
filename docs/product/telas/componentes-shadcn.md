@@ -29,7 +29,7 @@ Shared composition built on `@fradelli/ui`, in `src/components/shared/`:
 | `PageLayout` | Kaizen layout, no DS piece | Plans list, plan page | Unit test; screenshots at 1440 and 390 px |
 | `PageHeader`, `PageTitle` | Kaizen composition | Plan page | Unit test; the 40 px marker centers on the title and description |
 | `SectionHeader` | Kaizen composition | Plan page sections | Unit test |
-| `Marker` | Theme category tokens | Plan header, plan cards, workout and warm-up cards | Unit test |
+| `Marker` | Theme surface and foreground tokens | Plan header, plan cards, workout and warm-up cards | Unit test |
 | `LinkCard` | `Card` (`surface="solid"`, `size="sm"`) | Plan cards, workout and warm-up cards | Unit test; no chevron |
 | `MetaList` | Kaizen composition | Workout and warm-up cards | Unit test |
 | `MoreActionsMenu` | `DropdownMenu`, `Button` | Plan header, every link card | Unit test; "Excluir" opens `PlanDeleteDialog`, or the notice for the active plan |

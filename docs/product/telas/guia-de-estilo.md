@@ -29,7 +29,7 @@ Usar grafite próximo de `#191919` no fundo e superfícies discretas para agrupa
 | Intenção | Uso no Kaizen | Fundo | Borda | Hover | Foco |
 | --- | --- | --- | --- | --- | --- |
 | control.neutral | Hoje e seletor | #29292C | #202023 | #343438 | #A7A7AE |
-| navigation.selected | Seção principal ativa | #F2CF63 | #B59949 | #F5D97F | #FBE9A9 |
+| navigation.selected | Seção principal ativa | Neutro primário | Neutro primário escurecido em 12% | Neutro primário escurecido em 6% | Token de anel de foco |
 | action.general | Adicionar e voltar | #BCA7E8 | #8D7DAE | #C8B7ED | #E6DAFF |
 | action.start | Iniciar treino | #A8D5BA | #7EA08C | #B6DDC6 | #DCF4E5 |
 | phase.warmup | Aquecimento | #E5BA9C | #AC8C75 | #EAC6AD | #FBE3D2 |

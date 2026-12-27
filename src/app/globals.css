@@ -22,6 +22,19 @@ html.kaizen-static-motion dialog::backdrop {
 }
 
 :root {
+  --fd-color-control-navigation-fill: var(--fd-color-primary);
+  --fd-color-control-navigation-border: color-mix(
+    in srgb,
+    var(--fd-color-primary),
+    var(--fd-color-primary-foreground) 12%
+  );
+  --fd-color-control-navigation-hover: color-mix(
+    in srgb,
+    var(--fd-color-primary),
+    var(--fd-color-primary-foreground) 6%
+  );
+  --fd-color-control-navigation-focus: var(--fd-color-focus-ring);
+
   --kaizen-mobile-nav-height: calc(4rem + env(safe-area-inset-bottom, 0px));
   --kaizen-mobile-nav-bottom: var(--kaizen-mobile-nav-height);
   --kaizen-rest-panel-height: 9rem;
