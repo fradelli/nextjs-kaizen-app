@@ -19,7 +19,7 @@ export function AppShell({ children }: AppShellProps) {
         <div className={styles.headerInner}>
           <Link
             href="/"
-            className="inline-flex min-h-11 items-center rounded-md text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex min-h-11 items-center rounded-md text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-safe:transition-transform active:translate-y-px"
             aria-label={t("home")}
             prefetch={false}
           >

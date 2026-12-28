@@ -8,6 +8,7 @@
 - The header, install hint, browser icons, and installed-app icons use the Aurora Padrão artwork.
 - The header shows the symbol alone and reveals Vivid on hover. The artwork change is instant when reduced motion is requested.
 - Components honor their own transitions and the system motion preference.
+- The header logo moves down one pixel while pressed and crossfades more gradually on hover.
 
 ## 2026-12-26 — Kaizen Aurora brand (KZ-E10-T12)
 
