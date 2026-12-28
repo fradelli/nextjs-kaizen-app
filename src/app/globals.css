@@ -7,20 +7,6 @@ a[href] {
   cursor: default;
 }
 
-/* Kept: @fradelli/ui has no opt-in static motion attribute; it reduces motion only under prefers-reduced-motion. */
-html.kaizen-static-motion,
-html.kaizen-static-motion
-  *:not([data-slot="status-indicator"][data-pulse="true"]):not([data-slot="dialog-content"]):not(
-    [data-slot="alert-dialog-content"]
-  ):not([data-kaizen-brand-layer]),
-html.kaizen-static-motion *::before,
-html.kaizen-static-motion *::after,
-html.kaizen-static-motion dialog::backdrop {
-  animation: none !important;
-  scroll-behavior: auto !important;
-  transition: none !important;
-}
-
 :root {
   --fd-color-control-navigation-fill: var(--fd-color-primary);
   --fd-color-control-navigation-border: color-mix(

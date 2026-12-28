@@ -17,7 +17,7 @@ const GlobalErrorState = dynamic(() =>
 export default function GlobalError({ retry }: Readonly<{ error: unknown; retry: () => void }>) {
   const locale = useBrowserLocale();
   return (
-    <html lang={locale} className={`${fontVariables} dark kaizen-static-motion`}>
+    <html lang={locale} className={`${fontVariables} dark`}>
       <body>
         <title>Kaizen</title>
         <GlobalErrorState locale={locale} retry={retry} />
