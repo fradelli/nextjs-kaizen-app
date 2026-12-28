@@ -5,6 +5,8 @@
 ### Changed
 
 - Active navigation controls, program and workout markers, and main session badges use neutral design system colors.
+- The header, install hint, browser icons, and installed-app icons use the Aurora Padrão artwork.
+- The header shows the symbol alone and reveals Vivid on hover. The artwork change is instant when reduced motion is requested.
 
 ## 2026-12-26 — Kaizen Aurora brand (KZ-E10-T12)
 

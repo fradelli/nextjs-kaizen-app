@@ -24,9 +24,6 @@ export function AppShell({ children }: AppShellProps) {
             prefetch={false}
           >
             <KaizenLogo />
-            <span className="font-[family-name:var(--font-figtree)] text-2xl font-extrabold leading-tight md:text-[26px]">
-              kaizen
-            </span>
           </Link>
         </div>
       </header>
