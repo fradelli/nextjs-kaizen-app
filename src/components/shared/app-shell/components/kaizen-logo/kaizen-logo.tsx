@@ -12,7 +12,6 @@ export function KaizenLogo() {
       <Image
         src="/brand/kaizen-symbol.png"
         className={styles.aurora}
-        data-kaizen-brand-layer=""
         fill
         sizes={symbolSizes}
         alt=""
@@ -20,7 +19,6 @@ export function KaizenLogo() {
       <Image
         src="/brand/kaizen-symbol-vivid.png"
         className={styles.vivid}
-        data-kaizen-brand-layer=""
         fill
         loading="eager"
         sizes={symbolSizes}

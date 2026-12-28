@@ -30,7 +30,7 @@ export default async function RootLayout({
 }: Readonly<{ children: ReactNode; workout?: ReactNode }>) {
   const locale = await getLocale();
   return (
-    <html lang={locale} className={`${fontVariables} dark kaizen-static-motion`}>
+    <html lang={locale} className={`${fontVariables} dark`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: INSTALL_PROMPT_CAPTURE_SCRIPT }} />
       </head>
