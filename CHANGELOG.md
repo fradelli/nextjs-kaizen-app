@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Structured workouts now show estimated sets by muscle group during execution and before completion, using the graphite mascot and individually mapped SVG regions. The two previews beside the workout totals open a muscle map with ranked badges and a calculation breakdown. The completion dialog includes the same summary inline.
+
 ### Changed
 
 - Active navigation controls, program and workout markers, and main session badges use neutral design system colors.
@@ -9,6 +13,14 @@
 - The header shows the symbol alone and reveals Vivid on hover. The artwork change is instant when reduced motion is requested.
 - Components honor their own transitions and the system motion preference.
 - The header logo moves down one pixel while pressed and crossfades more gradually on hover.
+
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
 
 ## 2026-12-26 — Kaizen Aurora brand (KZ-E10-T12)
 

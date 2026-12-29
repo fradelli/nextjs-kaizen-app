@@ -1,4 +1,5 @@
 "use client";
+import { WorkoutMuscleAtlas } from "@/features/training/ui/components/workout-muscle-atlas/workout-muscle-atlas";
 import { useLocale, useTranslations } from "next-intl";
 import { formatTrainingShortDate } from "@/features/training/ui/components/training-day-page/training-day-page.utils";
 
@@ -221,6 +222,13 @@ export function TrainingActivityCompletionDialog(props: TrainingActivityCompleti
               value={draft.completionRequestedAt ?? ""}
             />
           </>
+        ) : null}
+        {mode === "complete" &&
+        snapshot &&
+        activity.structured &&
+        activity.type !== "mobility" &&
+        !changed ? (
+          <WorkoutMuscleAtlas completion session={activity.structured.main} draft={snapshot} />
         ) : null}
         <TrainingActivityCompletionForm
           id={id}
