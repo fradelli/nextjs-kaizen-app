@@ -46,7 +46,21 @@ export function validateUiIconSource(file, text) {
       (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
       node.tagName.getText(source) === "svg"
     ) {
-      report(node, "Use um ícone público de @fradelli/ui/icons/<Nome> em vez de SVG artesanal.");
+      // The anatomy chart layers exercise data over the full-size artwork.
+      const isAtlasChart =
+        file ===
+          "src/features/training/ui/components/workout-muscle-atlas/components/atlas-figure/atlas-figure.tsx" &&
+        !isActionContent(node, source) &&
+        node.attributes.properties.some(
+          (attr) =>
+            ts.isJsxAttribute(attr) &&
+            attr.name.getText(source) === "viewBox" &&
+            attr.initializer &&
+            ts.isStringLiteral(attr.initializer) &&
+            attr.initializer.text === "0 0 562 1210",
+        );
+      if (!isAtlasChart)
+        report(node, "Use um ícone público de @fradelli/ui/icons/<Nome> em vez de SVG artesanal.");
     }
     const literal = ts.isJsxText(node) || (ts.isStringLiteralLike(node) && isChildExpression(node));
     if (literal && isActionContent(node, source) && isImprovisedSymbol(node.text)) {

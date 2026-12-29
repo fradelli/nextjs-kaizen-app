@@ -290,6 +290,12 @@ O catálogo-alvo é o conjunto completo de componentes oficiais de UI para a bas
 4. Exportar componentes individualmente e disponibilizar uma entrada de estilos. Preservar os contratos atuais quando possível e documentar mudanças incompatíveis na versão do pacote. Validar o pacote instalado no Kaizen com um botão neutro, um Select e um Dialog com Field e Checkbox. Conferir aparência, nome acessível, teclado, retorno do foco e toque.
 5. Atualizar a versão consumida pelo Kaizen e migrar por tela. Remover cada regra visual local quando o componente publicado já oferecer a mesma intenção. Comparar, por exemplo, Today com a receita de botão correspondente e o seletor de formulário com a receita de Select.
 
+## Workout muscle atlas
+
+The dedicated workout places the two live atlas thumbnails in one DialogTrigger next to time, volume and sets. The design system Dialog opens the full map with its legend and breakdown without pausing the session. The completion dialog shows the same content inline with an expand button. Both use ranked Badge components, a ghost Button and Collapsible for the calculation. The two SVG views share one graphite texture and the same category colors as the badges. Scores remain available when the texture fails.
+
+Each valid confirmed working set or valid working set in a completed exercise contributes one equivalent set per primary group and half per assisting group. The scale indicates accumulated estimates, independent of weight lifted. Missing mappings stay visible and never block saving.
+
 ## Regras compartilhadas
 
 A fonte normativa para estilo, variantes e inclusão de componentes é o [guia de estilo do design system](guia-de-estilo.md).

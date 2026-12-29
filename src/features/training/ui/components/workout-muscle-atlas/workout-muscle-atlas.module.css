@@ -1,0 +1,112 @@
+.atlas {
+  --atlas-0: var(--fd-color-muted-foreground);
+  --atlas-1: var(--fd-color-category-peach-solid);
+  --atlas-2: var(--fd-color-category-orange-solid);
+  --atlas-3: var(--fd-color-category-coral-solid);
+  --atlas-4: var(--fd-color-category-red-solid);
+}
+.figure {
+  height: clamp(9rem, 21vh, 12rem);
+  background: var(--fd-color-background);
+  border-radius: var(--fd-radius-md);
+  overflow: hidden;
+}
+.figure svg {
+  mix-blend-mode: screen;
+  width: auto;
+  max-width: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+}
+.expanded .figure svg {
+  width: 100%;
+  height: auto;
+}
+.expanded .figure {
+  height: auto;
+  max-width: 18rem;
+  margin-inline: auto;
+}
+.expanded {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+.legend i {
+  border-radius: var(--fd-radius-full);
+  height: 0.5rem;
+  width: 1.35rem;
+}
+.legend i:nth-child(1) {
+  background: var(--atlas-0);
+}
+.legend i:nth-child(2) {
+  background: var(--atlas-1);
+}
+.legend i:nth-child(3) {
+  background: var(--atlas-2);
+}
+.legend i:nth-child(4) {
+  background: var(--atlas-3);
+}
+.legend i:nth-child(5) {
+  background: var(--atlas-4);
+}
+
+.badges {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  padding-block: 0.25rem;
+}
+.badges:focus-visible {
+  outline: 2px solid var(--fd-color-focus-ring);
+  outline-offset: 2px;
+}
+.badges [data-level="1"] {
+  background-color: var(--atlas-1);
+  color: var(--fd-color-category-peach-foreground);
+}
+.badges [data-level="2"] {
+  background-color: var(--atlas-2);
+  color: var(--fd-color-category-orange-foreground);
+}
+.badges [data-level="3"] {
+  background-color: var(--atlas-3);
+  color: var(--fd-color-category-coral-foreground);
+}
+.badges [data-level="4"] {
+  background-color: var(--atlas-4);
+  color: var(--fd-color-category-red-foreground);
+}
+
+.preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.375rem;
+  height: 3.5rem;
+  flex: none;
+  border-radius: var(--fd-radius-md);
+  cursor: default;
+}
+.preview:focus-visible {
+  outline: 2px solid var(--fd-color-focus-ring);
+  outline-offset: 2px;
+}
+.preview:hover {
+  background: var(--fd-color-surface-interactive);
+}
+.preview svg:has(image) {
+  width: 50%;
+  height: 100%;
+  overflow: hidden;
+  mix-blend-mode: screen;
+}
+.detail .figure {
+  height: auto;
+}
+.detail .figure svg {
+  width: 100%;
+  height: auto;
+}

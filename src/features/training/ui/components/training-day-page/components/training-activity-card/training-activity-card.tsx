@@ -1,4 +1,5 @@
 "use client";
+import { WorkoutMuscleAtlas } from "@/features/training/ui/components/workout-muscle-atlas/workout-muscle-atlas";
 import { ActionMessage } from "@/components/shared/action-message/action-message";
 import { BackButton } from "@/components/shared/back-button/back-button";
 
@@ -195,6 +196,10 @@ export function TrainingInlineActivityCard({
     );
   }
 
+  const atlas =
+    dedicated && execution.ready && activeDraft && structured && activity.type !== "mobility" ? (
+      <WorkoutMuscleAtlas session={structured.main} draft={activeDraft} />
+    ) : null;
   const resting = Object.entries(activeDraft?.exercises ?? {}).find(([, item]) => item.rest);
   return (
     <article
@@ -293,7 +298,7 @@ export function TrainingInlineActivityCard({
           </div>
         </div>
         {!retrospective && (dedicated || status !== "scheduled") ? (
-          <div className="flex flex-wrap items-center gap-6">
+          <div className={atlas ? styles.metrics : "flex flex-wrap items-center gap-6"}>
             <TrainingActivityTimer
               activity={activity}
               draft={activeDraft}
@@ -303,6 +308,7 @@ export function TrainingInlineActivityCard({
             {dedicated && structured ? (
               <WorkoutTotals exercises={structured.main.exercises} draft={activeDraft} />
             ) : null}
+            {atlas}
           </div>
         ) : null}
       </header>

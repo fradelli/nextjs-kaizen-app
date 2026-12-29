@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Structured workouts now show estimated sets by muscle group during execution and before completion, using the graphite mascot and individually mapped SVG regions. The two previews beside the workout totals open a muscle map with ranked badges and a calculation breakdown. The completion dialog includes the same summary inline.
+
 ### Changed
 
 - Active navigation controls, program and workout markers, and main session badges use neutral design system colors.
