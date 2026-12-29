@@ -14,6 +14,14 @@
 - Components honor their own transitions and the system motion preference.
 - The header logo moves down one pixel while pressed and crossfades more gradually on hover.
 
+### Fixed
+
+- Sem alterações nesta categoria.
+
+### Removed
+
+- Sem alterações nesta categoria.
+
 ## 2026-12-26 — Kaizen Aurora brand (KZ-E10-T12)
 
 ### Added

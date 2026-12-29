@@ -61,7 +61,7 @@
 }
 .badges:focus-visible {
   outline: 2px solid var(--fd-color-focus-ring);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 .badges [data-level="1"] {
   background-color: var(--atlas-1);

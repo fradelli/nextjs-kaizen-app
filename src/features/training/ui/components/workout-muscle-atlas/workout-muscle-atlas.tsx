@@ -26,10 +26,6 @@ function MissingFigure({ onError }: Pick<AtlasFigureProps, "onError">) {
   }, [onError]);
   return null;
 }
-function Unavailable() {
-  const t = useTranslations("training.atlas");
-  return <span>{t("unavailable")}</span>;
-}
 
 export const WorkoutMuscleAtlas = memo(function WorkoutMuscleAtlas({
   session,
@@ -47,7 +43,7 @@ export const WorkoutMuscleAtlas = memo(function WorkoutMuscleAtlas({
   const content = (
     <>
       {failed ? (
-        <Unavailable />
+        <span>{t("unavailable")}</span>
       ) : (
         <>
           <div

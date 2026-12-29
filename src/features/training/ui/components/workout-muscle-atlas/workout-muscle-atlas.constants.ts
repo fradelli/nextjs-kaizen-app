@@ -31,8 +31,6 @@ const row = targets(["lats", "upperBack"], ["rearShoulders", "biceps", "elbowFle
 const dip = targets(["triceps", "chest"], ["frontShoulders"]);
 const bridge = targets(["glutes"], ["hamstrings"]);
 const lunge = targets(["quadriceps", "glutes"], ["hamstrings"]);
-const curl = targets(["biceps"], ["elbowFlexors"]);
-const extension = targets(["quadriceps"]);
 
 // Explicit prescription IDs only. Unresolved movements stay outside the estimate.
 export const exerciseTargets = new Map<string, Targets>(
@@ -79,11 +77,5 @@ export const exerciseTargets = new Map<string, Targets>(
     hanging_leg_raise: targets(["abs"]),
     negative_dragon_flag: targets(["abs"]),
     laying_toe_touch: targets(["abs"]),
-    supino_reto_com_barra: push,
-    supino_reto_com_halteres: push,
-    rosca_direta_com_barra_reta: curl,
-    rosca_direta_com_barra_w: curl,
-    cadeira_extensora_bilateral: extension,
-    cadeira_extensora_unilateral: extension,
   }),
 );
