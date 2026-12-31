@@ -59,7 +59,12 @@ it("opens separate equipment and muscle sheets and combines applied choices", as
   await waitFor(() => expect(searchCatalog).toHaveBeenCalled());
   await click("Todos os equipamentos");
   await click(/^Ver Pesos livres/);
-  await check("Halter");
+  const image = screen.getByText("Halter").querySelector("img")!;
+  expect(image).toHaveAttribute("alt", "");
+  expect(new URL((image as HTMLImageElement).src).pathname).toBe(
+    "/exercise-filters/equipment/halter.svg",
+  );
+  fireEvent.click(image);
   expect(screen.queryByRole("checkbox", { name: "Peito" })).toBeNull();
   await click("Aplicar");
   await click("Todos os músculos");
@@ -102,6 +107,26 @@ it("finds equipment as the person types, without accents, and drops it on cancel
   expect(screen.getByText("Nada encontrado. Tente outra palavra.")).toBeTruthy();
   await click("Cancelar");
   expect(await screen.findByRole("button", { name: "Todos os equipamentos" })).toBeTruthy();
+});
+
+it("keeps muscle thumbnails decorative and the whole option usable when images fail", async () => {
+  const searchCatalog = setup();
+  await waitFor(() => expect(searchCatalog).toHaveBeenCalled());
+  await click("Todos os músculos");
+  const label = await screen.findByText("Peito");
+  const image = label.closest("label")?.querySelector("img");
+  expect(image).toHaveAttribute("alt", "");
+  expect(image).toHaveAttribute("width", "48");
+  expect(image).toHaveAttribute("height", "48");
+  expect(new URL(image!.src).pathname).toBe("/exercise-filters/muscles/peito.png");
+  fireEvent.error(image!);
+  expect(image).not.toBeVisible();
+  fireEvent.click(label);
+  expect(screen.getByRole("checkbox", { name: "Peito" })).toHaveAttribute("aria-checked", "true");
+  await click("Aplicar");
+  await waitFor(() =>
+    expect(searchCatalog).toHaveBeenCalledWith(expect.objectContaining({ groups: ["Peito"] })),
+  );
 });
 
 it("finds a muscle group by the name of one of its muscles", async () => {

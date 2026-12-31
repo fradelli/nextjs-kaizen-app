@@ -6,6 +6,7 @@ import { useId } from "react";
 
 import { SearchSelect } from "@/components/shared/search-select/search-select";
 import { SelectField } from "@/components/shared/select-field/select-field";
+import { muscleThumbnail } from "@/features/training/ui/lib/workout-muscle-atlas/muscle-thumbnails";
 import { muscleRegion, muscleRegions } from "@/features/training/domain/catalog-muscle-regions";
 import { normalize } from "@/features/training/domain/catalog-search";
 import { toggleValue } from "../../exercise-picker.utils";
@@ -60,6 +61,7 @@ export function ExercisePickerMuscles({
                 <ExercisePickerOption
                   key={group}
                   label={group}
+                  thumbnail={muscleThumbnail(group)}
                   checked={filters.groups.includes(group)}
                   onToggle={() => onChange({ groups: toggleValue(filters.groups, group) })}
                 />

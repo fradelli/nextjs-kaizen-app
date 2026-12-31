@@ -4,6 +4,9 @@
 
 ### Added
 
+- The equipment picker shows 48 px illustrations for 179 catalog items in categories and search.
+- The muscle filter shows a 48 px atlas thumbnail next to each of the 16 muscle groups.
+
 - Structured workouts now show estimated sets by muscle group during execution and before completion, using the graphite mascot and individually mapped SVG regions. The two previews beside the workout totals open a muscle map with ranked badges and a calculation breakdown. The completion dialog includes the same summary inline.
 - A program is created, edited, and saved in the app: its workouts, exercises, and sets, with the metrics and muscle map of the workout screen.
 - An exercise can be duplicated with another exercise. The copy keeps the sets and notes and goes right after the original.

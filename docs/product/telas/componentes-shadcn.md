@@ -299,3 +299,11 @@ Each valid confirmed working set or valid working set in a completed exercise co
 ## Regras compartilhadas
 
 A fonte normativa para estilo, variantes e inclusão de componentes é o [guia de estilo do design system](guia-de-estilo.md).
+
+## Exercise picker muscle thumbnails
+
+The muscle sheet keeps its horizontal Field, FieldLabel and Checkbox. A decorative 48 × 48 px image inside each group label uses the approved graphite atlas with the coral accent. The hip flexor image indicates a region, not an isolated deep muscle. Unknown groups and unavailable assets keep a usable text label. The selection indicator stays independent of the artwork. Equipment rows and advanced filters stay text-only.
+
+### Miniaturas de equipamentos
+
+O seletor usa SVGs locais de 48 × 48 px no FieldLabel, com texto alternativo vazio. A categoria aberta e a busca usam o mesmo mapa por ID em `equipment-thumbnails.ts`. Opções coletivas e itens sem arte mantêm o rótulo textual.
