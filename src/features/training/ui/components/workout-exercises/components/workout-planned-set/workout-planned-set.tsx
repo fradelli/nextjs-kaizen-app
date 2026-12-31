@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { TrainingSetRow } from "@/features/training/ui/components/training-set-row/training-set-row";
 import { trainingSetUnitKey } from "@/features/training/ui/components/training-set-row/training-set-row.utils";
-import { emptyRunSet } from "@/features/training/ui/components/workout-run-editor/workout-run-editor.utils";
+import { emptyRunSet } from "@/features/training/ui/lib/workout-run-sets/workout-run-sets";
 import { formatSetTarget, readSetTarget } from "../../workout-exercises.utils";
 import { WorkoutSetInput } from "../workout-set-input/workout-set-input";
 import type { WorkoutPlannedSetProps } from "./workout-planned-set.types";

@@ -5,6 +5,7 @@ import type {
   TrainingActivityIntensity,
   TrainingActivityType,
 } from "../domain/training-day.types";
+import type { TrainingPlanExercise } from "../domain/training-plan-composition.types";
 
 export type TrainingMutationResult =
   | Readonly<{ status: "saved"; revision: number }>
@@ -112,14 +113,30 @@ export type DeleteTrainingActivityCommand = Readonly<{
 
 export type StartTrainingWorkoutCommand = Readonly<{
   workspaceId: string;
+  /** The scheduled activity, or the ID the browser created for one that does not exist yet. */
+  activityId: string;
+  /** The day of the scheduled activity. */
   civilDate: CivilDate;
-  /** Minute of the day, in the training time zone, when the start was requested. */
-  currentMinute: number;
   sessionId: string;
-  /** Generated once per start button; it becomes the ID of the added activity. */
-  requestId: string;
+  /** The revision of the program the browser showed; `null` accepts the current one. */
+  planRevision: number | null;
+  /** When the person pressed start, even when the request arrives later. */
+  startedAt: string;
+  /** The same instant in the training time zone: the day and minute of an added activity. */
+  startedOn: Readonly<{ civilDate: CivilDate; minute: number }>;
 }>;
 
 export type StartTrainingWorkoutResult =
-  | Readonly<{ status: "started"; activityId: string; civilDate: CivilDate; created: boolean }>
+  | Readonly<{
+      status: "started";
+      /** Another ID than the one sent when the workout was already on the schedule. */
+      activityId: string;
+      civilDate: CivilDate;
+      activityRevision: number;
+      run: Readonly<{ revision: number; exercises: readonly TrainingPlanExercise[] }>;
+    }>
+  /** Another workout is running. */
+  | Readonly<{ status: "locked"; resumeHref: string }>
+  /** The program changed after the browser read it. */
+  | Readonly<{ status: "changed" }>
   | Exclude<TrainingMutationResult, Readonly<{ status: "saved" }>>;

@@ -222,7 +222,7 @@ KZ-E17-T05 replaces the application uses.
 | `src/app/nutrition/nutrition-day-actions.ts` | Meal records |
 | `src/app/programs/nutrition/nutrition-plan-actions.ts` | Nutrition plan writes |
 | `src/app/programs/training-plan-actions.ts` | Training plan writes |
-| `src/app/programs/training-start-actions.ts` | Starting a workout from a plan |
+| `src/app/workout/workout-run-actions.ts` | Starting and changing a running workout |
 | `src/app/workout/schedule-actions.ts` | Schedule writes |
 | `src/app/workout/training-actions.ts` | Workout writes |
 | `src/features/nutrition/data/nutrition-day-queries.ts` | Diet reads |

@@ -39,6 +39,7 @@ export function WorkoutExercise({
   exercise,
   option,
   record,
+  footer,
   readOnly,
   disabled,
   onMove,
@@ -292,6 +293,7 @@ export function WorkoutExercise({
               )}
             </>
           )}
+          {footer}
           {removing ? (
             <ConfirmDialog
               title={t("removeSetTitle", { name: setName(removing) })}

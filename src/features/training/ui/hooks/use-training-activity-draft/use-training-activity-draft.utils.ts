@@ -4,9 +4,15 @@ import type {
 } from "@/features/training/application/training-dto";
 import { createTrainingSetDrafts } from "../use-training-exercise-draft/use-training-exercise-draft.utils";
 import { TRAINING_ACTIVITY_DRAFT_PREFIX } from "./use-training-activity-draft.constants";
+import type { WorkoutStarted } from "@/features/training/application/workout-activity.types";
+import {
+  remapRunSets,
+  runSetKey,
+} from "@/features/training/ui/lib/workout-run-sets/workout-run-sets";
 import type {
   TrainingActivityExecutionDraft,
   TrainingExerciseExecutionDraft,
+  TrainingWorkoutSource,
 } from "./use-training-activity-draft.types";
 
 export function trainingActivityDraftKey(civilDate: string, activityId: string): string {
@@ -138,4 +144,90 @@ export function isTrainingActivityDraft(
     typeof draft.exercises === "object" &&
     draft.exercises !== null
   );
+}
+
+/** The draft with the run copied from the saved workout, until the server records the start. */
+export function withLocalRun(
+  draft: TrainingActivityExecutionDraft,
+  { exercises, planRevision, ...workout }: TrainingWorkoutSource,
+  created = false,
+): TrainingActivityExecutionDraft {
+  return {
+    ...draft,
+    workout: {
+      planId: workout.planId,
+      planVersionId: workout.planVersionId,
+      workoutId: workout.workoutId,
+    },
+    start: { planRevision, ...(created ? { created } : {}) },
+    run: { revision: 0, exercises, sets: {} },
+  };
+}
+
+/** A workout an older build started without its run: its records move to the run by position. */
+export function withOlderRun(
+  draft: TrainingActivityExecutionDraft,
+  source: TrainingWorkoutSource,
+): TrainingActivityExecutionDraft {
+  if (draft.run) return draft;
+  const sets: Record<string, TrainingExerciseExecutionDraft["sets"][number]> = {};
+  const completed: Record<string, boolean> = {};
+  for (const item of source.exercises) {
+    const record = draft.exercises[trainingExerciseDraftKey("main", item.exerciseId)];
+    if (!record) continue;
+    if (record.completed) completed[item.id] = true;
+    item.sets.forEach((set, index) => {
+      const recorded = record.sets[index];
+      if (recorded)
+        sets[runSetKey(item.id, set.id)] = { ...recorded, setNumber: index + 1, kind: set.kind };
+    });
+  }
+  const started = withLocalRun(draft, { ...source, planRevision: null });
+  return { ...started, run: { ...started.run!, sets, completed } };
+}
+
+/** The draft as the server recorded it: its activity, its revision, and every record it had. */
+export function withRecordedStart(
+  draft: TrainingActivityExecutionDraft,
+  started: WorkoutStarted,
+): TrainingActivityExecutionDraft {
+  const { exercises, revision } = started.run;
+  const before = new Map(draft.run?.exercises.map((item) => [item.id, item.exerciseId]));
+  // A program that changed may have another exercise in the same item, whose records do not apply.
+  const replaced = exercises
+    .filter((item) => before.has(item.id) && before.get(item.id) !== item.exerciseId)
+    .map((item) => ({
+      next: exercises,
+      change: { kind: "replaceExercise", exerciseId: item.id },
+    }));
+  const { preparation } = started;
+  const warmup = preparation?.exercises.map((exercise) => {
+    const key = trainingExerciseDraftKey("preparation", exercise.exerciseId);
+    const record = draft.exercises[key];
+    return [
+      key,
+      record?.sessionId === preparation.sessionId
+        ? record
+        : initialTrainingExerciseDraft(preparation.sessionId, "preparation", exercise),
+    ] as const;
+  });
+  return {
+    ...draft,
+    start: undefined,
+    activityId: started.activityId,
+    civilDate: started.civilDate,
+    expectedRevision: started.activityRevision,
+    exercises: {
+      ...Object.fromEntries(
+        Object.entries(draft.exercises).filter(([, item]) => item.role === "main"),
+      ),
+      ...Object.fromEntries(warmup ?? []),
+    },
+    run: {
+      ...draft.run,
+      revision,
+      exercises,
+      sets: remapRunSets(draft.run?.sets ?? {}, exercises, replaced),
+    },
+  };
 }

@@ -16,23 +16,25 @@ export function WorkoutEditActions({
   discard = null,
 }: WorkoutEditActionsProps) {
   const t = useTranslations("workoutRun");
-  const { editing } = edit;
+  const editing = edit?.editing ?? false;
   return (
     <>
       {editing ? null : finish}
       {/* One button for both, so the keyboard focus stays on it. */}
-      <PendingButton
-        type="button"
-        variant={editing ? "default" : "outline"}
-        pending={pending}
-        pendingLabel={t("saving")}
-        disabled={disabled}
-        onClick={editing ? edit.save : edit.start}
-      >
-        {editing ? null : <Pencil aria-hidden />}
-        {t(editing ? "save" : "edit")}
-      </PendingButton>
-      {editing ? (
+      {edit ? (
+        <PendingButton
+          type="button"
+          variant={editing ? "default" : "outline"}
+          pending={pending}
+          pendingLabel={t("saving")}
+          disabled={disabled}
+          onClick={editing ? edit.save : edit.start}
+        >
+          {editing ? null : <Pencil aria-hidden />}
+          {t(editing ? "save" : "edit")}
+        </PendingButton>
+      ) : null}
+      {edit && editing ? (
         <Button type="button" variant="outline" disabled={pending} onClick={edit.close}>
           {t("cancel")}
         </Button>

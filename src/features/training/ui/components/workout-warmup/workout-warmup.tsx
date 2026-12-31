@@ -5,8 +5,8 @@ import { trainingActivityCardStyles as styles } from "@/features/training/ui/com
 import { TrainingExercise } from "@/features/training/ui/components/training-day-page/components/training-session/components/training-exercise/training-exercise";
 import type { WorkoutWarmupProps } from "./workout-warmup.types";
 
-/** The warm-up of a workout that has not started, to read. */
-export function WorkoutWarmup({ session }: WorkoutWarmupProps) {
+/** The warm-up of a workout: to read before it starts, and to check during and after it. */
+export function WorkoutWarmup({ session, record }: WorkoutWarmupProps) {
   const t = useTranslations("training");
   return (
     <section className={styles.session}>
@@ -20,12 +20,14 @@ export function WorkoutWarmup({ session }: WorkoutWarmupProps) {
         <Badge variant="info">{t("preparation")}</Badge>
       </div>
       <div className={styles.exercises}>
-        {session.exercises.map((exercise) => (
+        {session.exercises.map((exercise, index) => (
           <TrainingExercise
-            key={exercise.prescriptionId}
+            // The program and the schedule give the same exercise other prescription IDs.
+            key={`${exercise.exerciseId}:${index}`}
             exercise={exercise}
             sessionId={session.sessionId}
             role="preparation"
+            {...record?.(exercise)}
           />
         ))}
       </div>

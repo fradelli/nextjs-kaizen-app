@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { TrainingPlanExercise } from "@/features/training/domain/training-plan-composition.types";
-import { emptyRunSet, remapRunSets, runSetKey } from "./workout-run-editor.utils";
+import { emptyRunSet, remapRunSets, runSetKey } from "./workout-run-sets";
 
 const set = (id: string) => ({
   id,

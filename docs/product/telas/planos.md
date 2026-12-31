@@ -2,7 +2,7 @@
 
 - **Tipo:** Produto.
 - **Área:** Autoria de programas.
-- **Tarefas relacionadas:** KZ-E06-T31.
+- **Tarefas relacionadas:** KZ-E06-T31, KZ-E06-T54.
 
 O cartão abre o treino ao toque. Arrastar pela alça muda a ordem, com alternativa pelo teclado e sem botões de seta. O menu “⋯” reúne “Duplicar treino” e “Excluir treino”. Não mostrar botões separados de abrir ou reutilizar treino.
 
@@ -35,10 +35,21 @@ Fluxo da primeira entrega: “Novo programa” → renomear no card (opcional) �
 | Estado | Mudança de prescrição ou composição |
 |---|---|
 | New workout | Opens in the edit: the removal of each set, the rest field, and the handles are there. "Iniciar treino" shows only after "Salvar". |
-| Saved workout, not started | Opens to read, with "Iniciar treino" and "Editar". Nothing changes and nothing is recorded there. "Editar" opens the edit, with "Salvar" and "Cancelar". Going back with changes asks to keep editing, discard, or save. "Iniciar treino" puts the workout on today's schedule and runs it, with no dialog and no question about the warm-up; the linked warm-up goes along. |
+| Saved workout, not started | Opens to read, with "Iniciar treino" and "Editar". Nothing changes and nothing is recorded there. "Editar" opens the edit, with "Salvar" and "Cancelar". Going back with changes asks to keep editing, discard, or save. "Iniciar treino" runs it on the same screen and puts it on today's schedule, with no dialog and no question about the warm-up; the linked warm-up goes along. |
 | Workout on the schedule, not started | The same. "Salvar" changes the program, and this activity uses the new version. Completed workouts keep theirs. |
 | In progress or paused | Load, reps, ✓, and "Adicionar série" work directly. Every other change goes through "Editar" (section 3). |
+| Completed | The same cards, read only, with what was recorded. "Corrigir avaliação" and "Corrigir exercício" change the record. |
 | Outro treino em andamento | Somente leitura, com o aviso de bloqueio e “Retomar”. |
+
+**One mounted screen (owner decision, 2026-12-30).** Starting and finishing a workout do not open another page, from its program or from the schedule. The address, the scroll, the exercise cards, and an open warm-up stay; only what belongs to the moment changes.
+
+- "Iniciar treino" starts the clock at once, before the server answers. "Finalizar treino" and "Descartar treino" take its place, and the keyboard focus moves to "Finalizar treino".
+- When the server does not answer, a line in the header says that the workout is saved on this device. Load, reps, ✓, and the note work. "Editar" and "Adicionar série" wait for the server.
+- The start goes to the server again when the connection returns, when the app opens or returns to the front, every 15 seconds while the screen is open, and before the workout is finished. It keeps the time the person pressed the button. Sending it twice records one workout.
+- When the server refuses the start, the screen says why. Nothing is added to the schedule, and no record is removed before the person resumes the other workout, tries again, or discards this one.
+- A reload during the workout opens it running, in the program and in the schedule.
+- The back button leads to the page that opened the workout, and the workout keeps running. Without a previous page, it leads to the program or to the day of the workout, following the address.
+- Finishing needs the server.
 
 Na criação, visualização e execução, o botão “+ Adicionar exercício” aparece uma vez após o último exercício e rola junto com a lista. Quando o treino está vazio, aparece logo após a mensagem inicial. O catálogo abre em tela cheia. Equipamentos e grupos musculares abrem painéis inferiores sobre a lista. Não há menu lateral. Selecionar o exercício define as medidas pertinentes. “Adicionar série” insere uma linha editável. A linha anterior pode fornecer valores iniciais de prescrição. Cada linha mantém identidade própria ao mudar de posição. Ações de mover para cima/baixo também funcionam por teclado. Remover um exercício com séries mostra o que será removido.
 

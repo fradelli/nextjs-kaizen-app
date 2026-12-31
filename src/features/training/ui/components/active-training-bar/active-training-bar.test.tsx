@@ -13,7 +13,11 @@ import { trainingActivityDraftKey } from "../../hooks/use-training-activity-draf
 import type { TrainingActivityExecutionDraft } from "../../hooks/use-training-activity-draft/use-training-activity-draft.types";
 
 let pathname = "/nutrition";
-vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
+let search = "";
+vi.mock("next/navigation", () => ({
+  usePathname: () => pathname,
+  useSearchParams: () => new URLSearchParams(search),
+}));
 const draft: TrainingActivityExecutionDraft = {
   version: 1,
   activityId: "one",
@@ -28,6 +32,7 @@ const draft: TrainingActivityExecutionDraft = {
 const key = trainingActivityDraftKey(draft.civilDate, draft.activityId);
 beforeEach(() => {
   pathname = "/nutrition";
+  search = "";
   localStorage.clear();
   localStorage.setItem(key, JSON.stringify(draft));
   HTMLDialogElement.prototype.showModal = function () {
@@ -74,6 +79,23 @@ describe("ActiveTrainingBar", () => {
     pathname = "/workout";
     render(<ActiveTrainingBar />);
     expect(await screen.findByText(/Superiores/)).toBeInTheDocument();
+  });
+  it("leads to the program while only this device has the activity, and hides on that screen", async () => {
+    const workout = { planId: "p1", planVersionId: "v1", workoutId: "w1" };
+    localStorage.setItem(
+      key,
+      JSON.stringify({ ...draft, workout, start: { planRevision: 1, created: true } }),
+    );
+    pathname = "/programs/v1";
+    search = "workout=other";
+    const view = render(<ActiveTrainingBar />);
+    expect(await screen.findByRole("link", { name: /Voltar ao treino/ })).toHaveAttribute(
+      "href",
+      "/programs/v1?workout=w1",
+    );
+    search = "workout=w1";
+    view.rerender(<ActiveTrainingBar />);
+    expect(screen.queryByRole("link", { name: /Voltar ao treino/ })).toBeNull();
   });
   it("mantém o rascunho ao cancelar e remove somente a execução após confirmar", async () => {
     localStorage.setItem("other-app", "keep");

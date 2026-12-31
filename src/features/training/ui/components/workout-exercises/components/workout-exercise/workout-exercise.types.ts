@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { CatalogOption } from "@/features/training/application/catalog.types";
 import type { TrainingDayExerciseDto } from "@/features/training/application/training-dto";
 import type { TrainingPlanExercise } from "@/features/training/domain/training-plan-composition.types";
@@ -12,6 +14,7 @@ export type WorkoutExerciseProps = Readonly<{
   option: CatalogOption | undefined;
   /** Present while the workout runs. */
   record?: WorkoutRecord;
+  footer?: ReactNode;
   readOnly: boolean;
   disabled: boolean;
   onMove: (from: number, to: number) => void;

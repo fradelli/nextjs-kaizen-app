@@ -1,18 +1,23 @@
 "use client";
 
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 
 import type { CatalogOption } from "@/features/training/application/catalog.types";
 import type { TrainingPlanExercise } from "@/features/training/domain/training-plan-composition.types";
 import { ExercisePickerContext } from "@/features/training/ui/components/exercise-picker-provider/exercise-picker-provider";
 
 const none: readonly TrainingPlanExercise[] = [];
+const noItems: readonly CatalogOption[] = [];
 
-/** The catalog items of a running workout, loaded once per set of exercises. */
-export function useWorkoutCatalog(exercises: readonly TrainingPlanExercise[] = none) {
+/** The catalog items of a workout: the ones the page has, and the others, loaded once. */
+export function useWorkoutCatalog(
+  exercises: readonly TrainingPlanExercise[] = none,
+  pageItems: readonly CatalogOption[] = noItems,
+) {
   const searchCatalog = useContext(ExercisePickerContext)?.searchCatalog;
-  const [items, setItems] = useState<readonly CatalogOption[]>([]);
+  const [loaded, setItems] = useState<readonly CatalogOption[]>([]);
   const [failed, setFailed] = useState(false);
+  const items = useMemo(() => [...pageItems, ...loaded], [pageItems, loaded]);
   const ids = [...new Set(exercises.map((item) => item.exerciseId))].sort().join(",");
 
   useEffect(() => {

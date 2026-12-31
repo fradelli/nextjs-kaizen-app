@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { Suspense } from "react";
 import styles from "./app-shell.module.css";
 import type { AppShellProps } from "./app-shell.types";
 import { AppShellNavigation } from "./components/app-shell-navigation/app-shell-navigation";
@@ -33,7 +34,10 @@ export function AppShell({ children }: AppShellProps) {
       <main id="conteudo-principal" className={styles.content} tabIndex={-1}>
         {children}
       </main>
-      <ActiveTrainingBar />
+      {/* It reads the address, which a static page only has in the browser. */}
+      <Suspense>
+        <ActiveTrainingBar />
+      </Suspense>
       <InstallHint />
     </div>
   );

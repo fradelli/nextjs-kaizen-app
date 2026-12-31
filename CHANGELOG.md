@@ -19,11 +19,17 @@
 - The tag form and the form of a scheduled task show each error below its field when the person leaves it. A save with errors lists the wrong fields, with a link to each one (KZ-E12-T36).
 - `pnpm data:check` refuses a catalog muscle that is repeated in an exercise, uses a former name, or belongs to two groups. It checks regional names, rule provenance and scoped references.
 
+- "Iniciar treino" works while the server does not answer. The workout and its sets stay on the device, and the start is sent again until the server records it, once and with the original time (KZ-E06-T54).
+- A refused start says why and removes no record before the person chooses to resume the other workout, try again, or discard this one.
+
 ### Changed
 
 - The menu of more actions is centered in the height of the program and workout cards, like the drag handle.
+- Starting and finishing a workout keep one screen, from its program and from the schedule. The address, the scroll, and the exercise cards stay, and a workout started in a program runs there (KZ-E06-T54).
+- A completed workout shows its record on the same exercise cards, where each exercise can be corrected.
+- The back button of a workout leads to the page that opened it, also while the workout runs. Without one, it follows the address.
 - The workout screen shows the name of the workout above its totals and muscle map.
-- A workout opens as a page of its own instead of over the schedule. Its back button leads to the day of the workout.
+- A workout opens as a page of its own instead of over the schedule.
 - Creating, editing, and running a workout use one screen. The planned values are in the fields before the start and are their grey text during the workout. The former read-only address opens this screen.
 - A saved workout opens to read, with "Iniciar treino" and "Editar". Only a new workout opens in the edit.
 - "Iniciar treino" in a program starts the workout at once. The warm-up linked to it goes along.
@@ -52,6 +58,7 @@
 - The separate read-only workout screen.
 - The dialog that confirmed the start of a workout and asked for the warm-up.
 - The exercise picker no longer saves equipment environments, by owner decision (KZ-E06-T58). Favorites and recent exercises stay.
+- The `start=1` address that started a workout on arrival.
 
 ## 2026-12-26 — Kaizen Aurora brand (KZ-E10-T12)
 
