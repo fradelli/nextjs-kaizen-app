@@ -1,7 +1,7 @@
 export const exercisePickerStyles = {
   // A screen of its own on the page background: it covers the menu and has the page column.
   screen:
-    "top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-background p-0 ring-0 sm:max-w-none",
+    "top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-background p-0 ring-0 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-none",
   column: "mx-auto w-full max-w-3xl px-4 sm:px-6",
   top: "flex flex-col gap-3 pt-4 pb-3 sm:pt-6",
   heading: "flex items-center gap-3",
