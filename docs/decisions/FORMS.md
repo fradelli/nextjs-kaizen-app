@@ -49,6 +49,15 @@ A control of the last two rows has no error to show. The older forms migrate in 
 - Keep what was typed in both cases.
 - In the schedule, pass `onRefused` to `saveMutation` and give the reason to `useRefusedSave`. Without `onRefused`, the reason shows as a notification.
 
+## Cost
+
+Measured on 2026-12-31 in production builds, as the sum of the scripts that the HTML of the page references:
+
+| Page | Before | After | Growth |
+| --- | --- | --- | --- |
+| `/workout`, with both migrated forms | 433.8 kB gzip | 450.6 kB gzip | 16.8 kB gzip (49.3 kB raw) |
+| `/nutrition`, without a migrated form | 286.7 kB gzip | 286.7 kB gzip | none |
+
 ## Alternatives
 
 - `useActionState` with the errors of the Server Action: it shows an error only after a request, and the owner asked to see it before saving.
