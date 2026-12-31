@@ -112,7 +112,7 @@ Look here before writing interface code, then follow the playbook standard `stan
 | Unit or detail of a row | A line below the name in secondary text | Alimentação do dia |
 | Choose among cards of one group | `NutritionOptionCarousel`; move it to `src/components/shared/` when a second screen needs it | Alimentação do dia |
 | List of plans, with switch, search, and "Novo programa" | `PlanList`; a new kind of plan passes its data, texts, and icon | Programas de treino, Programas alimentares |
-| Card that opens a page | `LinkCard` with `MoreActionsMenu` in the top right corner; its actions live in the menu | Programas |
+| Card that opens a page | `LinkCard` with `MoreActionsMenu` on the right, centered in the height of the card; its actions live in the menu | Programas |
 | Choice among a few values | `SelectField`, the list of the design system; in the schedule, `ScheduleSelect`. Older forms still use `NativeSelect` | Exercise picker |
 | Choice in a long list | `SearchSelect`: typing narrows it, and the options stay under their groups | Exercise picker |
 | Choose several values from a long list | A panel from the bottom with a search, one line per category that opens its options, and "Todos de…" for the whole category | Equipamentos no seletor de exercícios |
