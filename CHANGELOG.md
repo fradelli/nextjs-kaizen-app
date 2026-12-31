@@ -17,6 +17,7 @@
 - The exercise picker opens on a screen of its own. Its equipment filter has categories, with the machines apart by body region, and both filters have a search.
 - The exercise catalog adds 715 inferred muscle entries to the selected cards of 380 exercises (KZ-E06-T52). Each one is marked `completado_por_regra` and has no research source.
 - `pnpm data:check` refuses a catalog muscle that is repeated in an exercise, uses a former name, or belongs to two groups. It checks regional names, rule provenance and scoped references.
+- The `Governance` check refuses a pull request that changes interface files without the evidence of who builds each shared component and that the screen stays (KZ-E12-T42). It reads the changed files from the diff.
 
 ### Changed
 

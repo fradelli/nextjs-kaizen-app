@@ -2,7 +2,7 @@
 
 - **Type:** Guide.
 - **Area:** Governance.
-- **Related tasks:** [KZ-E00-T17](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E00-repository-governance/T17-point-repository-to-playbook.md).
+- **Related tasks:** [KZ-E00-T17](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E00-repository-governance/T17-point-repository-to-playbook.md) and [KZ-E12-T42](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E12-code-health/T42-add-interface-evidence-check.md).
 
 Kaizen follows the playbook [pull request standard](https://github.com/fradelli/playbook/blob/main/standards/general/pull-requests.md) for titles, branches, commits, body sections, and merge methods. This page lists only what Kaizen adds. The executable contract is `scripts/validate-governance.mjs`, which runs in the `Governance` CI job.
 
@@ -22,6 +22,31 @@ Kaizen follows the playbook [pull request standard](https://github.com/fradelli/
 | `master` | `staging` | merge commit |
 
 Protected branches never flow back to `developer`.
+
+## Interface evidence
+
+A pull request to `developer` that changes a `.tsx`, `.module.css`, or `.styles.ts` file under `src`, except tests, carries the evidence of the playbook [component reuse standard](https://github.com/fradelli/playbook/blob/main/standards/frontend/component-reuse.md#evidence). Collect it with steps 6 to 8 of [reuse-components](https://github.com/fradelli/playbook/blob/main/docs/agents/workflows/reuse-components.md). The validator reads the changed files from the Git diff. Dependabot and promotions are exempt.
+
+Put it under `Validation`, with these headings and columns:
+
+```markdown
+### Interface evidence
+
+| Shared component | Built by | Reason for more than one file |
+| --- | --- | --- |
+| `PlanList` | `src/components/shared/plan-list/plan-list.tsx` | — |
+
+| Action | Kept | Address and scroll | Loading | Moments seen |
+| --- | --- | --- | --- | --- |
+| "Editar" on a workout | everything | same address, same scroll | no | reading, editing |
+```
+
+- List every shared component that the change touches, with the path of each file that builds it. More than one file needs a reason.
+- Add one measured row for each action that keeps the screen, and fill every cell. The validator refuses a row unless `Kept` is `everything`.
+- When a part does not apply, replace its table with `- Shared components: none, because <reason>` or `- Actions that keep the screen: none, because <reason>`.
+- The validator checks that the evidence is present and complete. The reviewer checks that it is true.
+
+To check a body before opening the pull request, commit the change and run `pnpm governance <event.json>`. It compares the branch with `origin/developer`; set `GOVERNANCE_DIFF_RANGE` to use another range.
 
 ## Promotions
 

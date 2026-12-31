@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 
+import { findInterfaceFiles } from "./interface-evidence.mjs";
 import {
   loadPlaybookIndex,
   parsePlaybookIndex,
+  readChangedFiles,
   validateGovernance,
 } from "./validate-governance.mjs";
 
@@ -71,8 +74,30 @@ function taskPullRequest(overrides = {}) {
   };
 }
 
-function validate(event) {
-  return validateGovernance({ event, tasks });
+function validate(event, changedFiles = []) {
+  return validateGovernance({ changedFiles, event, tasks });
+}
+
+const interfaceFile = "src/features/training/ui/components/workout-card/workout-card.tsx";
+const builderRow = `| \`WorkoutCard\` | \`${interfaceFile}\` | — |`;
+const actionRow = '| "Editar" on a workout | everything | same address | no | reading, editing |';
+const evidence = `### Interface evidence
+
+| Shared component | Built by | Reason for more than one file |
+| --- | --- | --- |
+${builderRow}
+
+| Action | Kept | Address and scroll | Loading | Moments seen |
+| --- | --- | --- | --- | --- |
+${actionRow}
+`;
+
+function withEvidence(text) {
+  return validBody.replace("## Notes", `${text}\n## Notes`);
+}
+
+function validateInterface(body, changedFiles = [interfaceFile]) {
+  return validate(taskPullRequest({ body }), changedFiles);
 }
 
 describe("parsePlaybookIndex", () => {
@@ -208,5 +233,144 @@ describe("validateGovernance", () => {
     const errors = validate(taskPullRequest({ ...dependabot, base: { ref: "staging" } }));
 
     assert.ok(errors.some((error) => error.includes("only against developer")));
+  });
+});
+
+describe("interface evidence", () => {
+  test("counts only interface files under src, without tests", () => {
+    const interfaceFiles = [interfaceFile, "src/a/a.module.css", "src/a/a.styles.ts"];
+
+    assert.deepEqual(
+      findInterfaceFiles([
+        ...interfaceFiles,
+        "src/a/a.test.tsx",
+        "src/a/a.component.test.tsx",
+        "src/a/a.ts",
+        "src/app/globals.css",
+        "tests/a.tsx",
+      ]),
+      interfaceFiles,
+    );
+  });
+
+  test("refuses an interface change without the evidence", () => {
+    const errors = validateInterface(validBody);
+
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /Missing required subsection: ### Interface evidence/);
+  });
+
+  test("accepts complete evidence, also with CRLF line endings", () => {
+    assert.deepEqual(validateInterface(withEvidence(evidence)), []);
+    assert.deepEqual(validateInterface(withEvidence(evidence).replaceAll("\n", "\r\n")), []);
+  });
+
+  test("asks nothing when no interface file changed", () => {
+    assert.deepEqual(validateInterface(validBody, ["src/a/a.ts", "src/a/a.test.tsx"]), []);
+  });
+
+  test("accepts an explicit reason for each part and refuses an empty one", () => {
+    const none = (reason) => `### Interface evidence
+
+- Shared components: none, because ${reason}
+- Actions that keep the screen: none, because ${reason}
+`;
+
+    assert.deepEqual(validateInterface(withEvidence(none("only a color token changed"))), []);
+    assert.equal(validateInterface(withEvidence(none(""))).length, 2);
+    assert.equal(validateInterface(withEvidence(none("—"))).length, 2);
+  });
+
+  for (const [name, removed, message] of [
+    ["the builder rows", builderRow, /Shared component \| Built by/],
+    ["the action rows", actionRow, /Action \| Kept/],
+  ]) {
+    test(`refuses evidence without ${name}`, () => {
+      const errors = validateInterface(withEvidence(evidence.replace(removed, "")));
+
+      assert.equal(errors.length, 1);
+      assert.match(errors[0], message);
+    });
+  }
+
+  test("ignores evidence inside an HTML comment", () => {
+    const errors = validateInterface(withEvidence(`<!--\n${evidence}\n-->`));
+
+    assert.match(errors[0], /Missing required subsection/);
+  });
+
+  test("requires the file that builds a component, and a reason for more than one", () => {
+    const twoFiles = (reason) =>
+      evidence.replace(builderRow, `| Card | \`src/a.tsx\`, \`src/b.tsx\` | ${reason} |`);
+
+    assert.match(
+      validateInterface(withEvidence(evidence.replace(`\`${interfaceFile}\``, "one file")))[0],
+      /does not name the file/,
+    );
+    assert.match(validateInterface(withEvidence(twoFiles("—")))[0], /2 files without a reason/);
+    assert.match(validateInterface(withEvidence(twoFiles("none")))[0], /2 files without a reason/);
+    assert.deepEqual(validateInterface(withEvidence(twoFiles("KZ-E06-T65 joins them"))), []);
+  });
+
+  test("refuses an action that is not measured or that replaces the screen", () => {
+    const unmeasured = evidence.replace("same address | no |", "| |");
+    const replaced = evidence.replace("| everything |", "| everything but the title |");
+
+    assert.match(validateInterface(withEvidence(unmeasured))[0], /Address and scroll, Loading/);
+    assert.match(validateInterface(withEvidence(replaced))[0], /does not keep the screen/);
+  });
+
+  test("does not ask Dependabot or a promotion for evidence", () => {
+    const dependabot = taskPullRequest({
+      body: "",
+      head: { ref: "dependabot/npm_and_yarn/react-20" },
+      title: "build(deps): bump react from 19 to 20",
+      user: { login: "dependabot[bot]" },
+    });
+    const promotion = taskPullRequest({
+      base: { ref: "staging" },
+      body: `${validBody}- Source commit: \`${"a".repeat(40)}\`
+- Merge method: merge commit; never squash in a promotion
+`,
+      head: { ref: "developer" },
+      title: "[KZ-E04-T05] chore(release): promote developer to staging",
+    });
+
+    assert.deepEqual(validate(dependabot, [interfaceFile]), []);
+    assert.deepEqual(validate(promotion, [interfaceFile]), []);
+  });
+});
+
+describe("readChangedFiles", () => {
+  test("lists both sides of a rename and fails when the range does not exist", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "kaizen-governance-diff-"));
+    const git = (...args) =>
+      execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.com", ...args], {
+        cwd,
+        stdio: "pipe",
+      });
+    const commit = (message) => {
+      git("add", "-A");
+      git("-c", "core.hooksPath=no-hooks", "commit", "-m", message);
+    };
+
+    try {
+      git("init");
+      mkdirSync(join(cwd, "src"));
+      writeFileSync(join(cwd, "src/a.tsx"), "export const a = 1;\n");
+      commit("first");
+      git("mv", "src/a.tsx", "src/ação.tsx");
+      commit("second");
+
+      assert.deepEqual(
+        readChangedFiles({ cwd, environment: { GOVERNANCE_DIFF_RANGE: "HEAD^1..HEAD" } }).sort(),
+        ["src/a.tsx", "src/ação.tsx"],
+      );
+      assert.throws(() =>
+        readChangedFiles({ cwd, environment: { GOVERNANCE_DIFF_RANGE: "missing..HEAD" } }),
+      );
+    } finally {
+      rmSync(cwd, { force: true, recursive: true });
+    }
   });
 });
