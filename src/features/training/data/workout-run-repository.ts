@@ -5,7 +5,6 @@ import { randomUUID } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { type PrismaClient } from "@/generated/prisma/client";
 import { getDatabaseClient } from "@/lib/db/client";
-import type { CivilDate } from "../domain/training-day.types";
 import type { RunInput, RunResult } from "../application/workout-run.types";
 import { applyFutureChanges } from "../domain/apply-future-change";
 import { definitionMeasurementTypes } from "../domain/catalog-profile";
@@ -20,7 +19,6 @@ import type {
   TrainingPlanMeasure,
 } from "../domain/training-plan-composition.types";
 import { readRun, type StoredRunComposition } from "./complete-workout-run";
-import { materializeProjectedActivity } from "./ensure-scheduled-training-day";
 import {
   compositionInclude,
   findNewestExerciseDefinitions,
@@ -33,16 +31,90 @@ import {
 type Tx = Prisma.TransactionClient;
 type Interval = { startedAt: string; endedAt: string | null };
 
-/** Where the workout in progress resumes, or `null` when none runs. */
-export async function getRunLock(
+export type CurrentRun = Readonly<{
+  activityId: string;
+  civilDate: string;
+  resumeHref: string;
+  /** The program of the running workout. */
+  planId: string | null;
+}>;
+
+/** The workout in progress, or `null` when none runs. */
+export async function getCurrentRun(
   workspaceId: string,
   client: PrismaClient = getDatabaseClient(),
-): Promise<string | null> {
+): Promise<CurrentRun | null> {
   const run = await client.workoutRun.findUnique({
     where: { workspaceId },
     select: { civilDate: true, activityId: true },
   });
-  return run ? workoutResumeHref(run.civilDate, run.activityId) : null;
+  if (!run) return null;
+  const activity = await client.trainingDayActivity.findFirst({
+    where: { workspaceId, id: run.activityId },
+    select: { plan: { select: { planId: true } } },
+  });
+  return {
+    ...run,
+    resumeHref: workoutResumeHref(run.civilDate, run.activityId),
+    planId: activity?.plan?.planId ?? null,
+  };
+}
+
+/**
+ * Start the run of an activity inside the caller's transaction, which holds the workspace lock.
+ * The run that already belongs to the activity is returned as it is.
+ */
+export async function startWorkoutRun(
+  tx: Tx,
+  input: Readonly<{
+    workspaceId: string;
+    activityId: string;
+    civilDate: string;
+    planRevision: number | null;
+    startedAt: string;
+  }>,
+): Promise<
+  | Readonly<{ status: "started"; revision: number; exercises: readonly TrainingPlanExercise[] }>
+  | Readonly<{ status: "locked"; resumeHref: string }>
+  | Readonly<{ status: "changed" }>
+  | Readonly<{ status: "invalid" }>
+> {
+  const { workspaceId, activityId, civilDate, planRevision, startedAt } = input;
+  const run = await tx.workoutRun.findUnique({ where: { workspaceId } });
+  if (run && run.activityId !== activityId)
+    return { status: "locked", resumeHref: workoutResumeHref(run.civilDate, run.activityId) };
+  if (run)
+    return {
+      status: "started",
+      revision: run.revision,
+      exercises: readRun(run.composition)?.exercises ?? [],
+    };
+  if (!(await adoptCurrentComposition(tx, workspaceId, activityId, planRevision)))
+    return { status: "changed" };
+  const activity = await tx.trainingDayActivity.findFirst({
+    where: { workspaceId, id: activityId },
+    select: { trainingPlanVersionId: true, session: { select: { sessionId: true } } },
+  });
+  if (!activity?.trainingPlanVersionId) return { status: "invalid" };
+  const composition = await readVersion(tx, workspaceId, activity.trainingPlanVersionId);
+  const workout = composition.workouts.find((w) => w.id === activity.session?.sessionId);
+  if (!workout) return { status: "invalid" };
+  const stored: StoredRunComposition = {
+    workoutId: workout.id,
+    exercises: [...workout.exercises],
+  };
+  await tx.workoutRun.create({
+    data: {
+      workspaceId,
+      activityId,
+      civilDate,
+      startedAt: new Date(startedAt),
+      composition: stored as unknown as Prisma.InputJsonValue,
+      revision: 0,
+      intervals: [{ startedAt, endedAt: null }],
+    },
+  });
+  return { status: "started", revision: 0, exercises: stored.exercises };
 }
 
 /** Apply one lifecycle step of the workspace's workout run. */
@@ -63,14 +135,6 @@ async function updateLocked(
   input: RunInput,
   now: Date,
 ): Promise<RunResult> {
-  if (input.kind === "start") {
-    await materializeProjectedActivity(tx, {
-      workspaceId,
-      activityId: input.activityId,
-      civilDate: input.civilDate as CivilDate,
-    });
-    await adoptCurrentComposition(tx, workspaceId, input.activityId);
-  }
   const activity = await tx.trainingDayActivity.findFirst({
     where: { workspaceId, id: input.activityId, deletedAt: null },
     select: {
@@ -89,36 +153,8 @@ async function updateLocked(
   )
     return { status: "invalid" };
   const run = await tx.workoutRun.findUnique({ where: { workspaceId } });
-  if (run && run.activityId !== input.activityId) return { status: "locked" };
-
-  if (input.kind === "start") {
-    if (run)
-      return {
-        status: "ok",
-        revision: run.revision,
-        exercises: readRun(run.composition)?.exercises ?? [],
-      };
-    const composition = await readVersion(tx, workspaceId, activity.trainingPlanVersionId);
-    const workout = composition.workouts.find((w) => w.id === activity.session!.sessionId);
-    if (!workout) return { status: "invalid" };
-    const stored: StoredRunComposition = {
-      workoutId: workout.id,
-      exercises: [...workout.exercises],
-    };
-    await tx.workoutRun.create({
-      data: {
-        workspaceId,
-        activityId: input.activityId,
-        civilDate: input.civilDate,
-        startedAt: new Date(input.startedAt),
-        composition: stored as unknown as Prisma.InputJsonValue,
-        revision: 0,
-        intervals: [{ startedAt: input.startedAt, endedAt: null }],
-      },
-    });
-    return { status: "ok", revision: 0, exercises: stored.exercises };
-  }
   if (!run) return { status: "invalid" };
+  if (run.activityId !== input.activityId) return { status: "locked" };
   const stored = readRun(run.composition);
   const intervals = readIntervals(run.intervals);
 
@@ -170,25 +206,35 @@ async function updateLocked(
   return { status: "ok", revision, exercises: next };
 }
 
-/** A workout starts from its program as it is now, even when it was scheduled before a save. */
-async function adoptCurrentComposition(tx: Tx, workspaceId: string, activityId: string) {
+/**
+ * A workout starts from its program as it is now, even when it was scheduled before a save.
+ * Answers `false` when the program is no longer at the revision the browser showed.
+ */
+async function adoptCurrentComposition(
+  tx: Tx,
+  workspaceId: string,
+  activityId: string,
+  planRevision: number | null,
+): Promise<boolean> {
   const activity = await tx.trainingDayActivity.findFirst({
     where: { workspaceId, id: activityId },
     select: { plan: { select: { planId: true } } },
   });
-  if (!activity?.plan) return;
+  if (!activity?.plan) return true;
   const { planId } = activity.plan;
   const plan = await tx.trainingPlan.findUnique({
     where: { workspaceId_planId: { workspaceId, planId } },
-    select: { currentVersionId: true, deletedAt: true },
+    select: { currentVersionId: true, deletedAt: true, revision: true },
   });
-  if (!plan || plan.deletedAt) return;
+  if (!plan || plan.deletedAt) return true;
+  if (planRevision !== null && plan.revision !== planRevision) return false;
   await moveScheduledWorkouts(tx, {
     workspaceId,
     planId,
     planVersionId: plan.currentVersionId,
     activityId,
   });
+  return true;
 }
 
 /** Write the changes into the active plan's current composition of the same workout. */

@@ -215,7 +215,7 @@
     "pauseActivity": "Pause activity",
     "resumeActivity": "Resume activity",
     "executionDateUnavailable": "This date is outside the workout execution window.",
-    "startTraining": "Start training",
+    "startTraining": "Start workout",
     "startActivity": "Start activity",
     "recordSavedCleanupFailed": "Record saved. Unable to clear this browser's draft.",
     "deletedCleanupFailed": "The activity was deleted. Unable to clear this browser's draft.",
@@ -464,7 +464,16 @@
     "scopeTitle": "Which workouts should this change apply to?",
     "renameFailed": "The name could not be changed. Try again.",
     "edit": "Edit",
-    "save": "Save"
+    "save": "Save",
+    "started": "Workout started.",
+    "startWaiting": "Saved on this device only.",
+    "startUnreachable": "The server did not answer, and the workout can only be edited or finished after it does. What you recorded is saved on this device.",
+    "startLocked": "Another workout is in progress. What you recorded here is saved on this device. Resume the other workout or discard this one.",
+    "startChanged": "The program changed somewhere else. Use the current program, which keeps the records of the sets it still has, or discard this workout.",
+    "startReplaces": "This device already has another record of this workout. Try again to replace it, or discard this workout.",
+    "startKept": "What you recorded is saved on this device.",
+    "startUseProgram": "Use the current program",
+    "startRetry": "Try again"
   },
   "programEditor": {
     "programName": "Program name",
@@ -497,7 +506,6 @@
     "discardDraft": "Discard",
     "runLocked": "Finish or discard the workout in progress to edit the program.",
     "resume": "Resume",
-    "startWorkout": "Start workout",
     "emptyWorkout": "Choose the exercises of this workout from the catalog.",
     "exercisesLabel": "Exercises",
     "addExercise": "Add exercise",
@@ -553,9 +561,7 @@
     "block": "Block",
     "emptyTitle": "You have no training program yet",
     "emptyDescription": "When you have a training program, it shows here.",
-    "startWorkout": "Start workout",
     "cancel": "Cancel",
-    "starting": "Starting…",
     "search": "Search programs",
     "defaultProgram": "Program {number}",
     "createFailed": "Could not create the program. Check for a workout in progress and try again.",
@@ -673,6 +679,11 @@
   "common": {
     "initialStructure": "Initial structure"
   },
+  "forms": {
+    "wrongFields": "{count, plural, one {# field needs} other {# fields need}} a change before saving.",
+    "required": "Fill in this field.",
+    "tooLong": "Use at most {maximum} characters."
+  },
   "schedule": {
     "tasks": "Tasks",
     "activityPanel": "Activity",
@@ -720,7 +731,11 @@
       "unavailable": "Could not save. Try again.",
       "conflict": "The data changed. Review before saving.",
       "occupied": "This time is occupied inside the block.",
-      "invalid": "Check the time range and fields."
+      "invalid": "Check the time range and fields.",
+      "invalidDate": "Enter a valid date.",
+      "endBeforeStart": "The end must be after the start.",
+      "outsideBlock": "The time does not fit this block.",
+      "fixedTagName": "The name of this tag cannot change."
     },
     "colors": {
       "purple": "Purple",

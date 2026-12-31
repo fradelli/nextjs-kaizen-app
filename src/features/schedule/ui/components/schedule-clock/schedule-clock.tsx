@@ -1,11 +1,6 @@
 "use client";
-import { clockTime, minutesPerDay, snapMinutes } from "../../schedule-minutes";
 import { ScheduleSelect } from "../schedule-select/schedule-select";
-
-const options = Array.from({ length: minutesPerDay / snapMinutes }, (_, slot) => {
-  const value = clockTime(slot * snapMinutes);
-  return { value, label: value };
-});
+import { clockOptions } from "./schedule-clock.constants";
 
 export function ScheduleClock({
   value,
@@ -16,5 +11,5 @@ export function ScheduleClock({
   onChange: (value: string) => void;
   label: string;
 }) {
-  return <ScheduleSelect label={label} items={options} value={value} onChange={onChange} />;
+  return <ScheduleSelect label={label} items={clockOptions} value={value} onChange={onChange} />;
 }

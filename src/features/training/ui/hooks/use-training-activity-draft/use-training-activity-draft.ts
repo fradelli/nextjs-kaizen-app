@@ -1,9 +1,13 @@
 "use client";
 import { useTranslations } from "next-intl";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { reconcileCompletedTrainingDraft } from "./reconcile-completed-training-draft";
-import { isTrainingExecutionDateEditable } from "@/features/training/domain/training-edit-window";
+import {
+  isTrainingExecutionDateEditable,
+  readTrainingClock,
+} from "@/features/training/domain/training-edit-window";
+import { createTrainingDraftId } from "@/features/training/ui/lib/training-draft-id";
 
 import type {
   RunInput,
@@ -14,7 +18,7 @@ import {
   remapRunSets,
   runSetKey,
   emptyRunSet,
-} from "@/features/training/ui/components/workout-run-editor/workout-run-editor.utils";
+} from "@/features/training/ui/lib/workout-run-sets/workout-run-sets";
 import type { TrainingSetDraft } from "../use-training-exercise-draft/use-training-exercise-draft.types";
 import type {
   TrainingRunDraft,
@@ -22,35 +26,103 @@ import type {
   TrainingActivityExecutionDraft,
   TrainingExerciseExecutionDraft,
   UseTrainingActivityDraftInput,
+  WorkoutStartIssue,
 } from "./use-training-activity-draft.types";
+import type { WorkoutStartResult } from "@/features/training/application/workout-activity.types";
 import {
   isTrainingActivityDraft,
   readStoredTrainingActivityDraft,
   resumePersistedTrainingActivityDraft,
   startTrainingActivityDraft,
   trainingActivityDraftKey,
+  withLocalRun,
+  withOlderRun,
+  withRecordedStart,
 } from "./use-training-activity-draft.utils";
+import { findWorkoutDraft } from "./find-workout-draft";
 
 import {
   TRAINING_ACTIVITY_DRAFT_EVENT,
   TRAINING_ACTIVITY_DRAFT_PREFIX,
 } from "./use-training-activity-draft.constants";
 
+/** How long a start waits for the server before the screen says it is only on this device. */
+const SLOW_START_MS = 4000;
+/** A server that failed without a lost connection gives no event, so the start goes again by itself. */
+const START_RETRY_MS = 15_000;
+
 export function useTrainingActivityDraft({
   activity,
   civilDate,
   runAction,
+  workout,
+  startAction,
 }: UseTrainingActivityDraftInput) {
   const t = useTranslations("training");
   const [runStatus, setRunStatus] = useState<RunResult["status"] | null>(null);
 
-  const key = trainingActivityDraftKey(civilDate, activity.id);
   const terminal = activity.status === "completed" || activity.status === "skipped";
   const [draft, setDraft] = useState<TrainingActivityExecutionDraft | null>(null);
   const currentDraft = useRef<TrainingActivityExecutionDraft | null>(null);
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
+  const unstored = useRef(false);
   const [reconciliation, setReconciliation] = useState<TrainingDraftReconciliation>("none");
+  const [startIssue, setStartIssue] = useState<WorkoutStartIssue | null>(null);
+  const confirming = useRef<Promise<boolean> | null>(null);
+  // A start may move the draft to the activity that was already on the schedule.
+  const keyOf = useCallback(
+    (item: TrainingActivityExecutionDraft | null) =>
+      item
+        ? trainingActivityDraftKey(item.civilDate, item.activityId)
+        : trainingActivityDraftKey(civilDate, activity.id),
+    [activity.id, civilDate],
+  );
+
+  /** What this device has of the workout, or what an older build recorded on the server. */
+  const readDraft = useEffectEvent((): TrainingActivityExecutionDraft | null => {
+    let found: TrainingActivityExecutionDraft | null = null;
+    try {
+      const stored = activity.id
+        ? readStoredTrainingActivityDraft(window.localStorage, civilDate, activity.id)
+        : null;
+      // The server has not recorded a pending start, so its revision does not matter yet.
+      if (stored && (stored.start || stored.expectedRevision === activity.revision)) found = stored;
+      else if (!stored && workout) {
+        const other = findWorkoutDraft(window.localStorage, workout);
+        // The program opens its workout under any activity; the schedule, only a start still to
+        // be recorded, which belongs to the activity of that day.
+        if (other && !activity.id) found = other;
+        else if (other?.start && other.civilDate === civilDate) {
+          found = {
+            ...other,
+            activityId: activity.id,
+            expectedRevision: activity.revision,
+            start: { planRevision: other.start.planRevision },
+          };
+          store(found, other);
+        }
+      }
+    } catch {
+      /* Without storage, only an execution of the server can resume. */
+    }
+    found ??= resumePersistedTrainingActivityDraft(activity, civilDate);
+    return found && workout && startAction ? withOlderRun(found, workout) : found;
+  });
+
+  const follow = useEffectEvent((key: string, next: TrainingActivityExecutionDraft | null) => {
+    const current = currentDraft.current;
+    if (key !== keyOf(current)) {
+      // Another tab may have started, or moved, the workout this page shows.
+      if (current || !next || !workout || activity.id || terminal) return;
+      next = readDraft();
+    } else if (next === null && workout && !activity.id) next = readDraft();
+    else if (next && terminal) return;
+    currentDraft.current = next;
+    setDraft(next);
+  });
+
+  const confirmPending = useEffectEvent(() => confirmStart());
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -61,61 +133,41 @@ export function useTrainingActivityDraft({
         setReady(true);
         return;
       }
-      try {
-        const stored = window.localStorage.getItem(key);
-        if (stored) {
-          const parsed: unknown = JSON.parse(stored);
-          if (
-            isTrainingActivityDraft(parsed, activity.id, civilDate) &&
-            parsed.expectedRevision === activity.revision
-          ) {
-            currentDraft.current = parsed;
-            setDraft(parsed);
-          } else {
-            currentDraft.current = resumePersistedTrainingActivityDraft(activity, civilDate);
-            setDraft(currentDraft.current);
-          }
-        } else {
-          currentDraft.current = resumePersistedTrainingActivityDraft(activity, civilDate);
-          setDraft(currentDraft.current);
-        }
-      } catch {
-        currentDraft.current = resumePersistedTrainingActivityDraft(activity, civilDate);
-        setDraft(currentDraft.current);
+      const found = readDraft();
+      // What could not be stored lives only here, so an empty storage does not replace it.
+      if (found || !unstored.current) {
+        currentDraft.current = found;
+        setDraft(found);
       }
       setReady(true);
+      void confirmPending();
     }, 0);
     return () => window.clearTimeout(timeout);
-  }, [activity, civilDate, key]);
+  }, [activity, civilDate]);
 
   useEffect(() => {
     function updateFromAnotherCard(event: Event) {
-      const detail = (
+      const { key, draft } = (
         event as CustomEvent<{ key: string; draft: TrainingActivityExecutionDraft | null }>
       ).detail;
-      if (
-        detail?.key === key &&
-        (detail.draft === null ||
-          (activity.status !== "completed" && activity.status !== "skipped"))
-      ) {
-        currentDraft.current = detail.draft;
-        setDraft(detail.draft);
-      }
+      follow(key, draft);
     }
     function updateFromAnotherTab(event: StorageEvent) {
-      if (event.key !== key && event.key !== null) return;
-      if (activity.status === "completed" || activity.status === "skipped") return;
       try {
+        const key = event.key ?? keyOf(currentDraft.current);
         const raw = event.key === null ? window.localStorage.getItem(key) : event.newValue;
         const parsed: unknown = raw ? JSON.parse(raw) : null;
+        const current = currentDraft.current;
         if (
-          parsed === null ||
-          (isTrainingActivityDraft(parsed, activity.id, civilDate) &&
-            parsed.expectedRevision === activity.revision)
-        ) {
-          currentDraft.current = parsed;
-          setDraft(parsed);
-        }
+          !terminal &&
+          (parsed === null ||
+            isTrainingActivityDraft(
+              parsed,
+              current?.activityId ?? activity.id,
+              current?.civilDate ?? civilDate,
+            ))
+        )
+          follow(key, parsed);
       } catch {
         /* Keep the current execution when another tab writes invalid data. */
       }
@@ -126,7 +178,23 @@ export function useTrainingActivityDraft({
       window.removeEventListener(TRAINING_ACTIVITY_DRAFT_EVENT, updateFromAnotherCard);
       window.removeEventListener("storage", updateFromAnotherTab);
     };
-  }, [key, activity.id, activity.revision, activity.status, civilDate]);
+  }, [activity.id, civilDate, keyOf, terminal]);
+
+  const unreachable = startIssue?.kind === "unreachable";
+  useEffect(() => {
+    // The connection came back, or the person did.
+    const retry = () => {
+      if (document.visibilityState === "visible") void confirmPending();
+    };
+    const timer = unreachable ? window.setInterval(retry, START_RETRY_MS) : undefined;
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", retry);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", retry);
+    };
+  }, [unreachable]);
 
   useEffect(() => {
     function protectUnstoredExecution(event: BeforeUnloadEvent) {
@@ -137,18 +205,18 @@ export function useTrainingActivityDraft({
   }, [storageError]);
 
   // A draft of another revision is not resumed, but it still holds the sets the person typed.
-  function confirmDraftReplacement(): boolean {
+  function confirmDraftReplacement(date: string, activityId: string): boolean {
     try {
-      if (!readStoredTrainingActivityDraft(window.localStorage, civilDate, activity.id))
-        return true;
+      if (!readStoredTrainingActivityDraft(window.localStorage, date, activityId)) return true;
     } catch {
-      setStorageError(true);
+      failStorage();
       return false;
     }
     return window.confirm(`${t("discardWorkoutQuestion")}\n\n${t("discardWorkoutDescription")}`);
   }
 
   function pauseOtherActivity(): boolean {
+    const key = keyOf(currentDraft.current);
     try {
       for (let index = 0; index < window.localStorage.length; index++) {
         const otherKey = window.localStorage.key(index);
@@ -204,28 +272,138 @@ export function useTrainingActivityDraft({
     }
   }
 
+  const canRecord = () =>
+    isTrainingExecutionDateEditable(currentDraft.current?.civilDate ?? civilDate);
+
+  function failStorage() {
+    unstored.current = true;
+    setStorageError(true);
+  }
+
+  /** Writes the draft, and removes it from the key it had before, in one step. */
+  function store(
+    next: TrainingActivityExecutionDraft | null,
+    before: TrainingActivityExecutionDraft | null,
+  ) {
+    const key = keyOf(next ?? before);
+    const previous = before && keyOf(before);
+    const announce = (key: string, draft: TrainingActivityExecutionDraft | null) =>
+      window.dispatchEvent(
+        new CustomEvent(TRAINING_ACTIVITY_DRAFT_EVENT, { detail: { key, draft } }),
+      );
+    if (next) window.localStorage.setItem(key, JSON.stringify(next));
+    else window.localStorage.removeItem(key);
+    if (next && previous && previous !== key) {
+      window.localStorage.removeItem(previous);
+      announce(previous, null);
+    }
+    announce(key, next);
+  }
+
   function publishDraft(next: TrainingActivityExecutionDraft | null): boolean {
     if (next?.run && activity.structured)
       next = withRunActuals(next, activity.structured.main.sessionId);
+    const before = currentDraft.current;
     currentDraft.current = next;
     setDraft(next);
+    if (!next) setStartIssue(null);
     try {
-      if (next) window.localStorage.setItem(key, JSON.stringify(next));
-      else window.localStorage.removeItem(key);
-      window.dispatchEvent(
-        new CustomEvent(TRAINING_ACTIVITY_DRAFT_EVENT, { detail: { key, draft: next } }),
-      );
+      store(next, before);
+      unstored.current = false;
       setStorageError(false);
       return true;
     } catch {
-      setStorageError(true);
+      failStorage();
       return false;
     }
   }
 
+  /** The draft now, even when this screen closed and another one kept recording. */
+  function latestDraft(sent: TrainingActivityExecutionDraft) {
+    let latest = currentDraft.current;
+    // The page may have moved the draft to the activity it loaded meanwhile.
+    if (latest?.startedAt === sent.startedAt && keyOf(latest) !== keyOf(sent)) return latest;
+    try {
+      if (!unstored.current)
+        latest = readStoredTrainingActivityDraft(
+          window.localStorage,
+          sent.civilDate,
+          sent.activityId,
+        );
+    } catch {
+      /* The copy of this screen is the only one. */
+    }
+    return latest?.startedAt === sent.startedAt ? latest : null;
+  }
+
+  /**
+   * Records on the server a start this device already made. Answers whether the server has it;
+   * until then every record stays here. `acceptProgram` starts from the program as it is now.
+   */
+  function confirmStart(acceptProgram = false): Promise<boolean> {
+    if (!currentDraft.current?.start || !startAction) return Promise.resolve(true);
+    confirming.current ??= sendStart(currentDraft.current, acceptProgram).finally(() => {
+      confirming.current = null;
+    });
+    return confirming.current;
+  }
+
+  async function sendStart(sent: TrainingActivityExecutionDraft, acceptProgram: boolean) {
+    const slow = window.setTimeout(() => setStartIssue({ kind: "unreachable" }), SLOW_START_MS);
+    let result: WorkoutStartResult | null;
+    try {
+      result = await startAction!({
+        activityId: sent.activityId,
+        civilDate: sent.civilDate,
+        sessionId: sent.workout!.workoutId,
+        planRevision: acceptProgram ? null : sent.start!.planRevision,
+        startedAt: sent.startedAt,
+      });
+    } catch {
+      result = null;
+    }
+    window.clearTimeout(slow);
+    const latest = latestDraft(sent);
+    if (!latest) {
+      // The person discarded the workout while the server was recording it.
+      if (result?.status === "started")
+        await runAction?.({
+          activityId: result.activityId,
+          civilDate: result.civilDate,
+          startedAt: sent.startedAt,
+          kind: "discard",
+        }).catch(() => null);
+      return false;
+    }
+    // Another tab already recorded it.
+    if (!latest.start) return true;
+    if (result?.status === "started") {
+      const moves = result.activityId !== sent.activityId || result.civilDate !== sent.civilDate;
+      if (moves && !confirmDraftReplacement(result.civilDate, result.activityId)) {
+        setStartIssue({ kind: "replaced" });
+        return false;
+      }
+      currentDraft.current = latest;
+      publishDraft(withRecordedStart(latest, result));
+      setStartIssue(null);
+      if (latest.status === "paused") await callRun("pause");
+      return true;
+    }
+    setStartIssue(
+      !result || result.status === "conflict"
+        ? { kind: "unreachable" }
+        : result.status === "locked"
+          ? { kind: "locked", resumeHref: result.resumeHref }
+          : result.status === "changed"
+            ? { kind: "changed" }
+            : { kind: "refused", message: result.message },
+    );
+    return false;
+  }
+
   function pauseAt(completionRequestedAt: string) {
     const current = currentDraft.current;
-    if (terminal || !current || !isTrainingExecutionDateEditable(civilDate)) return null;
+    if (terminal || !current || !canRecord()) return null;
     const paused: TrainingActivityExecutionDraft =
       current.status === "paused"
         ? current
@@ -248,10 +426,11 @@ export function useTrainingActivityDraft({
     extra: Partial<RunInput> = {},
   ): Promise<RunResult | null> {
     const current = currentDraft.current;
-    if (!runAction || !current) return Promise.resolve(null);
+    // The server learns the clock of a pending start when it records it.
+    if (!runAction || !current || current.start) return Promise.resolve(null);
     return runAction({
-      activityId: activity.id,
-      civilDate,
+      activityId: current.activityId,
+      civilDate: current.civilDate,
       startedAt: current.startedAt,
       kind,
       revision: current.run?.revision,
@@ -283,7 +462,7 @@ export function useTrainingActivityDraft({
 
   function updateRun(update: (run: TrainingRunDraft) => TrainingRunDraft) {
     const current = currentDraft.current;
-    if (terminal || !isTrainingExecutionDateEditable(civilDate) || !current?.run) return;
+    if (terminal || !canRecord() || !current?.run) return;
     publishDraft({ ...current, run: update(current.run) });
   }
 
@@ -293,6 +472,8 @@ export function useTrainingActivityDraft({
     storageError,
     reconciliation,
     runStatus,
+    startIssue,
+    confirmStart,
     /** Apply the changes of one edit on the server; actuals of unaffected sets are kept. */
     editRun(
       steps: readonly RunStep[],
@@ -317,7 +498,7 @@ export function useTrainingActivityDraft({
       const key = `main:${exerciseId}`;
       const current = currentDraft.current;
       const record = current?.exercises[key];
-      if (terminal || !isTrainingExecutionDateEditable(civilDate) || !current || !record) return;
+      if (terminal || !canRecord() || !current || !record) return;
       publishDraft({
         ...current,
         exercises: { ...current.exercises, [key]: { ...record, comment } },
@@ -328,7 +509,19 @@ export function useTrainingActivityDraft({
     },
     /** Drop the run on the server and the local draft; completion clears the server itself. */
     async discard() {
-      if (runAction && currentDraft.current) {
+      const current = currentDraft.current;
+      if (current?.start) {
+        publishDraft(null);
+        // A start whose answer was lost may be on the server; one it never got has nothing there.
+        await runAction?.({
+          activityId: current.activityId,
+          civilDate: current.civilDate,
+          startedAt: current.startedAt,
+          kind: "discard",
+        }).catch(() => null);
+        return true;
+      }
+      if (runAction && current) {
         const result = await callRun("discard");
         if (result?.status !== "ok") return false;
       }
@@ -336,37 +529,44 @@ export function useTrainingActivityDraft({
       return true;
     },
     start() {
-      if (terminal || !ready || !isTrainingExecutionDateEditable(civilDate)) return false;
+      if (terminal || !ready || !canRecord()) return false;
       if (currentDraft.current) return true;
-      if (!confirmDraftReplacement()) return false;
+      const now = new Date();
+      const created = !activity.id;
+      const activityId = activity.id || createTrainingDraftId();
+      const date = created ? readTrainingClock(now).civilDate : civilDate;
+      if (!confirmDraftReplacement(date, activityId)) return false;
       if (!pauseOtherActivity()) return false;
-      const next = startTrainingActivityDraft(activity, civilDate, new Date().toISOString());
+      let next = startTrainingActivityDraft(
+        { ...activity, id: activityId },
+        date,
+        now.toISOString(),
+      );
+      if (workout && startAction) next = withLocalRun(next, workout, created);
       // Do not start a new clock when its recovery copy cannot be written.
       try {
-        window.localStorage.setItem(key, JSON.stringify(next));
+        window.localStorage.setItem(keyOf(next), JSON.stringify(next));
       } catch {
-        setStorageError(true);
+        failStorage();
         return false;
       }
       publishDraft(next);
-      if (runAction) {
-        void callRun("start").then((result) => {
-          if (result?.status === "locked" && currentDraft.current === next) publishDraft(null);
-        });
-      }
+      void confirmStart();
       return true;
     },
     pause() {
       const wasRunning = currentDraft.current?.status === "in_progress";
       if (pauseAt(new Date().toISOString()) && wasRunning) void callRun("pause");
     },
+    /** Ends the clock; a pending start goes to the server first, which finishes the workout. */
     prepareCompletion() {
-      return pauseAt(new Date().toISOString());
+      const requestedAt = new Date().toISOString();
+      if (!currentDraft.current?.start) return pauseAt(requestedAt);
+      return confirmStart().then((recorded) => (recorded ? pauseAt(requestedAt) : null));
     },
     resume() {
       const current = currentDraft.current;
-      if (terminal || !isTrainingExecutionDateEditable(civilDate) || current?.status !== "paused")
-        return;
+      if (terminal || !canRecord() || current?.status !== "paused") return;
       if (!pauseOtherActivity()) return;
       publishDraft({
         ...current,
@@ -377,7 +577,7 @@ export function useTrainingActivityDraft({
     },
     updateExercise(exerciseKey: string, exercise: TrainingExerciseExecutionDraft) {
       const current = currentDraft.current;
-      if (terminal || !isTrainingExecutionDateEditable(civilDate) || !current) return;
+      if (terminal || !canRecord() || !current) return;
       const exercises = { ...current.exercises };
       if (exercise.rest && exercise.rest !== exercises[exerciseKey]?.rest) {
         for (const key of Object.keys(exercises))

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { getTrainingPlan } from "@/features/training/application/get-training-plan";
+import { startTrainingWorkout } from "@/features/training/application/start-training-workout";
 import { listTrainingPlans } from "@/features/training/application/list-training-plans";
 import { PrismaTrainingPlanCatalogRepository } from "@/features/training/data/prisma-training-plan-catalog-repository";
 import { PrismaTrainingRepository } from "@/features/training/data/prisma-training-repository";
@@ -30,19 +31,29 @@ async function activePlanFixture(client: PrismaClient, weeklySchedule?: Prisma.I
   return { ...fixture, secondWarmup };
 }
 
+/** Without a revision, the start accepts the program as it is. */
 function startCommand(
   fixture: Awaited<ReturnType<typeof activePlanFixture>>,
   overrides: Partial<Parameters<PrismaTrainingRepository["startTrainingWorkout"]>[0]> = {},
 ) {
   return {
     workspaceId: fixture.workspace.id,
+    activityId: randomUUID(),
     civilDate: today,
-    currentMinute: 10 * 60 + 8,
     sessionId: fixture.mainSession.sessionId,
-    requestId: randomUUID(),
+    planRevision: null,
+    startedAt: `${today}T13:08:00.000Z`,
+    startedOn: { civilDate: today, minute: 10 * 60 + 8 },
     ...overrides,
   };
 }
+
+const currentRun = (client: PrismaClient, workspaceId: string) =>
+  client.workoutRun.findUnique({ where: { workspaceId } });
+
+const startedId = (
+  result: Awaited<ReturnType<PrismaTrainingRepository["startTrainingWorkout"]>>,
+) => (result.status === "started" ? result.activityId : "");
 
 function completed() {
   const now = new Date();
@@ -179,7 +190,7 @@ describe("plans and workout start with PostgreSQL", () => {
       const repository = new PrismaTrainingRepository(client);
 
       const first = await repository.startTrainingWorkout(startCommand(fixture));
-      expect(first).toMatchObject({ status: "started", civilDate: today, created: true });
+      expect(first).toMatchObject({ status: "started", civilDate: today, run: { revision: 0 } });
       const added = await client.trainingDayActivity.findUniqueOrThrow({
         where: { id: first.status === "started" ? first.activityId : "" },
       });
@@ -198,8 +209,9 @@ describe("plans and workout start with PostgreSQL", () => {
         where: { id: added.id },
         data: completed(),
       });
+      await client.workoutRun.deleteMany();
       const late = await repository.startTrainingWorkout(
-        startCommand(fixture, { currentMinute: 23 * 60 + 53 }),
+        startCommand(fixture, { startedOn: { civilDate: today, minute: 23 * 60 + 53 } }),
       );
       await expect(
         client.trainingDayActivity.findUniqueOrThrow({
@@ -229,11 +241,10 @@ describe("plans and workout start with PostgreSQL", () => {
       });
       const [scheduled] = await primaryActivities(client, fixture.workspace.id);
 
-      await expect(repository.startTrainingWorkout(startCommand(fixture))).resolves.toEqual({
+      await expect(repository.startTrainingWorkout(startCommand(fixture))).resolves.toMatchObject({
         status: "started",
         activityId: scheduled!.id,
         civilDate: today,
-        created: false,
       });
       expect(await primaryActivities(client, fixture.workspace.id)).toHaveLength(1);
     }));
@@ -255,7 +266,7 @@ describe("plans and workout start with PostgreSQL", () => {
       const repository = new PrismaTrainingRepository(client);
 
       const result = await repository.startTrainingWorkout(startCommand(fixture));
-      expect(result).toMatchObject({ status: "started", created: false });
+      expect(result).toMatchObject({ status: "started" });
       const day = await repository.findTrainingDay({
         workspaceId: fixture.workspace.id,
         civilDate: today,
@@ -263,31 +274,119 @@ describe("plans and workout start with PostgreSQL", () => {
       expect(day.activities.map((activity) => activity.id)).toEqual([
         result.status === "started" ? result.activityId : "",
       ]);
-      expect(await primaryActivities(client, fixture.workspace.id)).toHaveLength(0);
+      // The run needs the row of the projected workout, and only that one is added.
+      expect(await primaryActivities(client, fixture.workspace.id)).toHaveLength(1);
     }));
 
-  it("repeats the same request without adding a second workout", () =>
+  it("repeats the same start without another workout and with the original time", () =>
     withImportDatabase(async (client) => {
       const fixture = await activePlanFixture(client);
       const repository = new PrismaTrainingRepository(client);
       const command = startCommand(fixture);
 
-      const first = await repository.startTrainingWorkout(command);
-      // The workout is finished before the retry arrives: the request ID still finds it.
+      const answers = await Promise.all([
+        repository.startTrainingWorkout(command),
+        repository.startTrainingWorkout(command),
+      ]);
+      const retry = await repository.startTrainingWorkout(command);
+
+      expect(retry).toMatchObject({ status: "started", activityId: command.activityId });
+      expect(answers).toEqual([retry, retry]);
+      expect(await primaryActivities(client, fixture.workspace.id)).toHaveLength(1);
+      expect(await currentRun(client, fixture.workspace.id)).toMatchObject({
+        activityId: command.activityId,
+        startedAt: new Date(command.startedAt),
+        intervals: [{ startedAt: command.startedAt, endedAt: null }],
+      });
+
+      // Finished before a late copy of the request arrives.
+      await client.workoutRun.deleteMany();
       await client.trainingDayActivity.updateMany({
         where: { workspaceId: fixture.workspace.id },
         data: completed(),
       });
-      const retry = await repository.startTrainingWorkout(command);
-      const concurrent = await Promise.all([
-        repository.startTrainingWorkout(startCommand(fixture, { requestId: randomUUID() })),
-        repository.startTrainingWorkout(command),
-      ]);
+      await expect(repository.startTrainingWorkout(command)).resolves.toMatchObject({
+        status: "invalid",
+      });
+      expect(await currentRun(client, fixture.workspace.id)).toBeNull();
+    }));
 
-      expect(first).toMatchObject({ status: "started", created: true });
-      expect(retry).toEqual({ ...first, created: false });
-      expect(concurrent[1]).toEqual({ ...first, created: false });
-      expect(await primaryActivities(client, fixture.workspace.id)).toHaveLength(2);
+  it("adds nothing when another workout is running", () =>
+    withImportDatabase(async (client) => {
+      const fixture = await activePlanFixture(client);
+      const repository = new PrismaTrainingRepository(client);
+      const first = startedId(await repository.startTrainingWorkout(startCommand(fixture)));
+      // On another day, so the start does not find the running workout itself.
+      const nextDay = "2026-09-18" as CivilDate;
+      const refused = await repository.startTrainingWorkout(
+        startCommand(fixture, {
+          civilDate: nextDay,
+          startedOn: { civilDate: nextDay, minute: 600 },
+        }),
+      );
+      expect(refused).toMatchObject({
+        status: "locked",
+        resumeHref: expect.stringContaining(first),
+      });
+      expect(
+        await client.trainingDayActivity.count({ where: { workspaceId: fixture.workspace.id } }),
+      ).toBe(1);
+      expect((await currentRun(client, fixture.workspace.id))!.activityId).toBe(first);
+    }));
+
+  it("refuses a start from another revision of the program and adds nothing", () =>
+    withImportDatabase(async (client) => {
+      const fixture = await activePlanFixture(client);
+      const repository = new PrismaTrainingRepository(client);
+      const { planId } = fixture.trainingPlan;
+      const where = { workspaceId_planId: { workspaceId: fixture.workspace.id, planId } };
+      await client.trainingPlan.upsert({
+        where,
+        create: {
+          id: randomUUID(),
+          workspaceId: fixture.workspace.id,
+          planId,
+          currentVersionId: fixture.trainingPlan.id,
+          revision: 4,
+        },
+        update: { revision: 4 },
+      });
+      const command = startCommand(fixture, { planRevision: 3 });
+      await expect(repository.startTrainingWorkout(command)).resolves.toEqual({
+        status: "changed",
+      });
+      expect(await primaryActivities(client, fixture.workspace.id)).toHaveLength(0);
+      expect(await currentRun(client, fixture.workspace.id)).toBeNull();
+      // The person then accepts the program as it is.
+      await expect(
+        repository.startTrainingWorkout({ ...command, planRevision: null }),
+      ).resolves.toMatchObject({ status: "started", activityId: command.activityId });
+    }));
+
+  it("keeps the day and the time of a start confirmed after midnight", () =>
+    withImportDatabase(async (client) => {
+      const fixture = await activePlanFixture(client);
+      const repository = new PrismaTrainingRepository(client);
+      const result = await startTrainingWorkout(
+        {
+          repository,
+          resolveWorkspace: () => ({ workspaceId: fixture.workspace.id }),
+          // 00:20 of the next day in São Paulo.
+          now: () => new Date("2026-09-18T03:20:00.000Z"),
+        },
+        {
+          activityId: randomUUID(),
+          civilDate: today,
+          sessionId: fixture.mainSession.sessionId,
+          planRevision: null,
+          startedAt: "2026-09-18T02:50:00.000Z",
+        },
+      );
+      expect(result).toMatchObject({ status: "started", civilDate: today });
+      expect(await currentRun(client, fixture.workspace.id)).toMatchObject({
+        civilDate: today,
+        startedAt: new Date("2026-09-18T02:50:00.000Z"),
+      });
     }));
 
   it("rejects a warm-up or an unknown session as the workout to start", () =>

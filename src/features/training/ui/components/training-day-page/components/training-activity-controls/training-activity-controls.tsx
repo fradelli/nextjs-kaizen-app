@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { Popover } from "@fradelli/ui/popover";
 import { Button } from "@fradelli/ui/button";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supportsRetrospectiveTrainingRecord } from "@/features/training/domain/training-retrospective-record.rules";
 import { isTrainingExecutionDateEditable } from "@/features/training/domain/training-edit-window";
@@ -27,6 +27,7 @@ export function TrainingActivityControls({
   onPrepareCompletion,
   onFinalized,
   ready = true,
+  loading = false,
   showLabel = false,
   executionStorageError = false,
 }: TrainingActivityControlsProps) {
@@ -40,6 +41,14 @@ export function TrainingActivityControls({
     completionRequestedAt: string | null;
   } | null>(null);
   const [notice, setNotice] = useState("");
+  const [preparing, setPreparing] = useState(false);
+  const startPressed = useRef(false);
+  const started = draft !== null;
+  useEffect(() => {
+    // The button that started the workout is gone; the one that ends it takes its focus.
+    if (started && startPressed.current) trigger.current?.focus({ preventScroll: true });
+    startPressed.current = false;
+  }, [started]);
   const completed = activity.status === "completed";
   const direct =
     supportsRetrospectiveTrainingRecord(activity.type, activity.hasSession) &&
@@ -50,11 +59,16 @@ export function TrainingActivityControls({
   const toggle = status === "in_progress" ? onPause : status === "paused" ? onResume : onStart;
   const showStart = showLabel && activity.type === "structured_training" && status === "scheduled";
   if (activity.status === "skipped" || (!editable && !showStart && !direct)) return null;
-  function openCompletion() {
+  async function openCompletion() {
+    if (preparing || loading) return;
     if (completed || direct) setCompletion({ draft: null, completionRequestedAt: null });
     else {
-      const snapshot = onPrepareCompletion?.();
-      if (snapshot) setCompletion(snapshot);
+      let prepared = onPrepareCompletion?.() ?? null;
+      if (prepared instanceof Promise) {
+        setPreparing(true);
+        prepared = await prepared.finally(() => setPreparing(false));
+      }
+      if (prepared) setCompletion(prepared);
     }
   }
   return (
@@ -81,7 +95,14 @@ export function TrainingActivityControls({
           ) : null}
         </>
       ) : completed ? (
-        <Button ref={trigger} type="button" variant="outline" size="sm" onClick={openCompletion}>
+        <Button
+          ref={trigger}
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-disabled={loading || undefined}
+          onClick={openCompletion}
+        >
           {t("correctFeedback")}
         </Button>
       ) : showStart && !editable ? (
@@ -113,7 +134,8 @@ export function TrainingActivityControls({
                 tone={showStart ? "start" : undefined}
                 variant={showStart ? "default" : "ghost"}
                 size={showStart ? "default" : "icon"}
-                disabled={!editable || !ready || (!draft && status !== "scheduled")}
+                className={loading ? "invisible" : undefined}
+                disabled={!editable || !ready || loading || (!draft && status !== "scheduled")}
                 aria-label={
                   status === "in_progress"
                     ? t("pauseActivity")
@@ -123,7 +145,10 @@ export function TrainingActivityControls({
                         ? t("startTraining")
                         : t("startActivity")
                 }
-                onClick={toggle}
+                onClick={() => {
+                  startPressed.current = showStart;
+                  toggle();
+                }}
               >
                 {status === "in_progress" ? (
                   <Pause size={20} aria-hidden="true" focusable="false" />
@@ -143,6 +168,7 @@ export function TrainingActivityControls({
                 size={showLabel ? "default" : "icon"}
                 tone="start"
                 aria-label={t("finishNamedActivity", { name: activity.name })}
+                aria-busy={preparing || undefined}
                 onClick={openCompletion}
               >
                 <CircleCheck size={20} aria-hidden="true" focusable="false" />

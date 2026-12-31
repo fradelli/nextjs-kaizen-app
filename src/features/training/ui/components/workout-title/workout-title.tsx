@@ -16,12 +16,12 @@ export function WorkoutTitle({ id, name, onRename, initiallyEditing }: WorkoutTi
       {value || untitled}
     </h1>
   );
-  if (!onRename) return heading(name);
   return (
     <EditableText
       initiallyEditing={initiallyEditing}
       value={name || null}
-      onSave={async (value) => (value ? onRename(value) : t("nameRequired"))}
+      readOnly={!onRename}
+      onSave={async (value) => (value ? (onRename?.(value) ?? null) : t("nameRequired"))}
       label={t("workoutName")}
       editLabel={(value) => t("renameItem", { name: value ?? untitled })}
       placeholder={untitled}

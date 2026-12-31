@@ -44,3 +44,27 @@ export function readActiveTrainingDrafts(storage: Storage): TrainingActivityExec
       Date.parse(right.startedAt) - Date.parse(left.startedAt),
   );
 }
+
+/** Whether the page already is the screen of the workout. */
+export function showsWorkout(
+  { workout }: TrainingActivityExecutionDraft,
+  pathname: string | null,
+  openWorkout: string | null,
+): boolean {
+  if (pathname?.startsWith("/workout/activity/")) return true;
+  return Boolean(
+    workout && pathname?.startsWith("/programs/") && openWorkout === workout.workoutId,
+  );
+}
+
+/** Where the workout resumes: its program, while only this device has its activity. */
+export function activeWorkoutHref({
+  activityId,
+  civilDate,
+  start,
+  workout,
+}: TrainingActivityExecutionDraft): string {
+  return start?.created && workout?.planVersionId
+    ? `/programs/${encodeURIComponent(workout.planVersionId)}?workout=${encodeURIComponent(workout.workoutId)}`
+    : `/workout/activity/${encodeURIComponent(activityId)}?date=${encodeURIComponent(civilDate)}`;
+}

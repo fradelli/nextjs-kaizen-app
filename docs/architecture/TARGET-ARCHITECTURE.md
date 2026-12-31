@@ -36,6 +36,7 @@
 | Design System    | `@fradelli/ui` por versão exata               | contrato externo versionado; primeira integração planejada em `0.1.0`                        |
 | Estilos          | Tailwind CSS 4 + CSS público do Design System | pins comprovados na integração; CSS Modules somente para composição local                    |
 | Validação        | Zod                                           | schemas na fronteira de entrada; domínio mantém invariantes próprias                         |
+| Forms            | React Hook Form 7 + `@hookform/resolvers` 5   | exact versions; one Zod schema per form ([decision](../decisions/FORMS.md))                  |
 | Banco            | PostgreSQL                                    | local em container; Neon em preview e produção                                               |
 | ORM              | Prisma ORM 7 estável                          | Client gerado, driver adapter PostgreSQL e Prisma Migrate                                    |
 | Testes unitários | Vitest                                        | domínio, aplicação, parsers e validação                                                      |
@@ -318,6 +319,7 @@ qualquer pacote que não seja de servidor. Um caminho de importação é sempre 
 - Mantêm rascunho enquanto a mutação está em andamento ou falha.
 - Não confirmam persistência de forma otimista antes da resposta do servidor.
 - Não fazem fetch para Route Handler interno quando uma Server Action resolve o caso.
+- A form in which a person can type a wrong value uses React Hook Form with a Zod schema, `FormField`, and `FormErrorSummary`. The [forms decision](../decisions/FORMS.md) says which controls do not. The Server Action still validates everything.
 
 ### Server Actions
 
@@ -359,7 +361,7 @@ Rotas verificadas na árvore atual; idioma não altera URLs.
 | `/training` | Workouts of the active plan, read only; Server Component rendered per request |
 | `/programs` | List of the workspace's training plans, the active one first; Server Component rendered per request |
 | `/programs/[planId]` | Read-only plan version (database ID): main workouts, then warm-ups, as cards that open the workout page; "Iniciar treino" on main workouts of the active plan |
-| `/programs/[planId]/[sessionId]` | Read-only workout with its full prescription and "Iniciar treino"; the start Server Action opens today's unfinished occurrence or adds one at the nearest quarter hour, then leads to `/workout/activity/[occurrenceKey]?start=1`; `?from=training` sends "Back" to `/training`, any other value to the plan |
+| `/programs/[planId]?workout=[sessionId]` | The page of a workout of the program, to read, edit, start, run, and finish. The start is local first; the Server Action opens the unfinished occurrence of the day or adds one at the nearest quarter hour, and creates its run in the same transaction. `from=training` sends "Back" to `/training` |
 | `/foundations` | Galeria técnica do design system |
 
 `/dieta`, `/treino` e `/api/health` pertencem ao desenho inicial e não existem nesta árvore. Rotinas do [mapa de telas](../product/telas/README.md) são escopo para detalhamento, não endpoints entregues. Of Programas, the list, the read pages, and the workout start exist; creating and editing plans are not delivered.

@@ -8,6 +8,7 @@ export const workoutScreenStyles = {
   tools: "flex max-w-full flex-wrap items-center justify-end gap-1",
   heading: "flex items-start justify-between gap-3",
   title: "min-w-0 fd-text-interface font-semibold break-words text-foreground",
-  name: "flex min-w-0 flex-wrap items-center gap-1",
+  // As tall as the pencil, which shows only while the workout can be renamed.
+  name: "flex min-h-6 min-w-0 flex-wrap items-center gap-1",
   description: "fd-text-interface text-muted-foreground",
 } as const;

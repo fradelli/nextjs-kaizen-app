@@ -51,6 +51,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** Without a start to record, the clock ends at once. */
+function prepareNow(execution: ReturnType<typeof useTrainingActivityDraft>) {
+  const prepared = execution.prepareCompletion();
+  if (prepared instanceof Promise) throw new Error("The clock waited for the server.");
+  return prepared;
+}
+
 describe("useTrainingActivityDraft", () => {
   it("sincroniza início, preenchimento e descarte entre duas visualizações da mesma execução", async () => {
     const first = renderHook(() => useTrainingActivityDraft({ activity, civilDate }));
@@ -80,7 +87,7 @@ describe("useTrainingActivityDraft", () => {
     await waitFor(() => expect(result.current.ready).toBe(true));
     act(() => result.current.start());
     vi.setSystemTime(new Date("2026-09-17T15:01:00Z"));
-    let snapshot: ReturnType<typeof result.current.prepareCompletion> = null;
+    let snapshot: ReturnType<typeof prepareNow> = null;
     act(() => {
       result.current.updateExercise("main:one", {
         sessionId: "one",
@@ -90,7 +97,7 @@ describe("useTrainingActivityDraft", () => {
         comment: "Latest",
         sets: [],
       });
-      snapshot = result.current.prepareCompletion();
+      snapshot = prepareNow(result.current);
     });
     expect(snapshot!.draft.exercises["main:one"]?.comment).toBe("Latest");
     expect(snapshot!.draft.intervals[0]?.endedAt).toBe(snapshot!.completionRequestedAt);
@@ -114,7 +121,7 @@ describe("useTrainingActivityDraft", () => {
       throw Error("full");
     });
     act(() => {
-      expect(result.current.prepareCompletion()?.draft.status).toBe("paused");
+      expect(prepareNow(result.current)?.draft.status).toBe("paused");
     });
     expect(result.current.storageError).toBe(true);
     expect(result.current.draft?.intervals[0]?.endedAt).toBeTruthy();

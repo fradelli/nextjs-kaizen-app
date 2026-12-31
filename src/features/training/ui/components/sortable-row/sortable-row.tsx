@@ -6,7 +6,7 @@ import { Button } from "@fradelli/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@fradelli/ui/dropdown-menu";
 import { GripVertical } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, useCallback, useState } from "react";
 
 import type { SortableRowProps } from "./sortable-row.types";
 
@@ -24,36 +24,37 @@ const tapOrDrag = [
 
 /**
  * A list item that moves by its handle, with a mouse or a finger, or with Alt+↑/↓ on the handle.
- * With `menu`, the handle also opens a menu when the person taps it. A `fixed` row has no handle.
+ * With `menu`, the handle also opens a menu when the person taps it. A `fixed` row has no handle;
+ * it is the same row, so what it holds stays when it can move again.
  */
-export function SortableRow({ fixed = false, ...props }: SortableRowProps) {
-  if (!fixed) return <MovableRow {...props} />;
-  return (
-    <li aria-label={props.name} className={props.className}>
-      {props.children(null)}
-    </li>
-  );
-}
-
-function MovableRow({
+export function SortableRow({
   id,
   index,
   name,
   disabled = false,
+  fixed = false,
   className,
   handleContent,
   handleLabel,
   menu,
   onMove,
   children,
-}: Omit<SortableRowProps, "fixed">) {
+}: SortableRowProps) {
   const t = useTranslations("programEditor");
   const { ref, handleRef } = useSortable({
     id,
     index,
-    disabled,
+    disabled: disabled || fixed,
     ...(menu ? { sensors: tapOrDrag } : {}),
   });
+  // The library marks the row itself as a button while it knows no handle, so it never sees the
+  // handle leave: the row leaves with it.
+  const keepHandle = useCallback(
+    (element: Element | null) => {
+      if (element) handleRef(element);
+    },
+    [handleRef],
+  );
   const handleId = `move-${id}`;
   const [open, setOpen] = useState(false);
 
@@ -67,7 +68,7 @@ function MovableRow({
 
   const handle = (
     <Button
-      ref={handleRef}
+      ref={keepHandle}
       id={handleId}
       type="button"
       variant={handleContent ? "secondary" : "ghost"}
@@ -84,9 +85,9 @@ function MovableRow({
   );
 
   return (
-    <li ref={ref} aria-label={name} className={className}>
+    <li ref={fixed ? undefined : ref} aria-label={name} className={className}>
       {children(
-        menu ? (
+        fixed ? null : menu ? (
           // The menu asks to open on the press that may start a drag, so only a whole click opens it.
           <DropdownMenu open={open} onOpenChange={(next) => !next && setOpen(false)}>
             <DropdownMenuTrigger render={handle} />

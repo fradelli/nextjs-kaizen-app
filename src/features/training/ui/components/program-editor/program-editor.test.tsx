@@ -19,6 +19,7 @@ function render(ui: ReactElement) {
     </NextIntlClientProvider>,
   );
 }
+import type { WorkoutActions } from "@/features/training/ui/training-action.types";
 import { ProgramEditor } from "./program-editor";
 import type { ProgramEditorSave, ProgramEditorSnapshot } from "./program-editor.types";
 import { canStart } from "./program-editor.utils";
@@ -28,7 +29,15 @@ vi.mock("next/navigation", () => ({ useRouter: () => navigation }));
 vi.mock("@/features/training/ui/components/exercise-picker/exercise-picker", () => ({
   ExercisePicker: () => null,
 }));
-const startAction = vi.fn();
+const workoutActions = {
+  start: vi.fn<WorkoutActions["start"]>(),
+  run: vi.fn<WorkoutActions["run"]>(async () => ({ status: "ok" })),
+  control: vi.fn<WorkoutActions["control"]>(),
+  saveExercise: vi.fn<WorkoutActions["saveExercise"]>(),
+  rename: vi.fn<WorkoutActions["rename"]>(),
+};
+const readWorkout = vi.fn(async () => null);
+const workoutProps = { workoutActions, readWorkout };
 beforeEach(() => {
   window.localStorage.clear();
   window.history.replaceState(null, "", "/programs/v1");
@@ -73,7 +82,7 @@ describe("ProgramEditor", () => {
       revision: 1,
       planVersionId: "v9",
     }));
-    render(<ProgramEditor snapshot={null} catalog={[]} startAction={startAction} save={save} />);
+    render(<ProgramEditor snapshot={null} catalog={[]} {...workoutProps} save={save} />);
     expect(document.activeElement).toBe(screen.getByLabelText("Program name"));
     fireEvent.change(screen.getByLabelText("Program name"), {
       target: { value: "Força na areia" },
@@ -91,18 +100,14 @@ describe("ProgramEditor", () => {
   });
 
   it("opens a workout by clicking anywhere on its card", () => {
-    render(
-      <ProgramEditor snapshot={snapshot} catalog={[]} startAction={startAction} save={vi.fn()} />,
-    );
+    render(<ProgramEditor snapshot={snapshot} catalog={[]} {...workoutProps} save={vi.fn()} />);
     fireEvent.click(screen.getByRole("link", { name: "B" }));
     expect(screen.getByRole("heading", { name: "B", level: 1 })).toBeTruthy();
   });
 
   it("reorders workouts with the keyboard and offers no arrow buttons", async () => {
     const save = vi.fn<ProgramEditorSave>(async () => ({ status: "conflict", currentRevision: 4 }));
-    render(
-      <ProgramEditor snapshot={snapshot} catalog={[]} startAction={startAction} save={save} />,
-    );
+    render(<ProgramEditor snapshot={snapshot} catalog={[]} {...workoutProps} save={save} />);
     expect(screen.queryByRole("button", { name: /move (up|down)/i })).toBeNull();
     fireEvent.keyDown(screen.getByRole("button", { name: /^(Move|Reorder|Drag).*B/i }), {
       key: "ArrowUp",
@@ -121,9 +126,7 @@ describe("ProgramEditor", () => {
   });
 
   function openWorkoutA(save: ProgramEditorSave = vi.fn()) {
-    render(
-      <ProgramEditor snapshot={snapshot} catalog={[]} startAction={startAction} save={save} />,
-    );
+    render(<ProgramEditor snapshot={snapshot} catalog={[]} {...workoutProps} save={save} />);
     fireEvent.click(screen.getByRole("link", { name: "A" }));
   }
 
@@ -135,9 +138,14 @@ describe("ProgramEditor", () => {
     await screen.findByRole("heading", { name, level: 1 });
   }
 
-  it("opens a saved workout to read, with start and edit", () => {
+  it("opens a saved workout to read, with start and edit", async () => {
     openWorkoutA();
-    expect(screen.getByRole("button", { name: "Start workout" })).toHaveProperty("disabled", false);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Start workout" })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add exercise" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Rename/ })).toBeNull();
@@ -207,7 +215,7 @@ describe("ProgramEditor", () => {
       <ProgramEditor
         snapshot={{ ...snapshot, active: false }}
         catalog={[]}
-        startAction={startAction}
+        {...workoutProps}
         save={vi.fn()}
       />,
     );
@@ -215,12 +223,38 @@ describe("ProgramEditor", () => {
     expect(screen.getByRole("button", { name: "Start workout" })).toHaveProperty("disabled", true);
   });
 
+  it("runs a workout in its place, at its address, and finds it again", async () => {
+    // The server does not answer; the workout starts all the same.
+    workoutActions.start.mockRejectedValue(new Error("offline"));
+    openWorkoutA();
+    const address = window.location.href;
+    const start = screen.getByRole("button", { name: "Start workout" });
+    await waitFor(() => expect(start).toHaveProperty("disabled", false));
+    const card = screen.getByRole("list", { name: "Exercises" }).firstElementChild;
+    fireEvent.click(start);
+    expect(screen.queryByRole("button", { name: "Start workout" })).toBeNull();
+    expect(screen.getByRole("list", { name: "Exercises" }).firstElementChild).toBe(card);
+    expect(window.location.href).toBe(address);
+    expect(navigation.push).not.toHaveBeenCalled();
+    expect(await screen.findAllByText(/Saved on this device only/)).not.toHaveLength(0);
+    expect(workoutActions.start).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionId: "a", planRevision: 3 }),
+    );
+
+    cleanup();
+    openWorkoutA();
+    expect(await screen.findByRole("button", { name: /Finish/ })).toBeTruthy();
+    // Another workout of the program is not the running one.
+    fireEvent.click(screen.getByRole("link", { name: "Back to program" }));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+
   it("goes back to the training page that opened the workout", () => {
     render(
       <ProgramEditor
         snapshot={snapshot}
         catalog={[]}
-        startAction={startAction}
+        {...workoutProps}
         save={vi.fn()}
         initialWorkoutId="a"
         origin="training"
@@ -234,7 +268,7 @@ describe("ProgramEditor", () => {
       <ProgramEditor
         snapshot={{ ...snapshot, runLocked: true, resumeHref: "/workout/run" }}
         catalog={[]}
-        startAction={startAction}
+        {...workoutProps}
         save={vi.fn()}
       />,
     );
@@ -248,9 +282,7 @@ describe("ProgramEditor", () => {
       "kaizen:program-draft:p1",
       JSON.stringify({ baseRevision: 2, composition: { name: "Rascunho", workouts: [] } }),
     );
-    render(
-      <ProgramEditor snapshot={snapshot} catalog={[]} startAction={startAction} save={vi.fn()} />,
-    );
+    render(<ProgramEditor snapshot={snapshot} catalog={[]} {...workoutProps} save={vi.fn()} />);
     expect(await screen.findByText(/earlier version/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Restore changes" }));
     expect(screen.getByRole("heading", { name: "Rascunho", level: 1 })).toBeTruthy();

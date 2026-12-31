@@ -6,7 +6,7 @@ const runtimeUrl = scheduleBrowserDatabaseUrl();
 process.env.SCHEDULE_BROWSER_WORKSPACE ??= randomUUID();
 export default defineConfig({
   testDir: "./tests/browser",
-  testMatch: "schedule-interactions.e2e.ts",
+  testMatch: "*.e2e.ts",
   workers: 1,
   timeout: 90000,
   use: {

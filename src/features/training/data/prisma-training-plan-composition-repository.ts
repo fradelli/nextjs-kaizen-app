@@ -150,6 +150,20 @@ export class PrismaTrainingPlanCompositionRepository implements TrainingPlanComp
   }
 }
 
+/** One workout as a composition has it, whatever the program became later. */
+export async function readVersionWorkout(
+  client: ReadClient,
+  input: Readonly<{ workspaceId: string; planVersionId: string; workoutId: string }>,
+): Promise<TrainingPlanWorkout | null> {
+  const version = await client.trainingPlanVersion.findUnique({
+    where: { workspaceId_id: { workspaceId: input.workspaceId, id: input.planVersionId } },
+    include: compositionInclude,
+  });
+  if (!version) return null;
+  const { workouts } = mapComposition(version, "", (_id, fallback) => fallback);
+  return workouts.find((workout) => workout.id === input.workoutId) ?? null;
+}
+
 async function saveInTransaction(
   transaction: Prisma.TransactionClient,
   command: SaveTrainingPlanCommand,

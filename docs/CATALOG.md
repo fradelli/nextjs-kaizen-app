@@ -49,6 +49,7 @@ Navegação por finalidade. Este catálogo não replica estados de tarefas; cons
 | [C# API and authentication](decisions/CSHARP-API-AND-AUTHENTICATION.md) | `docs/decisions/CSHARP-API-AND-AUTHENTICATION.md` |
 | [Transição da fonte de verdade](decisions/DATA-SOURCE-TRANSITION.md) | `docs/decisions/DATA-SOURCE-TRANSITION.md` |
 | [Banco de dados e ORM](decisions/DATABASE-AND-ORM.md) | `docs/decisions/DATABASE-AND-ORM.md` |
+| [Forms](decisions/FORMS.md) | `docs/decisions/FORMS.md` |
 | [Google sign-in and hosting](decisions/GOOGLE-SIGN-IN-AND-HOSTING.md) | `docs/decisions/GOOGLE-SIGN-IN-AND-HOSTING.md` |
 | [Publicação do plano alimentar pessoal](decisions/NUTRITION-PLAN-PUBLICATION.md) | `docs/decisions/NUTRITION-PLAN-PUBLICATION.md` |
 | [Privacidade e operação do MVP](decisions/PRIVACY-AND-OPERATIONS.md) | `docs/decisions/PRIVACY-AND-OPERATIONS.md` |

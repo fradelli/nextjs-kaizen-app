@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { CatalogOption } from "@/features/training/application/catalog.types";
 import type { TrainingDaySessionDto } from "@/features/training/application/training-dto";
 import type {
@@ -63,6 +65,8 @@ export type WorkoutExercisesProps = Readonly<{
     change: WorkoutChange,
   ) => void;
   record?: WorkoutRecord;
+  /** What closes the card of an exercise, such as its correction after the workout. */
+  footer?: (exercise: TrainingPlanExercise) => ReactNode;
   /** Shows the workout without a way to change it. */
   readOnly?: boolean;
   disabled?: boolean;

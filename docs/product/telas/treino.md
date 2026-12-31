@@ -33,7 +33,7 @@ The active plan is the one Programs marks as "Ativo". A plan saved in the app sh
 
 ## Opening a workout and going back
 
-A card opens the existing workout page, `/programs/[planId]/[sessionId]`, where a main workout starts. The card adds `?from=training` to the address.
+A card opens the workout page, `/programs/[planId]?workout=[sessionId]`, where a main workout starts and runs. The card adds `from=training` to the address.
 
 - With that value, "Back" returns to `/training`, its label is "Voltar aos Treinos", and "Treinos" stays the current navigation item.
 - Without it, or with any other or repeated value, "Back" returns to the plan and "Programas" is current. The value only selects a known page; it is never used as an address.

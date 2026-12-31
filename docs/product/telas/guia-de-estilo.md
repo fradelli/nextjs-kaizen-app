@@ -119,7 +119,7 @@ Look here before writing interface code, then follow the playbook standard `stan
 | Rename where the name is | `EditableText`, a pencil beside the text | Programas, treino |
 | Order a list by dragging | `SortableList` and `SortableRow`: touch, mouse, and Alt+↑/↓ on the handle. A row that cannot move now is `fixed` and has no handle | Programa, treino |
 | Set of a workout, planned or done | `TrainingSetHead` and `TrainingSetRow`; `TrainingSetPrevious` for the last result | Treino |
-| The workout, in every moment | `WorkoutScreen` with `WorkoutExercises`: creating, saved, scheduled, and in progress. A saved workout opens to read, with "Iniciar treino" and "Editar"; a new one opens in the edit. "Editar" shows the removals, the rest field, and the handles | Programa, agenda, treino |
+| The workout, in every moment | `WorkoutContainer`, which keeps one `WorkoutScreen` with its `WorkoutExercises` mounted: creating, saved, scheduled, in progress, and completed. A saved workout opens to read, with "Iniciar treino" and "Editar"; a new one opens in the edit. "Editar" shows the removals, the rest field, and the handles | Programa, agenda, treino |
 | Switch between training and nutrition plans | `PlanDomainSwitch` | Programas |
 | Empty or missing state | `PageState` | Alimentação do dia |
 | Page that failed to load | `RouteError` | Alimentação do dia, Treino |

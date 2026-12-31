@@ -1,35 +1,20 @@
 "use client";
-import { WorkoutMuscleAtlas } from "@/features/training/ui/components/workout-muscle-atlas/workout-muscle-atlas";
 import { ActionMessage } from "@/components/shared/action-message/action-message";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog/confirm-dialog";
-import type { RunInput, RunResult } from "@/features/training/application/workout-run.types";
-import { useWorkoutCatalog } from "@/features/training/ui/hooks/use-workout-catalog/use-workout-catalog";
-import { toWorkoutSession } from "@/features/training/ui/lib/workout-session/workout-session";
-import { WorkoutRunEditor } from "@/features/training/ui/components/workout-run-editor/workout-run-editor";
-import { WorkoutEditActions } from "@/features/training/ui/components/workout-run-editor/components/workout-edit-actions/workout-edit-actions";
-import { useWorkoutRunEdit } from "@/features/training/ui/hooks/use-workout-run-edit/use-workout-run-edit";
-import { UnsavedChangesDialog } from "@/features/training/ui/components/unsaved-changes-dialog/unsaved-changes-dialog";
 import { WorkoutScreen } from "@/features/training/ui/components/workout-screen/workout-screen";
-import { WorkoutTitle } from "@/features/training/ui/components/workout-title/workout-title";
-import type { TrainingPlanAction } from "@/features/training/ui/training-action.types";
 import { BackButton } from "@/components/shared/back-button/back-button";
 
 import { ChevronUp, ChevronDown } from "lucide-react";
 import Link from "next/link";
-import { TrainingScheduledWorkout } from "./components/training-scheduled-workout/training-scheduled-workout";
-import type { ScheduledWorkoutProgram } from "./components/training-scheduled-workout/training-scheduled-workout.types";
-import { WorkoutTotals } from "./components/workout-totals/workout-totals";
 import styles from "./training-activity-card.module.css";
 import { TrainingRestTimer } from "../training-rest-timer/training-rest-timer";
 
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@fradelli/ui/badge";
 import { Button } from "@fradelli/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@fradelli/ui/card";
 import type { TrainingDaySessionDto } from "@/features/training/application/training-dto";
-import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useState } from "react";
 import {
   isTrainingAgendaDateEditable,
   isTrainingExecutionDateEditable,
@@ -82,29 +67,14 @@ export function TrainingInlineActivityCard({
   activity,
   actions,
   availablePlan = null,
-  autoStart = false,
-  runAction,
-  program = null,
-  renameWorkout,
 }: TrainingActivityCardProps & {
+  /** The whole page shows this one activity, open. */
   dedicated?: boolean;
-  autoStart?: boolean;
-  /** The server run of the dedicated workout; the inline card keeps a local draft only. */
-  runAction?: (input: RunInput) => Promise<RunResult>;
-  /** The program of the dedicated workout, edited until the workout starts. */
-  program?: ScheduledWorkoutProgram | null;
-  renameWorkout?: TrainingPlanAction;
 }) {
   const t = useTranslations("training");
-  const tRun = useTranslations("workoutRun");
-  const tEditor = useTranslations("programEditor");
-  const router = useRouter();
-  const [discardOpen, setDiscardOpen] = useState(false);
-
   const execution = useTrainingActivityDraft({
     activity,
     civilDate,
-    runAction: dedicated && activity.structured ? runAction : undefined,
   });
   const retrospective =
     supportsRetrospectiveTrainingRecord(activity.type, activity.hasSession) && !activity.startedAt;
@@ -146,39 +116,6 @@ export function TrainingInlineActivityCard({
     setExpandedOverride(null);
   }
 
-  // A start from the Plans page arrives with `start=1`: start once, then drop the parameter so a
-  // reload or a later visit does not start the workout again.
-  const autoStartHandled = useRef(false);
-  const startFromPlans = useEffectEvent(() => {
-    if (autoStartHandled.current) return;
-    autoStartHandled.current = true;
-    startActivity();
-    const url = new URL(window.location.href);
-    url.searchParams.delete("start");
-    window.history.replaceState(window.history.state, "", url);
-  });
-  useEffect(() => {
-    if (!autoStart || !execution.ready) return;
-    const timeout = window.setTimeout(startFromPlans, 0);
-    return () => window.clearTimeout(timeout);
-  }, [autoStart, execution.ready]);
-
-  const run = dedicated ? activeDraft?.run : undefined;
-  const backHref = `/workout?date=${encodeURIComponent(civilDate)}`;
-  const edit = useWorkoutRunEdit(run, () => router.push(backHref));
-  const runCatalog = useWorkoutCatalog(edit.exercises);
-  // A change during the workout applies to the run, so the screen reads the run once it exists.
-  const main =
-    run && structured
-      ? toWorkoutSession(
-          structured.main,
-          edit.exercises ?? run.exercises,
-          runCatalog.items,
-          structured.main.exercises,
-          program?.history,
-        )
-      : structured?.main;
-
   function renderSessionHeader(session: TrainingDaySessionDto) {
     return (
       <div className={trainingActivityCardStyles.sessionHeader}>
@@ -196,54 +133,46 @@ export function TrainingInlineActivityCard({
     );
   }
 
-  function renderSession(session: TrainingDaySessionDto, exercises?: ReactNode) {
+  function renderSession(session: TrainingDaySessionDto) {
     return (
       <section className={trainingActivityCardStyles.session}>
-        {/* The workout screen names the workout above its totals. */}
-        {dedicated && session.role === "main" ? null : renderSessionHeader(session)}
+        {renderSessionHeader(session)}
         <div className={trainingActivityCardStyles.exercises}>
-          {exercises ??
-            session.exercises.map((exercise) => (
-              <TrainingExercise
-                key={exercise.prescriptionId}
-                exercise={exercise}
-                sessionId={session.sessionId}
-                activityId={activity.id}
-                role={session.role}
-                previewSets={
-                  dedicated &&
-                  !activeDraft &&
-                  activity.status !== "completed" &&
-                  activity.status !== "skipped"
-                }
-                civilDate={civilDate}
-                saveExerciseAction={
-                  activity.status === "completed" && executionEditable
-                    ? actions.saveActivityExercise
-                    : undefined
-                }
-                executionDraft={
-                  activeDraft?.exercises[
-                    trainingExerciseDraftKey(
-                      session.role === "main" ? "main" : "preparation",
-                      exercise.exerciseId,
-                    )
-                  ]
-                }
-                onExecutionDraftChange={
-                  activeDraft && executionEditable
-                    ? (value) =>
-                        execution.updateExercise(
-                          trainingExerciseDraftKey(
-                            session.role === "main" ? "main" : "preparation",
-                            exercise.exerciseId,
-                          ),
-                          value,
-                        )
-                    : undefined
-                }
-              />
-            ))}
+          {session.exercises.map((exercise) => (
+            <TrainingExercise
+              key={exercise.prescriptionId}
+              exercise={exercise}
+              sessionId={session.sessionId}
+              activityId={activity.id}
+              role={session.role}
+              civilDate={civilDate}
+              saveExerciseAction={
+                activity.status === "completed" && executionEditable
+                  ? actions.saveActivityExercise
+                  : undefined
+              }
+              executionDraft={
+                activeDraft?.exercises[
+                  trainingExerciseDraftKey(
+                    session.role === "main" ? "main" : "preparation",
+                    exercise.exerciseId,
+                  )
+                ]
+              }
+              onExecutionDraftChange={
+                activeDraft && executionEditable
+                  ? (value) =>
+                      execution.updateExercise(
+                        trainingExerciseDraftKey(
+                          session.role === "main" ? "main" : "preparation",
+                          exercise.exerciseId,
+                        ),
+                        value,
+                      )
+                  : undefined
+              }
+            />
+          ))}
         </div>
       </section>
     );
@@ -258,7 +187,7 @@ export function TrainingInlineActivityCard({
     />
   );
   const resting = Object.entries(activeDraft?.exercises ?? {}).find(([, item]) => item.rest);
-  const renderControls = (ready = true) => (
+  const controls = (
     <TrainingActivityControls
       civilDate={civilDate}
       activity={activity}
@@ -271,24 +200,13 @@ export function TrainingInlineActivityCard({
       onPrepareCompletion={execution.prepareCompletion}
       executionStorageError={execution.storageError}
       onFinalized={execution.clear}
-      ready={ready && execution.ready && executionEditable}
+      ready={execution.ready && executionEditable}
     />
   );
   const alerts = (
     <>
       {execution.reconciliation === "preserved" || execution.reconciliation === "storage_error" ? (
         <ActionMessage tone="neutral">{t("completedDraftPreserved")}</ActionMessage>
-      ) : null}
-      {execution.runStatus &&
-      execution.runStatus !== "ok" &&
-      execution.runStatus !== "dependency" ? (
-        <ActionMessage tone="error">
-          {execution.runStatus === "locked"
-            ? tRun("run_locked")
-            : execution.runStatus === "conflict"
-              ? tRun("run_conflict")
-              : tRun("run_invalid")}
-        </ActionMessage>
       ) : null}
       {!retrospective && execution.storageError ? (
         <ActionMessage tone="error">{t("storageFull")}</ActionMessage>
@@ -317,177 +235,27 @@ export function TrainingInlineActivityCard({
           onSkip={() => execution.updateExercise(resting[0], { ...resting[1], rest: undefined })}
         />
       ) : null}
-      {!resting && activeDraft?.run?.rest ? (
-        <TrainingRestTimer
-          endsAt={activeDraft.run.rest.endsAt}
-          onAdjust={(seconds) =>
-            execution.setRunRest({
-              ...activeDraft.run!.rest!,
-              endsAt: Math.max(Date.now(), activeDraft.run!.rest!.endsAt + seconds * 1000),
-            })
-          }
-          onSkip={() => execution.setRunRest(undefined)}
-        />
-      ) : null}
     </>
   );
 
-  if (dedicated) {
-    const backLabel = t("backToDay");
-    const planned =
-      program &&
-      structured &&
-      !activeDraft &&
-      activity.status === "scheduled" &&
-      program.snapshot.composition.workouts.some((item) => item.id === structured.main.sessionId);
-    if (planned)
-      return (
-        <TrainingScheduledWorkout
-          program={program}
-          activityId={activity.id}
-          civilDate={civilDate}
-          sessionId={structured.main.sessionId}
-          warmup={structured.preparation}
-          back={{
-            href: backHref,
-            label: backLabel,
-            leavesProgram: true,
-          }}
-          clock={timer}
-          notice={alerts}
-          renderStart={renderControls}
-        />
-      );
-    const titleId = `workout-${activity.id}-title`;
-    const discard =
-      runAction && activeDraft && executionEditable ? (
-        <Button type="button" variant="outline" onClick={() => setDiscardOpen(true)}>
-          {tRun("discard")}
-        </Button>
-      ) : null;
-    const planVersionId = activity.planVersionId;
+  if (dedicated)
     return (
-      <>
-        <WorkoutScreen
-          titleId={main ? titleId : undefined}
-          back={
-            <BackButton
-              href={backHref}
-              label={backLabel}
-              onClick={(event) => {
-                if (edit.askToLeave()) event.preventDefault();
-              }}
-            />
-          }
-          tools={
-            runAction && run && executionEditable ? (
-              <WorkoutEditActions edit={edit} finish={renderControls()} discard={discard} />
-            ) : (
-              <>
-                {renderControls()}
-                {discard}
-              </>
-            )
-          }
-          title={
-            main ? (
-              <WorkoutTitle
-                id={titleId}
-                name={main.name}
-                onRename={
-                  activeDraft && renameWorkout && planVersionId
-                    ? async (name) => {
-                        const data = new FormData();
-                        data.set("planVersionId", planVersionId);
-                        data.set("sessionId", main.sessionId);
-                        data.set("name", name);
-                        const result = await renameWorkout(data).catch(() => null);
-                        if (result?.status !== "saved" && result?.status !== "unchanged")
-                          return tRun("renameFailed");
-                        router.refresh();
-                        return null;
-                      }
-                    : undefined
-                }
-              />
-            ) : null
-          }
-          description={
-            main
-              ? `${main.targetDurationMinutes} ${t("minutes")}${main.intensity ? ` · ${humanize(main.intensity)}` : ""}`
-              : null
-          }
-          badge={<Badge variant="secondary">{t("training")}</Badge>}
-          metrics={
-            retrospective ? null : (
-              <>
-                {timer}
-                {main ? <WorkoutTotals exercises={main.exercises} draft={activeDraft} /> : null}
-                {execution.ready && activeDraft && main && activity.type !== "mobility" ? (
-                  <WorkoutMuscleAtlas session={main} draft={activeDraft} />
-                ) : null}
-              </>
-            )
-          }
-          warmup={structured?.preparation ? renderSession(structured.preparation) : null}
-        >
-          {alerts}
-          {structured ? (
-            <>
-              {run && main
-                ? renderSession(
-                    main,
-                    <WorkoutRunEditor
-                      run={run}
-                      edit={edit}
-                      session={main}
-                      catalog={runCatalog}
-                      disabled={!executionEditable}
-                      onEdit={execution.editRun}
-                      onSetChange={execution.updateRunSet}
-                      onRest={execution.setRunRest}
-                      onComplete={execution.completeRunExercise}
-                      onComment={execution.commentRunExercise}
-                      comments={Object.fromEntries(
-                        Object.values(activeDraft?.exercises ?? {})
-                          .filter((item) => item.role === "main")
-                          .map((item) => [item.exerciseId, item.comment]),
-                      )}
-                    />,
-                  )
-                : renderSession(structured.main)}
-            </>
-          ) : activeSession ? (
-            renderSession(activeSession)
-          ) : null}
-          {restTimer}
-        </WorkoutScreen>
-        {edit.leaving ? (
-          <UnsavedChangesDialog
-            description={tEditor("unsavedRun")}
-            onSave={edit.saveAndLeave}
-            onDiscard={edit.discardAndLeave}
-            onKeepEditing={edit.keepEditing}
+      <WorkoutScreen
+        back={
+          <BackButton
+            href={`/workout?date=${encodeURIComponent(civilDate)}`}
+            label={t("backToDay")}
           />
-        ) : null}
-        {discardOpen ? (
-          <ConfirmDialog
-            title={tRun("discardTitle")}
-            description={tRun("discardDescription")}
-            confirmLabel={tRun("discard")}
-            cancelLabel={tRun("cancel")}
-            tone="danger"
-            onConfirm={() => {
-              setDiscardOpen(false);
-              // The program may have changed during the workout, and it opens to edit again.
-              void execution.discard().then((done) => done && router.refresh());
-            }}
-            onClose={() => setDiscardOpen(false)}
-          />
-        ) : null}
-      </>
+        }
+        tools={controls}
+        metrics={retrospective ? null : timer}
+        warmup={structured?.preparation ? renderSession(structured.preparation) : null}
+      >
+        {alerts}
+        {activeSession ? renderSession(activeSession) : null}
+        {restTimer}
+      </WorkoutScreen>
     );
-  }
 
   return (
     <article className={`${trainingActivityCardStyles.root} ${rootState}`}>
@@ -515,7 +283,7 @@ export function TrainingInlineActivityCard({
             </p>
           </div>
           <div className={trainingActivityCardStyles.tools}>
-            {renderControls()}
+            {controls}
             {agendaEditable ? (
               <TrainingActivityEditor
                 civilDate={civilDate}

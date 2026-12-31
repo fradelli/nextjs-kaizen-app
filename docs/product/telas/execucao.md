@@ -2,7 +2,7 @@
 
 - **Tipo:** Produto.
 - **Área:** Execução de treino.
-- **Tarefas relacionadas:** Vínculo formal não identificado; não inferir status de tarefa.
+- **Tarefas relacionadas:** KZ-E06-T54.
 
 [Mapa de telas](README.md) · [Wireframe de execução](execucao.svg) · [Referência visual do Meu Dia](meu-dia.md)
 
@@ -10,7 +10,7 @@
 
 No detalhe dedicado, as ações de edição e exclusão da ocorrência ficam na agenda. A retomada global oferece retorno ao detalhe a partir das outras páginas. O descarte do card global apaga o rascunho local da sessão e permite iniciar novamente uma atividade ainda não concluída.
 
-Ao navegar pelo aplicativo, o detalhe abre sobre a página de origem com URL própria. Voltar ou Escape devolve à página anterior. No celular, a sobreposição ocupa a tela. Um link direto ou uma recarga abre a visualização dedicada. O descanso e a avaliação permanecem acessíveis dentro dessa navegação.
+The workout opens as a page with its own address, and starts and ends on that page. The behavior of the start, the finish, and the back button is in [Programas](planos.md#2-montar-o-treino).
 
 Se a resposta de uma finalização falhar, manter o rascunho e permitir uma nova tentativa com o mesmo encerramento. Uma repetição que corresponda ao resultado já gravado recebe confirmação de sucesso. Divergências exigem revisão do resultado existente.
 

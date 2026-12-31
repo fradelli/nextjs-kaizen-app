@@ -2,7 +2,7 @@
 import { Trash2 } from "@fradelli/ui/lucide-icons";
 import { TRAINING_ACTIVITY_DRAFT_EVENT } from "../../hooks/use-training-activity-draft/use-training-activity-draft.constants";
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Item, ItemActions, ItemContent, ItemTitle, ItemDescription } from "@fradelli/ui/item";
@@ -16,12 +16,17 @@ import {
   trainingActivityDraftTimerInput,
 } from "../../hooks/use-training-activity-draft/use-training-activity-draft.utils";
 import type { TrainingActivityExecutionDraft } from "../../hooks/use-training-activity-draft/use-training-activity-draft.types";
-import { readActiveTrainingDrafts } from "./active-training-bar.utils";
+import {
+  activeWorkoutHref,
+  readActiveTrainingDrafts,
+  showsWorkout,
+} from "./active-training-bar.utils";
 import styles from "./active-training-bar.module.css";
 
 export function ActiveTrainingBar() {
   const t = useTranslations("training");
   const pathname = usePathname();
+  const openWorkout = useSearchParams()?.get("workout") ?? null;
   const trigger = useRef<HTMLButtonElement>(null);
   const [active, setActive] = useState<TrainingActivityExecutionDraft | null>(null);
   const [confirmation, setConfirmation] = useState<{ key: string; raw: string | null } | null>(
@@ -52,8 +57,8 @@ export function ActiveTrainingBar() {
       ? trainingActivityDraftTimerInput(active)
       : { accumulatedActiveSeconds: 0, currentIntervalStartedAt: null },
   );
-  if (!active || pathname?.startsWith("/workout/activity/")) return null;
-  const href = `/workout/activity/${encodeURIComponent(active.activityId)}?date=${encodeURIComponent(active.civilDate)}`;
+  if (!active || showsWorkout(active, pathname, openWorkout)) return null;
+  const href = activeWorkoutHref(active);
   const name = typeof active.activityName === "string" ? active.activityName : t("activeWorkout");
   const duration = [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60]
     .map((value) => String(value).padStart(2, "0"))
