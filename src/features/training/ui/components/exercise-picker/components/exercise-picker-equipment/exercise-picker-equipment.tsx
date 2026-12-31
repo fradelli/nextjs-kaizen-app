@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import type { CatalogEquipment } from "@/features/training/domain/catalog.types";
 import { normalize } from "@/features/training/domain/catalog-search";
+import { equipmentThumbnail } from "@/features/training/ui/lib/equipment-thumbnails";
 import {
   categorizeEquipment,
   NO_EQUIPMENT,
@@ -37,6 +38,7 @@ export function ExercisePickerEquipment({
     <ExercisePickerOption
       key={item.id}
       label={item.name}
+      thumbnail={equipmentThumbnail(item.id)}
       checked={chosen.includes(item.id)}
       onToggle={() => onChange(toggleValue(chosen, item.id))}
     />
