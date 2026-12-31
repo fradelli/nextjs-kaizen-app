@@ -38,6 +38,7 @@
 
 - The check of persisted definitions and the backup validation accept a database with the exercise catalog.
 - A workout with an exercise from the full catalog opens for execution. Its definition has no instructions or cues, which the app refused as invalid.
+- The dependency audit passes again, with `minimatch` 11.0.25, `js-yaml` 4.3.3, and `@isaacs/nonrecursive-glob-match` 1.1.14 (KZ-E12-T41).
 
 ### Removed
 
