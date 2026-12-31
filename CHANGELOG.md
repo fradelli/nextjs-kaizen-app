@@ -17,6 +17,7 @@
 
 ### Changed
 
+- The menu of more actions is centered in the height of the program and workout cards, like the drag handle.
 - The workout screen shows the name of the workout above its totals and muscle map.
 - A workout opens as a page of its own instead of over the schedule. Its back button leads to the day of the workout.
 - Creating, editing, and running a workout use one screen. The planned values are in the fields before the start and are their grey text during the workout. The former read-only address opens this screen.
