@@ -269,12 +269,7 @@ export function ProgramEditor({
                         }
                       : "warmup"
                   }
-                  summary={[
-                    {
-                      key: "exercises",
-                      value: t("exerciseCount", { count: workout.exercises.length }),
-                    },
-                  ]}
+                  summary={{ exercises: workout.exercises.length }}
                   order={{ index, fixed: locked, onMove: moveWorkout }}
                   rename={
                     locked

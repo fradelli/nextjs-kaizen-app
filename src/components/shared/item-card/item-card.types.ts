@@ -1,13 +1,15 @@
 import type { MouseEventHandler, RefObject } from "react";
 
 import type { EditableTextProps } from "@/components/shared/editable-text/editable-text.types";
-import type { MetaListItem } from "@/components/shared/meta-list/meta-list.types";
 
 /** What the tile on the left shows: the kind of program, a warm-up, or the letter of a workout. */
 export type ItemCardMarker = "training" | "nutrition" | "warmup" | Readonly<{ letter: string }>;
 
 /** The actions a card can offer. The card decides their order, text, and icon. */
 export type ItemCardAction = "activate" | "duplicate" | "delete";
+
+/** What a workout holds. The card decides the icon, the text, and the order of each fact. */
+export type ItemCardFacts = Readonly<{ exercises: number; plannedMinutes?: number }>;
 
 export type ItemCardProps = Readonly<{
   /** Identifies the card in its list; the card is found by it, such as to return the focus. */
@@ -22,8 +24,8 @@ export type ItemCardProps = Readonly<{
   marker: ItemCardMarker;
   /** The state after the name, such as "Principal". */
   badge?: string;
-  /** Short facts under the name. */
-  summary: readonly MetaListItem[];
+  /** Under the name: a ready sentence, or the facts of a workout. */
+  summary: string | ItemCardFacts;
   /** Makes the name editable in place, with a pencil beside it. */
   rename?: Pick<EditableTextProps, "initiallyEditing" | "label" | "maxLength" | "onSave">;
   /** Lets the person move the card in its `SortableList`; `fixed` keeps it in place for now. */

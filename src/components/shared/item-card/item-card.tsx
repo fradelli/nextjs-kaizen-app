@@ -2,7 +2,7 @@
 
 import { Badge } from "@fradelli/ui/badge";
 import { Card, CardDescription, CardTitle } from "@fradelli/ui/card";
-import { CircleCheck, Copy, Dumbbell, Flame, Salad, Trash2 } from "lucide-react";
+import { CircleCheck, Clock, Copy, Dumbbell, Flame, Layers, Salad, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useRef } from "react";
@@ -89,7 +89,29 @@ export function ItemCard({
               ) : null}
             </CardTitle>
             <CardDescription>
-              <MetaList items={summary} />
+              {typeof summary === "string" ? (
+                summary
+              ) : (
+                <MetaList
+                  items={[
+                    {
+                      key: "exercises",
+                      icon: <Layers aria-hidden />,
+                      value: t("exerciseCount", { count: summary.exercises }),
+                    },
+                    ...(summary.plannedMinutes === undefined
+                      ? []
+                      : [
+                          {
+                            key: "duration",
+                            icon: <Clock aria-hidden />,
+                            srLabel: t("plannedDurationLabel"),
+                            value: t("plannedDuration", { minutes: summary.plannedMinutes }),
+                          },
+                        ]),
+                  ]}
+                />
+              )}
             </CardDescription>
           </div>
           {offered.length ? (
