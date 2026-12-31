@@ -4,6 +4,15 @@ import { validateUiIconSource } from "./validate-ui-icons.mjs";
 
 const validate = (source) => validateUiIconSource("src/features/training/ui/example.tsx", source);
 
+test("only permits the non-interactive anatomy chart in its own component", () => {
+  const file =
+    "src/features/training/ui/components/workout-muscle-atlas/components/atlas-figure/atlas-figure.tsx";
+  const chart = '<svg viewBox="0 0 562 1210"></svg>';
+  assert.deepEqual(validateUiIconSource(file, chart), []);
+  assert.equal(validate(chart).length, 1);
+  assert.equal(validateUiIconSource(file, "<Button>" + chart + "</Button>").length, 1);
+  assert.equal(validateUiIconSource(file, "<svg />").length, 1);
+});
 test("rejects a handwritten SVG action", () => {
   assert.equal(
     validate('<Button aria-label="Editar"><svg><path d="m1 1" /></svg></Button>').length,

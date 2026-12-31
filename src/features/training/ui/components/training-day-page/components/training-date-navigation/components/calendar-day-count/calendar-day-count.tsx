@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { Plus } from "lucide-react";
+import { Diff, Plus } from "lucide-react";
 import { Button } from "@fradelli/ui/button";
 import { PopoverContent, PopoverRoot, PopoverTrigger } from "@fradelli/ui/popover";
 import { ControlTooltip } from "@/components/shared/control-tooltip/control-tooltip";
@@ -19,7 +19,7 @@ export function CalendarDayCount({
       <PopoverTrigger asChild>
         <ControlTooltip label={t("displayedDays")}>
           <Button size="icon" variant="ghost" tone="neutral" aria-label={t("displayedDays")}>
-            &plusmn;
+            <Diff aria-hidden="true" />
           </Button>
         </ControlTooltip>
       </PopoverTrigger>

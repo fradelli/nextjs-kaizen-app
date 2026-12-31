@@ -31,10 +31,12 @@ afterEach(cleanup);
 describe("PlanActivateDialog", () => {
   it("names the plan that stops being active and refreshes after activating", async () => {
     show(async () => null, { name: "Antigo" });
-    expect(screen.getByRole("dialog", { name: "Tornar “Semana” o programa ativo?" })).toBeVisible();
-    expect(screen.getByText("“Antigo” deixa de ser o programa ativo.")).toBeVisible();
+    expect(
+      screen.getByRole("dialog", { name: "Tornar “Semana” o programa principal?" }),
+    ).toBeVisible();
+    expect(screen.getByText("“Antigo” deixa de ser o programa principal.")).toBeVisible();
     expect(screen.getByText("Os registros continuam.")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Tornar ativo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Definir como principal" }));
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(navigation.refresh).toHaveBeenCalledOnce();
   });
@@ -45,12 +47,12 @@ describe("PlanActivateDialog", () => {
       .mockResolvedValueOnce("Este programa não existe mais.")
       .mockRejectedValueOnce(new Error("offline"));
     show(activate);
-    fireEvent.click(screen.getByRole("button", { name: "Tornar ativo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Definir como principal" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Este programa não existe mais.");
-    fireEvent.click(await screen.findByRole("button", { name: "Tornar ativo" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Definir como principal" }));
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "Não foi possível tornar o programa ativo.",
+        "Não foi possível definir o programa como principal.",
       ),
     );
     expect(onClose).not.toHaveBeenCalled();

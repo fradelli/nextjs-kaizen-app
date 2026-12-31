@@ -1,6 +1,7 @@
 import type { TrainingExerciseHistory, NormalizedTrainingDose } from "./training-day.types";
 
 type SetMeasures = Readonly<{
+  durationSeconds?: string | number | null;
   kind?: "work" | "warmup";
   value: string | number | null;
   leftValue: string | number | null;
@@ -42,6 +43,7 @@ export function hasPerformedTrainingSetMeasures(
     return false;
   const positive = (value: string | number | null | undefined) =>
     value !== null && value !== undefined && Number.isInteger(Number(value)) && Number(value) > 0;
+  if (dose.unit === "distance_time" && !positive(set.durationSeconds)) return false;
   if (dose.scope === "total") return positive(set.value);
   if (dose.scope === "each_side") return positive(set.leftValue) && positive(set.rightValue);
   const directions = requiredDirections(dose.scope);

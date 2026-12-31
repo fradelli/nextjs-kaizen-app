@@ -354,7 +354,7 @@ Rotas verificadas na árvore atual; idioma não altera URLs.
 | --- | --- |
 | `/` | Redirect para `/workout` |
 | `/workout` | Agenda/consulta semanal; Server Component e ilhas de interação |
-| `/workout/activity/[occurrenceKey]` | Detalhe direto; interceptado por `@workout/(.)workout/activity/[occurrenceKey]` na navegação |
+| `/workout/activity/[occurrenceKey]` | The page of the workout, by link or by address |
 | `/nutrition` | Placeholder traduzido; jornada alimentar ainda não implementada |
 | `/training` | Workouts of the active plan, read only; Server Component rendered per request |
 | `/programs` | List of the workspace's training plans, the active one first; Server Component rendered per request |
@@ -583,7 +583,7 @@ SQLite, mocks do Prisma e snapshots visuais não substituem testes relacionais. 
 - Métricas não usam IDs pessoais, comentários ou descrições como labels.
 - Falha do banco mostra conteúdo público disponível quando seguro e bloqueia operações pessoais.
 - Backup/restore e deploy registram evidências separadas dos logs da aplicação.
-- A missing route, a failed route, and a failed root layout show translated screens without technical details: `src/app/not-found.tsx`, `src/app/workout/error.tsx`, `src/app/@workout/error.tsx` (the workout opened over another page), and `src/app/global-error.tsx`. Routes that read the database show `loading.tsx` while they wait.
+- A missing route, a failed route, and a failed root layout show translated screens without technical details: `src/app/not-found.tsx`, `src/app/workout/error.tsx`, and `src/app/global-error.tsx`. Routes that read the database show `loading.tsx` while they wait.
 
 ## Incrementos
 

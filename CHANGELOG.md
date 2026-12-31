@@ -2,13 +2,47 @@
 
 ## Unreleased
 
+### Added
+
+- Structured workouts now show estimated sets by muscle group during execution and before completion, using the graphite mascot and individually mapped SVG regions. The two previews beside the workout totals open a muscle map with ranked badges and a calculation breakdown. The completion dialog includes the same summary inline.
+- A program is created, edited, and saved in the app: its workouts, exercises, and sets, with the metrics and muscle map of the workout screen.
+- An exercise can be duplicated with another exercise. The copy keeps the sets and notes and goes right after the original.
+- During a workout, "Editar" opens the whole workout to add, replace, duplicate, move, and remove exercises and sets, and to type the rest. "Salvar" asks once whether the edit applies only to this workout or also to the next ones, and "Cancelar" drops it. Nothing can be recorded while editing.
+- During a workout, "Adicionar série" adds a set to that workout only, without a question.
+- Removing a set that is already checked asks for confirmation.
+- Going back with unsaved changes in a program or workout asks to keep editing, discard, or save them.
+- The exercise picker opens on a screen of its own. Its equipment filter has categories, with the machines apart by body region, and both filters have a search.
+- The exercise catalog adds 715 inferred muscle entries to the selected cards of 380 exercises (KZ-E06-T52). Each one is marked `completado_por_regra` and has no research source.
+- `pnpm data:check` refuses a catalog muscle that is repeated in an exercise, uses a former name, or belongs to two groups. It checks regional names, rule provenance and scoped references.
+
 ### Changed
 
+- The workout screen shows the name of the workout above its totals and muscle map.
+- A workout opens as a page of its own instead of over the schedule. Its back button leads to the day of the workout.
+- Creating, editing, and running a workout use one screen. The planned values are in the fields before the start and are their grey text during the workout. The former read-only address opens this screen.
+- A saved workout opens to read, with "Iniciar treino" and "Editar". Only a new workout opens in the edit.
+- "Iniciar treino" in a program starts the workout at once. The warm-up linked to it goes along.
+- Editing a scheduled workout that has not started changes the program. Completed workouts keep their version.
+- Replacing an exercise opens the catalog filtered by its main muscle group.
+- The menus of more actions use one icon, three vertical dots. Every back button uses the same wide arrow.
+- The filters of the exercise picker use the lists of the design system instead of the browser ones.
+- The importer flags inferred muscles and keeps cards with estimates out of the reviewed category. Merged citations keep their original muscle or portion.
+- Each muscle of the catalog has one name and one group. Portions such as the long head of the biceps femoris are in `porcao`.
 - Active navigation controls, program and workout markers, and main session badges use neutral design system colors.
 - The header, install hint, browser icons, and installed-app icons use the Aurora Padrão artwork.
 - The header shows the symbol alone and reveals Vivid on hover. The artwork change is instant when reduced motion is requested.
 - Components honor their own transitions and the system motion preference.
 - The header logo moves down one pixel while pressed and crossfades more gradually on hover.
+
+### Fixed
+
+- A workout with an exercise from the full catalog opens for execution. Its definition has no instructions or cues, which the app refused as invalid.
+
+### Removed
+
+- The dialogs that edited one set or the rest between sets. Both are fields of the workout screen, and the rest is one value per exercise.
+- The separate read-only workout screen.
+- The dialog that confirmed the start of a workout and asked for the warm-up.
 
 ## 2026-12-26 — Kaizen Aurora brand (KZ-E10-T12)
 

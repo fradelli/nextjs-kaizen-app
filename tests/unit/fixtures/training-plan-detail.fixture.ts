@@ -1,8 +1,6 @@
-import { projectPlanWorkoutSession } from "@/features/training/application/get-training-plan-workout";
 import type {
   PublicTrainingExerciseDto,
   TrainingPlanDetailDto,
-  TrainingPlanWorkoutDto,
 } from "@/features/training/application/training-dto";
 
 function exercise(
@@ -130,24 +128,5 @@ export function trainingPlanDetailFixture(
       },
     ],
     ...overrides,
-  };
-}
-
-/** A workout of the plan fixture as the workout page reads it before it starts. */
-export function trainingPlanWorkoutFixture(
-  sessionId = "t1",
-  plan: TrainingPlanDetailDto = trainingPlanDetailFixture(),
-): TrainingPlanWorkoutDto {
-  const session = plan.sessions.find((candidate) => candidate.sessionId === sessionId)!;
-  const warmup =
-    session.assignmentRole === "main"
-      ? plan.sessions.find((candidate) =>
-          session.compatiblePreparationSessionIds.includes(candidate.sessionId),
-        )
-      : undefined;
-  return {
-    plan,
-    workout: projectPlanWorkoutSession(session, []),
-    warmup: warmup ? projectPlanWorkoutSession(warmup, []) : null,
   };
 }

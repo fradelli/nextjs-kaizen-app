@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import { z } from "zod";
 
@@ -33,6 +34,7 @@ const setSchema = z.strictObject({
   targetMaximum: z.number(),
   loadKg: z.string().max(40).nullable(),
   restSeconds: z.number().nullable(),
+  durationSeconds: z.number().nullable().optional(),
 });
 const exerciseSchema = z.strictObject({
   id: z.string().max(200),
@@ -64,6 +66,7 @@ const saveSchema = z.strictObject({
     name: z.string().max(400),
     workouts: z.array(workoutSchema).max(50),
   }),
+  activity: z.strictObject({ activityId: z.uuid(), civilDate: z.iso.date() }).optional(),
 });
 const renameSchema = planVersionSchema.extend({ name: z.string().max(200) });
 const renameWorkoutSchema = renameSchema.extend({ sessionId: z.string().min(1).max(200) });
@@ -166,6 +169,18 @@ export async function linkTrainingWarmupAction(
  * Create a plan, or save the whole composition of one, in one transaction. Repeating the call
  * with the same idempotency key returns the first result.
  */
+export async function createTrainingPlanAction(): Promise<string | null> {
+  assertSameOriginRequest(await headers());
+  const { workspaceId } = resolveFixedWorkspace();
+  const t = await getTranslations("plans");
+  const repo = new PrismaTrainingPlanCompositionRepository(getDatabaseClient());
+  const result = await repo.createEmptyProgram(workspaceId, (number) =>
+    t("defaultProgram", { number: String(number) }),
+  );
+  if (result.status !== "saved") return null;
+  revalidatePlans(result.planVersionId);
+  return result.planId;
+}
 export async function saveTrainingPlanAction(input: unknown): Promise<SaveTrainingPlanResult> {
   try {
     assertSameOriginRequest(await headers());
@@ -177,7 +192,11 @@ export async function saveTrainingPlanAction(input: unknown): Promise<SaveTraini
   // The strict schema also refuses a workspace sent by the client.
   if (!parsed.success) return invalidSave("payload");
   const result = await saveTrainingPlan(compositionDependencies(), parsed.data);
-  if (result.status === "saved") revalidatePlans(result.planVersionId);
+  if (result.status === "saved") {
+    revalidatePlans(result.planVersionId);
+    // The workouts that have not started follow the saved program.
+    revalidatePath("/workout", "layout");
+  }
   return result;
 }
 

@@ -123,16 +123,16 @@ describe("AppShellNavigation current item", () => {
 
   it.each([
     ["/training", ""],
-    ["/programs/plan-1/t1", "from=training"],
+    ["/programs/plan-1", "workout=t1&from=training"],
   ])("marks only Treinos on %s?%s", (pathname, search) => {
     expect(currentItems(pathname, search)).toEqual(["Treinos"]);
   });
 
   it.each([
-    ["/programs/plan-1/t1", ""],
-    ["/programs/plan-1/t1", "from=https://evil"],
-    ["/programs/plan-1/t1", "from=//evil"],
-    ["/programs/plan-1/t1", "from=training&from=training"],
+    ["/programs/plan-1", "workout=t1"],
+    ["/programs/plan-1", "workout=t1&from=https://evil"],
+    ["/programs/plan-1", "workout=t1&from=//evil"],
+    ["/programs/plan-1", "workout=t1&from=training&from=training"],
     ["/programs/plan-1", "from=training"],
     ["/programs", "from=training"],
   ])("marks only Programas on %s?%s", (pathname, search) => {

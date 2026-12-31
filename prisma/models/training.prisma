@@ -3,6 +3,8 @@ enum MeasurementType {
   seconds
   contacts
   per_side
+  distance
+  distance_time
 
   @@map("measurement_type")
 }
@@ -285,6 +287,7 @@ model TrainingExerciseExecution {
 }
 
 model TrainingSetExecution {
+  durationSeconds     Int?                      @map("duration_seconds")
   id                  String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   workspaceId         String                    @map("workspace_id") @db.Uuid
   exerciseExecutionId String                    @map("exercise_execution_id") @db.Uuid
@@ -307,6 +310,7 @@ model TrainingSetExecution {
 }
 
 model TrainingDayActivity {
+  originalVersionId              String?                             @map("original_version_id") @db.Uuid
   id                             String                              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   workspaceId                    String                              @map("workspace_id") @db.Uuid
   civilDate                      DateTime                            @map("civil_date") @db.Date
@@ -393,6 +397,7 @@ model TrainingActivityExerciseExecution {
 }
 
 model TrainingActivitySetExecution {
+  durationSeconds     Int?                              @map("duration_seconds")
   kind                String                            @default("work")
   confirmed           Boolean?
   id                  String                            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -467,6 +472,7 @@ model TrainingPlan {
 
 /// One set prescribed in an exercise item the app wrote, in order.
 model TrainingSetPrescription {
+  durationSeconds        Int?                       @map("duration_seconds")
   id                     String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   workspaceId            String                     @map("workspace_id") @db.Uuid
   trainingPlanVersionId  String                     @map("training_plan_version_id") @db.Uuid
@@ -520,4 +526,26 @@ model TrainingPlanActivation {
 
   @@index([workspaceId, trainingPlanVersionId], map: "training_plan_activation_version_idx")
   @@map("training_plan_activation")
+}
+
+model TrainingPickerPreferences {
+  workspaceId String    @id @map("workspace_id") @db.Uuid
+  value       Json
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@map("training_picker_preferences")
+}
+
+model WorkoutRun {
+  workspaceId String    @id @map("workspace_id") @db.Uuid
+  activityId  String    @map("activity_id")
+  civilDate   String    @map("civil_date")
+  startedAt   DateTime  @map("started_at") @db.Timestamptz(6)
+  paused      Boolean   @default(false)
+  composition Json?
+  revision    Int       @default(0)
+  intervals   Json
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@map("workout_run")
 }

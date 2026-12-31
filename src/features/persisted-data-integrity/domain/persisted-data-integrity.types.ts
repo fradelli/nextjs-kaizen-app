@@ -22,7 +22,8 @@ export type PersistedExerciseDefinition = Readonly<{
   metadataImportBatchId: string;
   namePt: string;
   definition: JsonValue;
-  measurementType: "repetitions" | "seconds" | "contacts" | "per_side";
+  measurementType:
+    "repetitions" | "seconds" | "contacts" | "per_side" | "distance" | "distance_time";
   loadApplicable: boolean;
   loadUnit: string | null;
   normalizationRule: JsonValue;

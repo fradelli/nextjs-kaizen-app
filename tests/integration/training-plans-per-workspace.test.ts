@@ -176,7 +176,11 @@ const addedWorkspaceColumn = new Set([
 ]);
 
 /** Columns that later migrations add; they are not part of this migration. */
-const laterColumns: Readonly<Record<string, string>> = { training_plan: "deleted_at" };
+const laterColumns: Readonly<Record<string, string>> = {
+  training_plan: "deleted_at",
+  training_set_prescription: "duration_seconds",
+  training_day_activity: "original_version_id",
+};
 
 async function readRows(read: (sql: string) => Promise<unknown[]>) {
   const rows: Record<string, unknown[]> = {};

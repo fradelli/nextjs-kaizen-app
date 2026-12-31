@@ -10,6 +10,7 @@ import { z } from "zod";
 import type { FindTrainingDayInput } from "../application/training-repository";
 import { resolveTrainingDayDate } from "../application/resolve-training-day-date";
 import { toCivilDateDatabaseValue } from "../domain/training-day.rules";
+import type { CivilDate } from "../domain/training-day.types";
 import { TrainingProjectionError } from "../domain/training-projection.error";
 import {
   legacyScheduledEntriesForDate,
@@ -161,23 +162,26 @@ async function loadScheduledTrainingDay(
           ),
         );
 
-  const activities = plannedActivities.map((activity, ordinal) => {
-    const hash = createHash("sha256")
-      .update(JSON.stringify([input.workspaceId, input.civilDate, plan.id, ordinal]))
-      .digest("hex");
-    const id = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-5${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
-    return { ...activity, id };
-  });
-  // Include tombstones so a removed occurrence stays absent on the next visit.
+  const activities = plannedActivities.map((activity, ordinal) => ({
+    ...activity,
+    id: projectedActivityId(input, plan.id, ordinal),
+  }));
+  // Include tombstones so a removed occurrence stays absent on the next visit, and every version of
+  // the same schedule, so an occurrence recorded before the plan was saved again does not repeat.
+  const occurrences = activities.map((_, ordinal) =>
+    plan.scheduleVersionIds.map((versionId) => projectedActivityId(input, versionId, ordinal)),
+  );
   const existing = await transaction.trainingDayActivity.findMany({
-    where: { workspaceId: input.workspaceId, id: { in: activities.map((item) => item.id) } },
+    where: { workspaceId: input.workspaceId, id: { in: occurrences.flat() } },
     select: { id: true },
   });
   const persistedIds = new Set(existing.map((item) => item.id));
   return {
     plan,
     legacy: !modern,
-    activities: activities.filter((item) => !persistedIds.has(item.id)),
+    activities: activities.filter(
+      (_, ordinal) => !occurrences[ordinal]!.some((id) => persistedIds.has(id)),
+    ),
     assignment: {
       workspaceId: input.workspaceId,
       civilDate,
@@ -231,6 +235,22 @@ export async function ensureScheduledTrainingDayInTransaction(
   }
 }
 
+/** Records an activity that only the weekly schedule shows, with the ID it already has. */
+export async function materializeProjectedActivity(
+  transaction: Prisma.TransactionClient,
+  input: Readonly<{ workspaceId: string; civilDate: CivilDate; activityId: string }>,
+) {
+  const existing = await transaction.trainingDayActivity.findFirst({
+    where: { id: input.activityId, workspaceId: input.workspaceId },
+    select: { id: true },
+  });
+  if (existing) return;
+  const schedule = await readScheduledTrainingDay(transaction, input);
+  const activity = schedule?.activities.find((item) => item.id === input.activityId);
+  if (!activity) return;
+  await transaction.trainingDayActivity.create({ data: activity });
+}
+
 /** The active plan of the workspace, with the workout names the person gave. */
 export async function loadActiveTrainingPlanForSchedule(
   client: Prisma.TransactionClient,
@@ -242,10 +262,29 @@ export async function loadActiveTrainingPlanForSchedule(
   });
   if (!activation) return null;
   const names = await readTrainingSessionNames(client, workspaceId);
+  const { id, planId, weeklyScheduleSha256 } = activation.version;
+  const versions = await client.trainingPlanVersion.findMany({
+    where: { workspaceId, planId, weeklyScheduleSha256 },
+    select: { id: true },
+  });
   return {
     ...withTrainingSessionNames(names, activation.version),
     activatedAt: activation.activatedAt,
+    /** Every version of the plan with this weekly schedule. */
+    scheduleVersionIds: [...new Set([id, ...versions.map((version) => version.id)])],
   };
+}
+
+/** The same occurrence always has the same ID, so reading twice shows one activity. */
+function projectedActivityId(
+  input: FindTrainingDayInput,
+  planVersionId: string,
+  ordinal: number,
+): string {
+  const hash = createHash("sha256")
+    .update(JSON.stringify([input.workspaceId, input.civilDate, planVersionId, ordinal]))
+    .digest("hex");
+  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-5${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
 }
 
 function buildPlannedActivity(

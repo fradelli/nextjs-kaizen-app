@@ -68,13 +68,13 @@ describe("TrainingPlanList", () => {
       "href",
       "/programs/a",
     );
-    expect(within(first!).getByText("Ativo")).toBeVisible();
+    expect(within(first!).getByText("Principal")).toBeVisible();
     expect(within(first!).getByText("3 treinos")).toBeVisible();
     expect(within(second!).getByRole("link", { name: "Programa sem nome" })).toHaveAttribute(
       "href",
       "/programs/b",
     );
-    expect(within(second!).queryByText("Ativo")).toBeNull();
+    expect(within(second!).queryByText("Principal")).toBeNull();
     expect(screen.queryByText(/training_2026_09_v1|versão|Abrir/)).toBeNull();
   });
 
@@ -101,15 +101,27 @@ describe("TrainingPlanList", () => {
     await waitFor(() => expect(navigation.refresh).toHaveBeenCalledOnce());
   });
 
-  it("keeps creating plans unavailable until the editor exists", () => {
-    render(
+  it("creates a card and selects its default name without opening a page", async () => {
+    const actions = { rename: rename(), activate: activate(), remove: activate() };
+    const createPlan = vi.fn(async () => "new-id");
+    const view = render(
+      <TrainingPlanList plans={[strength]} actions={actions} createPlan={createPlan} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Novo programa" }));
+    await waitFor(() => expect(createPlan).toHaveBeenCalledOnce());
+    view.rerender(
       <TrainingPlanList
-        plans={[strength]}
-        actions={{ rename: rename(), activate: activate(), remove: activate() }}
+        plans={[strength, { ...unnamed, planId: "new-id", name: "Programa 2" }]}
+        actions={actions}
+        createPlan={createPlan}
       />,
     );
-
-    expect(screen.getByRole("button", { name: "Novo programa" })).toBeDisabled();
+    const input = await screen.findByDisplayValue<HTMLInputElement>("Programa 2");
+    expect(document.activeElement).toBe(input);
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe(input.value.length);
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(screen.getByText("Programa 2")).toBeTruthy();
   });
 
   it("activates a plan from its menu after confirmation", async () => {
@@ -121,9 +133,9 @@ describe("TrainingPlanList", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Mais ações: Programa sem nome" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Tornar ativo" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Definir como principal" }));
     const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Tornar ativo" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Definir como principal" }));
 
     await waitFor(() => expect(activateAction).toHaveBeenCalledOnce());
     expect(Object.fromEntries(activateAction.mock.calls[0]![0])).toEqual({ planVersionId: "b" });

@@ -41,7 +41,7 @@ Gerar o tarball pelas rotinas do DS e registrar hash. No Kaizen, atualizar depen
 
 Comparar as entradas em `src/app/workout`, a rota de atividade, a abertura pela agenda, o overlay e `tests/training-detail-route.test.tsx`. Compartilhar a composição do executor entre navegação interna, URL direta, retomada e reload. Desktop deve recompor a agenda do dia atrás do modal mesmo em entrada direta. No mobile o executor cobre toda a janela. Usar a mesma superfície mais escura do DS nas margens internas, conteúdo e cards. Usar bordas e espaçamento para distinguir exercícios.
 
-Clicar no fundo externo do modal recolhe o treino pelo mesmo fluxo da seta de voltar, preservando o rascunho. Verificar voltar no overlay. Hoje ele chama router.back(). Em entrada direta prever retorno à agenda do dia mesmo sem entrada anterior do Kaizen. Preservar data, ocorrência, rascunho, relógio e rolagem da agenda ao recolher. Evitar montar dois executores ou iniciar intervalos duplicados.
+Superseded on 2026-12-30: the workout is a page, not a dialog, and its back button leads to the day. Clicar no fundo externo do modal recolhe o treino pelo mesmo fluxo da seta de voltar, preservando o rascunho. Verificar voltar no overlay. Hoje ele chama router.back(). Em entrada direta prever retorno à agenda do dia mesmo sem entrada anterior do Kaizen. Preservar data, ocorrência, rascunho, relógio e rolagem da agenda ao recolher. Evitar montar dois executores ou iniciar intervalos duplicados.
 
 ## 5. Aplicar a regra de série realizada antes de ligar os contadores
 

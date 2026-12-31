@@ -6,6 +6,18 @@ import { reconcileCompletedTrainingDraft } from "./reconcile-completed-training-
 import { isTrainingExecutionDateEditable } from "@/features/training/domain/training-edit-window";
 
 import type {
+  RunInput,
+  RunResult,
+  RunStep,
+} from "@/features/training/application/workout-run.types";
+import {
+  remapRunSets,
+  runSetKey,
+  emptyRunSet,
+} from "@/features/training/ui/components/workout-run-editor/workout-run-editor.utils";
+import type { TrainingSetDraft } from "../use-training-exercise-draft/use-training-exercise-draft.types";
+import type {
+  TrainingRunDraft,
   TrainingDraftReconciliation,
   TrainingActivityExecutionDraft,
   TrainingExerciseExecutionDraft,
@@ -24,8 +36,13 @@ import {
   TRAINING_ACTIVITY_DRAFT_PREFIX,
 } from "./use-training-activity-draft.constants";
 
-export function useTrainingActivityDraft({ activity, civilDate }: UseTrainingActivityDraftInput) {
+export function useTrainingActivityDraft({
+  activity,
+  civilDate,
+  runAction,
+}: UseTrainingActivityDraftInput) {
   const t = useTranslations("training");
+  const [runStatus, setRunStatus] = useState<RunResult["status"] | null>(null);
 
   const key = trainingActivityDraftKey(civilDate, activity.id);
   const terminal = activity.status === "completed" || activity.status === "skipped";
@@ -188,6 +205,8 @@ export function useTrainingActivityDraft({ activity, civilDate }: UseTrainingAct
   }
 
   function publishDraft(next: TrainingActivityExecutionDraft | null): boolean {
+    if (next?.run && activity.structured)
+      next = withRunActuals(next, activity.structured.main.sessionId);
     currentDraft.current = next;
     setDraft(next);
     try {
@@ -220,7 +239,52 @@ export function useTrainingActivityDraft({ activity, civilDate }: UseTrainingAct
             ),
           };
     publishDraft(paused);
-    return { draft: paused, completionRequestedAt };
+    return { draft: currentDraft.current ?? paused, completionRequestedAt };
+  }
+
+  // The server run follows the local clock; a failed call keeps the local draft and reports it.
+  function callRun(
+    kind: RunInput["kind"],
+    extra: Partial<RunInput> = {},
+  ): Promise<RunResult | null> {
+    const current = currentDraft.current;
+    if (!runAction || !current) return Promise.resolve(null);
+    return runAction({
+      activityId: activity.id,
+      civilDate,
+      startedAt: current.startedAt,
+      kind,
+      revision: current.run?.revision,
+      ...extra,
+    })
+      .then((result) => {
+        setRunStatus(result.status);
+        const latest = currentDraft.current;
+        if (result.status === "ok" && latest && kind !== "discard") {
+          const exercises = result.exercises ?? latest.run?.exercises ?? [];
+          publishDraft({
+            ...latest,
+            run: {
+              revision: result.revision ?? latest.run?.revision ?? 0,
+              exercises,
+              sets: remapRunSets(latest.run?.sets ?? {}, exercises, extra.steps),
+              completed: latest.run?.completed,
+              rest: latest.run?.rest,
+            },
+          });
+        }
+        return result;
+      })
+      .catch(() => {
+        setRunStatus("invalid");
+        return null;
+      });
+  }
+
+  function updateRun(update: (run: TrainingRunDraft) => TrainingRunDraft) {
+    const current = currentDraft.current;
+    if (terminal || !isTrainingExecutionDateEditable(civilDate) || !current?.run) return;
+    publishDraft({ ...current, run: update(current.run) });
   }
 
   return {
@@ -228,6 +292,49 @@ export function useTrainingActivityDraft({ activity, civilDate }: UseTrainingAct
     ready,
     storageError,
     reconciliation,
+    runStatus,
+    /** Apply the changes of one edit on the server; actuals of unaffected sets are kept. */
+    editRun(
+      steps: readonly RunStep[],
+      scope: NonNullable<RunInput["scope"]>,
+      includeDependencies = false,
+    ) {
+      return callRun("edit", { steps, scope, includeDependencies });
+    },
+    updateRunSet(setKey: string, set: TrainingSetDraft) {
+      updateRun((run) => ({ ...run, sets: { ...run.sets, [setKey]: set } }));
+    },
+    /** Finishing an exercise ends its rest; its missing sets stay as they are. */
+    completeRunExercise(itemId: string, completed: boolean) {
+      updateRun((run) => ({
+        ...run,
+        completed: { ...run.completed, [itemId]: completed },
+        rest: completed && run.rest?.key.startsWith(`${itemId}:`) ? undefined : run.rest,
+      }));
+    },
+    /** A note of this workout only; the notes of the program are part of its structure. */
+    commentRunExercise(exerciseId: string, comment: string) {
+      const key = `main:${exerciseId}`;
+      const current = currentDraft.current;
+      const record = current?.exercises[key];
+      if (terminal || !isTrainingExecutionDateEditable(civilDate) || !current || !record) return;
+      publishDraft({
+        ...current,
+        exercises: { ...current.exercises, [key]: { ...record, comment } },
+      });
+    },
+    setRunRest(rest: TrainingRunDraft["rest"]) {
+      updateRun((run) => ({ ...run, rest }));
+    },
+    /** Drop the run on the server and the local draft; completion clears the server itself. */
+    async discard() {
+      if (runAction && currentDraft.current) {
+        const result = await callRun("discard");
+        if (result?.status !== "ok") return false;
+      }
+      publishDraft(null);
+      return true;
+    },
     start() {
       if (terminal || !ready || !isTrainingExecutionDateEditable(civilDate)) return false;
       if (currentDraft.current) return true;
@@ -242,10 +349,16 @@ export function useTrainingActivityDraft({ activity, civilDate }: UseTrainingAct
         return false;
       }
       publishDraft(next);
+      if (runAction) {
+        void callRun("start").then((result) => {
+          if (result?.status === "locked" && currentDraft.current === next) publishDraft(null);
+        });
+      }
       return true;
     },
     pause() {
-      pauseAt(new Date().toISOString());
+      const wasRunning = currentDraft.current?.status === "in_progress";
+      if (pauseAt(new Date().toISOString()) && wasRunning) void callRun("pause");
     },
     prepareCompletion() {
       return pauseAt(new Date().toISOString());
@@ -260,6 +373,7 @@ export function useTrainingActivityDraft({ activity, civilDate }: UseTrainingAct
         status: "in_progress",
         intervals: [...current.intervals, { startedAt: new Date().toISOString(), endedAt: null }],
       });
+      void callRun("resume");
     },
     updateExercise(exerciseKey: string, exercise: TrainingExerciseExecutionDraft) {
       const current = currentDraft.current;
@@ -276,4 +390,33 @@ export function useTrainingActivityDraft({ activity, civilDate }: UseTrainingAct
       publishDraft(null);
     },
   };
+}
+
+// The completion action reads the same exercise map as legacy and warm-up drafts.
+export function withRunActuals(
+  draft: TrainingActivityExecutionDraft,
+  sessionId: string,
+): TrainingActivityExecutionDraft {
+  const run = draft.run;
+  if (!run) return draft;
+  const exercises = Object.fromEntries(
+    Object.entries(draft.exercises).filter(([, item]) => item.role !== "main"),
+  );
+  for (const item of run.exercises) {
+    const key = "main:" + item.exerciseId;
+    const sets = item.sets.map(
+      (set, index) => run.sets[runSetKey(item.id, set.id)] ?? emptyRunSet(index + 1, set.kind),
+    );
+    exercises[key] = {
+      sessionId,
+      exerciseId: item.exerciseId,
+      role: "main",
+      sets,
+      comment: draft.exercises[key]?.comment ?? "",
+      completed:
+        run.completed?.[item.id] === true ||
+        (sets.length > 0 && sets.every((set) => set.confirmed === true)),
+    };
+  }
+  return { ...draft, exercises };
 }

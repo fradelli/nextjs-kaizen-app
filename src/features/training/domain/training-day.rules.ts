@@ -84,6 +84,16 @@ export function readStringArrayProperty(value: unknown, property: string): reado
   return Object.freeze([...propertyValue]);
 }
 
+/** The guidance of an exercise. A definition made from the full catalog has none to read. */
+export function readExerciseGuidance(
+  definition: unknown,
+  property: "how_to" | "cues",
+): readonly string[] {
+  if (isRecord(definition) && definition.source === "catalog" && !(property in definition))
+    return Object.freeze([]);
+  return readStringArrayProperty(definition, property);
+}
+
 export function parseStringArray(value: unknown, label: string): readonly string[] {
   if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
     return invalidTrainingDefinition(`${label} inválido.`);

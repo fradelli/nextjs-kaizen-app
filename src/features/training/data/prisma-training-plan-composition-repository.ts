@@ -20,9 +20,12 @@ import {
 import type {
   TrainingPlanComposition,
   TrainingPlanExercise,
+  TrainingPlanMeasure,
   TrainingPlanWorkout,
 } from "../domain/training-plan-composition.types";
+import { definitionMeasurementTypes } from "../domain/catalog-profile";
 import { parseNormalizedTrainingDose, parseStringArray } from "../domain/training-day.rules";
+import { materializeProjectedActivity } from "./ensure-scheduled-training-day";
 import { readTrainingSessionNames, trainingSessionName } from "./training-session-names";
 
 type ReadClient = PrismaClient | Prisma.TransactionClient;
@@ -60,11 +63,45 @@ export class PrismaTrainingPlanCompositionRepository implements TrainingPlanComp
           exerciseId: definition.exerciseId,
           name: definition.namePt,
           loadApplicable: definition.loadApplicable,
+          measure: readDefinitionMeasure(definition.measurementType),
         }),
       ),
     );
   }
 
+  async createEmptyProgram(workspaceId: string, defaultName: (n: number) => string) {
+    return this.client.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM workspace WHERE id = ${workspaceId}::uuid FOR UPDATE`;
+      const names = await tx.trainingPlanName.findMany({
+        where: { workspaceId, plan: { deletedAt: null } },
+        select: { name: true },
+      });
+      const used = new Set(names.map((row) => row.name.trim().toLowerCase()));
+      let number = 1;
+      while (used.has(defaultName(number).toLowerCase())) number++;
+      const result = await saveLockedComposition(
+        tx,
+        {
+          workspaceId,
+          planId: randomUUID(),
+          expectedRevision: null,
+          idempotencyKey: randomUUID(),
+          composition: { name: defaultName(number), workouts: [] },
+        },
+        undefined,
+        false,
+      );
+      if (result.status === "saved" && !(await findActiveTrainingPlan(tx, workspaceId))) {
+        const first = await tx.trainingPlan.findFirstOrThrow({
+          where: { workspaceId, deletedAt: null },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          select: { currentVersionId: true },
+        });
+        await advanceActivation(tx, workspaceId, first.currentVersionId);
+      }
+      return result;
+    });
+  }
   async saveTrainingPlan(command: SaveTrainingPlanCommand): Promise<SaveTrainingPlanResult> {
     const signature = signSave(command);
     return this.client.$transaction((transaction) =>
@@ -95,11 +132,17 @@ export class PrismaTrainingPlanCompositionRepository implements TrainingPlanComp
     });
     const sessionNames = await readTrainingSessionNames(this.client, input.workspaceId);
     const active = await findActiveTrainingPlan(this.client, input.workspaceId);
+    const run = await this.client.workoutRun.findUnique({
+      where: { workspaceId: input.workspaceId },
+      select: { civilDate: true, activityId: true },
+    });
     return Object.freeze({
       planId: addressed.planId,
       planVersionId: state.currentVersionId,
       revision: state.revision,
       active: active?.planId === addressed.planId,
+      runLocked: run !== null,
+      resumeHref: run ? workoutResumeHref(run.civilDate, run.activityId) : null,
       composition: mapComposition(version, name?.name ?? "", (sessionId, fallback) =>
         trainingSessionName(sessionNames, addressed.planId, sessionId, fallback),
       ),
@@ -114,7 +157,19 @@ async function saveInTransaction(
 ): Promise<SaveTrainingPlanResult> {
   // One save at a time per workspace: the lock orders concurrent saves by their commits.
   await transaction.$queryRaw`SELECT id FROM workspace WHERE id = ${command.workspaceId}::uuid FOR UPDATE`;
+  return saveLockedComposition(transaction, command, signature, false);
+}
 
+/**
+ * Save a composition with the workspace row already locked. `fromRun` lets a workout in
+ * progress write its future changes into the active plan it holds.
+ */
+export async function saveLockedComposition(
+  transaction: Prisma.TransactionClient,
+  command: SaveTrainingPlanCommand,
+  signature: string = signSave(command),
+  fromRun = true,
+): Promise<SaveTrainingPlanResult> {
   const receipt = await transaction.trainingPlanSaveReceipt.findUnique({
     where: {
       workspaceId_idempotencyKey: {
@@ -141,13 +196,22 @@ async function saveInTransaction(
   if (state && state.revision !== command.expectedRevision)
     return { status: "conflict", currentRevision: state.revision };
   const active = await findActiveTrainingPlan(transaction, command.workspaceId);
-  if (state && active?.planId === command.planId) return { status: "active_plan" };
+  const editingActive = Boolean(state && active?.planId === command.planId);
+  // The active plan changes only while no workout is in progress.
+  if (!fromRun && (await hasWorkoutRun(transaction, command.workspaceId)))
+    return { status: "active_plan" };
 
   const exerciseIds = command.composition.workouts.flatMap((workout) =>
     workout.exercises.map((exercise) => exercise.exerciseId),
   );
   const definitions = await findNewestExerciseDefinitions(transaction, exerciseIds);
   const revision = (state?.revision ?? 0) + 1;
+  // A workout only the weekly schedule shows has an ID of this version, so it is recorded first.
+  if (command.activity)
+    await materializeProjectedActivity(transaction, {
+      workspaceId: command.workspaceId,
+      ...command.activity,
+    });
   const planVersionId = await prepareComposition(transaction, command, state, revision);
   const owner = { workspaceId: command.workspaceId, planVersionId };
   await writeComposition(transaction, owner, command.composition, definitions);
@@ -169,6 +233,13 @@ async function saveInTransaction(
     });
   }
   await saveNames(transaction, command);
+  if (state)
+    await moveScheduledWorkouts(transaction, {
+      workspaceId: command.workspaceId,
+      planId: command.planId,
+      planVersionId,
+    });
+  if (editingActive) await advanceActivation(transaction, command.workspaceId, planVersionId);
   await transaction.trainingPlanSaveReceipt.create({
     data: {
       workspaceId: command.workspaceId,
@@ -180,6 +251,102 @@ async function saveInTransaction(
     },
   });
   return { status: "saved", planId: command.planId, revision, planVersionId };
+}
+
+/**
+ * Make the workouts of the plan that have not started use this composition. Completed workouts, and
+ * the one in progress, keep theirs; so does a workout this composition no longer has.
+ */
+export async function moveScheduledWorkouts(
+  transaction: Prisma.TransactionClient,
+  input: Readonly<{
+    workspaceId: string;
+    planId: string;
+    planVersionId: string;
+    /** Only this activity, when one is about to start. */
+    activityId?: string;
+  }>,
+): Promise<void> {
+  const { workspaceId, planId, planVersionId, activityId } = input;
+  const run = await transaction.workoutRun.findUnique({
+    where: { workspaceId },
+    select: { activityId: true },
+  });
+  const activities = await transaction.trainingDayActivity.findMany({
+    where: {
+      workspaceId,
+      ...(activityId ? { id: activityId } : {}),
+      ...(run ? { NOT: { id: run.activityId } } : {}),
+      status: "scheduled",
+      startedAt: null,
+      deletedAt: null,
+      plan: { planId },
+      trainingPlanVersionId: { not: planVersionId },
+      sessionDefinitionId: { not: null },
+      intervals: { none: {} },
+      exerciseExecutions: { none: {} },
+    },
+    select: {
+      id: true,
+      session: { select: { sessionId: true } },
+      preparationSession: { select: { sessionId: true } },
+    },
+  });
+  if (!activities.length) return;
+  const sessions = new Map(
+    (
+      await transaction.trainingSessionDefinition.findMany({
+        where: { workspaceId, trainingPlanVersionId: planVersionId },
+        select: { id: true, sessionId: true, name: true },
+      })
+    ).map((session) => [session.sessionId, session]),
+  );
+  for (const { id, session, preparationSession } of activities) {
+    const next = session && sessions.get(session.sessionId);
+    if (!next) continue;
+    await transaction.trainingDayActivity.update({
+      where: { workspaceId_id: { workspaceId, id } },
+      data: {
+        name: next.name,
+        trainingPlanVersionId: planVersionId,
+        sessionDefinitionId: next.id,
+        preparationSessionDefinitionId: preparationSession
+          ? (sessions.get(preparationSession.sessionId)?.id ?? null)
+          : null,
+      },
+    });
+  }
+}
+
+/** The workout screen address where a run of that civil date resumes. */
+export function workoutResumeHref(civilDate: string, activityId: string): string {
+  return `/workout/activity/${encodeURIComponent(activityId)}?date=${encodeURIComponent(civilDate)}`;
+}
+
+async function hasWorkoutRun(client: ReadClient, workspaceId: string): Promise<boolean> {
+  return (await client.workoutRun.count({ where: { workspaceId } })) > 0;
+}
+
+/** Make the plan's new composition the active one, keeping the earlier activation as history. */
+export async function advanceActivation(
+  transaction: Prisma.TransactionClient,
+  workspaceId: string,
+  planVersionId: string,
+): Promise<void> {
+  const current = await transaction.trainingPlanActivation.findFirst({
+    where: { workspaceId, supersededAt: null },
+    select: { id: true, trainingPlanVersionId: true },
+  });
+  if (current?.trainingPlanVersionId === planVersionId) return;
+  const now = new Date();
+  if (current)
+    await transaction.trainingPlanActivation.update({
+      where: { id: current.id },
+      data: { supersededAt: now },
+    });
+  await transaction.trainingPlanActivation.create({
+    data: { workspaceId, trainingPlanVersionId: planVersionId, activatedAt: now },
+  });
 }
 
 /**
@@ -255,7 +422,7 @@ async function isCompositionInUse(
   return row?.used ?? true;
 }
 
-async function writeComposition(
+export async function writeComposition(
   transaction: Prisma.TransactionClient,
   owner: CompositionOwner,
   composition: TrainingPlanComposition,
@@ -292,6 +459,7 @@ async function writeComposition(
           targetMaximum: set.targetMaximum,
           loadKg: set.loadKg,
           restSeconds: set.restSeconds,
+          durationSeconds: set.durationSeconds ?? null,
         }),
       );
     });
@@ -362,6 +530,13 @@ function mapExerciseInput(
   };
 }
 
+/** The set measure of a definition's `MeasurementType`. */
+function readDefinitionMeasure(type: string): TrainingPlanMeasure | undefined {
+  return (Object.entries(definitionMeasurementTypes) as [TrainingPlanMeasure, string][]).find(
+    ([, value]) => value === type,
+  )?.[0];
+}
+
 /** Unit and scope of the exercise's reviewed doses, or the ones its measurement implies. */
 function readDoseShape(
   definition: ExerciseDefinitionRow,
@@ -427,7 +602,7 @@ async function findActiveTrainingPlan(
   return activation?.version ?? null;
 }
 
-async function findNewestExerciseDefinitions(
+export async function findNewestExerciseDefinitions(
   client: ReadClient,
   exerciseIds: readonly string[],
 ): Promise<ReadonlyMap<string, ExerciseDefinitionRow>> {
@@ -450,7 +625,7 @@ async function findNewestExerciseDefinitions(
   return newest;
 }
 
-const compositionInclude = {
+export const compositionInclude = {
   trainingSessionDefinition_plan: {
     include: {
       trainingExerciseDefinition_session: {
@@ -466,7 +641,7 @@ const compositionInclude = {
 
 type CompositionRow = Prisma.TrainingPlanVersionGetPayload<{ include: typeof compositionInclude }>;
 
-function mapComposition(
+export function mapComposition(
   version: CompositionRow,
   name: string,
   workoutName: (sessionId: string, fallback: string) => string,
@@ -511,6 +686,7 @@ function mapExercise(
             targetMaximum: set.targetMaximum,
             loadKg: set.loadKg?.toString() ?? null,
             restSeconds: set.restSeconds,
+            ...(set.durationSeconds !== null ? { durationSeconds: set.durationSeconds } : {}),
           }),
         )
       : deriveImportedTrainingPlanSets({

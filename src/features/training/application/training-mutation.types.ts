@@ -62,6 +62,7 @@ export type TrainingActivityExecutionInput = Readonly<{
           value: string;
           leftValue: string;
           rightValue: string;
+          durationSeconds?: string;
           directionValues: Readonly<Record<string, string>>;
           loadKg: string;
         }>[];
@@ -90,6 +91,7 @@ export type TrainingActivitySetResultInput = Readonly<{
   value: number;
   leftValue: number | null;
   rightValue: number | null;
+  durationSeconds?: number | null;
   directionValues: Readonly<Record<string, number>> | null;
   loadKg: string | null;
 }>;
@@ -114,9 +116,7 @@ export type StartTrainingWorkoutCommand = Readonly<{
   /** Minute of the day, in the training time zone, when the start was requested. */
   currentMinute: number;
   sessionId: string;
-  /** `undefined` suggests the compatible warm-up, `null` removes it. */
-  preparationSessionId?: string | null;
-  /** Generated once per start dialog; it becomes the ID of the added activity. */
+  /** Generated once per start button; it becomes the ID of the added activity. */
   requestId: string;
 }>;
 

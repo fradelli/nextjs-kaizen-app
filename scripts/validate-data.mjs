@@ -591,7 +591,10 @@ export function validateData({ repositoryRoot = process.cwd() } = {}) {
     ...walkJsonFiles(resolve(root, "schemas")),
   ];
   const { documents, errors } = parseJsonFiles(root, files);
-  const catalogErrors = validateCatalogRequirements(documents);
+  const catalogErrors = [
+    ...validateCatalogRequirements(documents),
+    ...validateCatalogMuscles(documents),
+  ];
   return [
     ...errors,
     ...catalogErrors,
@@ -640,6 +643,105 @@ function validateCatalogRequirements(documents) {
         errors.push(
           `Catálogo: explicitar a ausência de equipamento obrigatório em ${exercise.id}.`,
         );
+      }
+    }
+  }
+  return errors;
+}
+
+// Former spellings of a muscle: each one would split its count in two.
+const RETIRED_MUSCLE_NAMES = new Set([
+  "Bíceps femoral (cabeça longa)",
+  "Deltoide anterior",
+  "Deltoide médio",
+  "Eretor da espinha",
+  "Eretores da coluna",
+  "Infraespinal",
+  "Latíssimo do dorso",
+  "Multífidos lombares",
+  "Oblíquo externo do abdome",
+  "Oblíquo interno do abdome",
+  "Reto do abdome",
+  "Romboide maior",
+  "Romboide menor",
+  "Semitendíneo",
+  "Transverso do abdome",
+]);
+
+const MUSCLE_COMPLETION_RULES = new Set([
+  "vastos_atuam_juntos",
+  "reto_femoral_em_joelho_e_quadril",
+  "posteriores_atuam_juntos",
+  "flexores_do_cotovelo_em_puxadas",
+  "obliquos_atuam_juntos",
+  "soleo_com_gastrocnemio",
+  "deltoide_em_flexoes",
+]);
+
+/** Each muscle has one name and one group, and appears once per exercise (or once per portion). */
+function validateCatalogMuscles(documents) {
+  const exercises = documents.get("data/catalogs/exercicios.json")?.itens;
+  if (!Array.isArray(exercises)) return [];
+  const errors = [];
+  const groupByMuscle = new Map();
+  for (const exercise of exercises) {
+    const research = exercise.pesquisa_muscular;
+    const cards = [
+      ...Object.values(research?.analises_por_grupo ?? {}),
+      ...(research?.ficha_conciliada ? [research.ficha_conciliada] : []),
+    ];
+    for (const { musculos = [], enfases_regionais = [], referencias_com_escopo = [] } of cards) {
+      for (const ref of referencias_com_escopo) {
+        const matches = musculos.filter((m) => m.musculo === ref.musculo && !m.origem);
+        const groups = Object.entries(ref.referencias_por_grupo ?? {});
+        if (
+          !matches.some((m) => Boolean(m.porcao) !== Boolean(ref.porcao)) ||
+          !groups.length ||
+          groups.some(([group, ids]) => {
+            const sources = research.analises_por_grupo?.[group]?.musculos ?? [];
+            return (
+              !Array.isArray(ids) ||
+              !ids.length ||
+              !sources.some(
+                (m) =>
+                  m.musculo === ref.musculo &&
+                  (m.porcao ?? null) === (ref.porcao ?? null) &&
+                  ids.every((id) => m.fontes_ids?.includes(id)),
+              )
+            );
+          })
+        )
+          errors.push(
+            `Catálogo: escopo de referência inválido para ${ref.musculo} em ${exercise.id}.`,
+          );
+      }
+      for (const { musculo } of [...musculos, ...(enfases_regionais ?? [])]) {
+        if (RETIRED_MUSCLE_NAMES.has(musculo))
+          errors.push(`Catálogo: nome antigo de músculo "${musculo}" em ${exercise.id}.`);
+      }
+      const portionsByMuscle = new Map();
+      for (const muscle of musculos) {
+        const { musculo, grupo, porcao = null, origem, regra, fontes_ids } = muscle;
+        if ("origem" in muscle || "regra" in muscle) {
+          if (origem !== "completado_por_regra" || !MUSCLE_COMPLETION_RULES.has(regra))
+            errors.push(`Catálogo: origem ou regra inválida para ${musculo} em ${exercise.id}.`);
+          if (
+            !Array.isArray(fontes_ids) ||
+            fontes_ids.length !== 0 ||
+            "referencias_por_grupo" in muscle
+          )
+            errors.push(
+              `Catálogo: ${musculo} completado por regra exige fontes_ids vazio e nenhuma referência em ${exercise.id}.`,
+            );
+        }
+        const group = groupByMuscle.get(musculo) ?? grupo;
+        groupByMuscle.set(musculo, group);
+        if (group !== grupo)
+          errors.push(`Catálogo: ${musculo} em dois grupos, ${group} e ${grupo} (${exercise.id}).`);
+        const portions = portionsByMuscle.get(musculo) ?? [];
+        if (portions.includes(porcao) || (portions.length && [porcao, ...portions].includes(null)))
+          errors.push(`Catálogo: ${musculo} repetido em ${exercise.id}.`);
+        portionsByMuscle.set(musculo, [...portions, porcao]);
       }
     }
   }

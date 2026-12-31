@@ -16,6 +16,7 @@ export function useAppShellNavigation(): UseAppShellNavigationResult {
   const pathname = resolveAppShellNavigationPathname(
     usePathname(),
     searchParams.getAll(TRAINING_WORKOUT_ORIGIN_PARAM),
+    searchParams.has("workout"),
   );
   const date = searchParams.get("date");
 

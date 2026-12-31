@@ -50,7 +50,7 @@ function setup(
 
 async function makeActive(name: string) {
   fireEvent.click(screen.getByRole("button", { name: `Mais ações: ${name}` }));
-  fireEvent.click(await screen.findByRole("menuitem", { name: "Tornar ativo" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Definir como principal" }));
   return screen.findByRole("dialog");
 }
 
@@ -88,8 +88,8 @@ describe("NutritionPlanList", () => {
       plan({}),
     ]);
     const dialog = await makeActive("Semana comum");
-    expect(within(dialog).getByText(/“Atual” deixa de ser o programa ativo/)).toBeVisible();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Tornar ativo" }));
+    expect(within(dialog).getByText(/“Atual” deixa de ser o programa principal/)).toBeVisible();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Definir como principal" }));
     await waitFor(() => expect(activate).toHaveBeenCalledWith({ planVersionId: "v1" }));
   });
 
@@ -118,7 +118,7 @@ describe("NutritionPlanList", () => {
     const dialog = await screen.findByRole("dialog", { name: "Excluir “Antigo”?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Torne outro programa ativo",
+      "Defina outro programa como principal",
     );
   });
 

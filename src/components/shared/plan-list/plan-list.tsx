@@ -31,6 +31,7 @@ export function PlanList({
   icon,
   plans,
   newPlanHref,
+  createPlan,
   nameMaxLength,
   rename,
   activate,
@@ -42,6 +43,27 @@ export function PlanList({
   const t = useTranslations("plans");
   const tDeletion = useTranslations("planDeletion");
   const id = useId();
+  const [created, setCreated] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function create() {
+    if (!createPlan || creating) return;
+    setCreating(true);
+    setFailed(false);
+    try {
+      const planId = await createPlan();
+      if (!planId) {
+        setFailed(true);
+        return;
+      }
+      setQuery("");
+      setCreated(planId);
+    } catch {
+      setFailed(true);
+    } finally {
+      setCreating(false);
+    }
+  }
   const [query, setQuery] = useState("");
   const [dialog, setDialog] = useState<Readonly<{
     kind: "activate" | "delete";
@@ -89,7 +111,12 @@ export function PlanList({
             aria-label={t("search")}
           />
         </InputGroup>
-        {newPlanHref ? (
+        {createPlan ? (
+          <Button type="button" tone="general" disabled={creating} onClick={create}>
+            <Plus aria-hidden />
+            {t("newPlan")}
+          </Button>
+        ) : newPlanHref ? (
           <Button tone="general" asChild>
             <Link href={newPlanHref}>
               <Plus aria-hidden />
@@ -108,6 +135,7 @@ export function PlanList({
           </>
         )}
       </div>
+      {failed ? <p role="alert">{t("createFailed")}</p> : null}
       {plans.length === 0 ? (
         <PageState titleId={`${id}-empty`} title={emptyTitle} description={emptyDescription} />
       ) : visiblePlans.length === 0 ? (
@@ -119,6 +147,8 @@ export function PlanList({
           {visiblePlans.map((plan) => (
             <li key={plan.planId}>
               <PlanCard
+                key={created === plan.planId ? "new" : "existing"}
+                initiallyEditing={created === plan.planId}
                 plan={plan}
                 icon={icon}
                 nameMaxLength={nameMaxLength}

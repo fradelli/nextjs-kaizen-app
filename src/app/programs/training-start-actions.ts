@@ -13,11 +13,6 @@ import { resolveFixedWorkspace } from "@/lib/security/workspace";
 
 const startWorkoutSchema = z.object({
   sessionId: z.string().trim().min(1).max(120),
-  preparationSessionId: z.preprocess(
-    (value) =>
-      value === "automatic" || value === undefined ? undefined : value === "none" ? null : value,
-    z.string().trim().min(1).max(120).nullable().optional(),
-  ),
   requestId: z.uuid(),
 });
 

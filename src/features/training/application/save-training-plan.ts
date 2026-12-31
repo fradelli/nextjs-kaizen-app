@@ -2,6 +2,9 @@ import {
   normalizeTrainingPlanComposition,
   validateTrainingPlanComposition,
 } from "../domain/training-plan-composition.rules";
+import { parseCivilDate } from "../domain/training-day.rules";
+import type { CivilDate } from "../domain/training-day.types";
+import { TrainingProjectionError } from "../domain/training-projection.error";
 import type { TrainingPlanComposition } from "../domain/training-plan-composition.types";
 import type {
   SaveTrainingPlanResult,
@@ -23,9 +26,20 @@ export type SaveTrainingPlanInput = Readonly<{
   expectedRevision: number | null;
   idempotencyKey: string;
   composition: TrainingPlanComposition;
+  /** The scheduled workout the plan was edited from. */
+  activity?: Readonly<{ activityId: string; civilDate: string }>;
   /** Accepts a plan without a name, such as an imported one, and leaves it without one. */
   allowUnnamed?: boolean;
 }>;
+
+function readCivilDate(value: string): CivilDate | null {
+  try {
+    return parseCivilDate(value);
+  } catch (error) {
+    if (error instanceof TrainingProjectionError) return null;
+    throw error;
+  }
+}
 
 /**
  * Create a plan, or replace the composition of one, in a single transaction. The workspace comes
@@ -44,6 +58,10 @@ export async function saveTrainingPlan(
   )
     return invalid("expectedRevision");
   if (!uuidPattern.test(input.idempotencyKey)) return invalid("idempotencyKey");
+
+  const civilDate = input.activity ? readCivilDate(input.activity.civilDate) : null;
+  if (input.activity && (!civilDate || !uuidPattern.test(input.activity.activityId)))
+    return invalid("activity");
 
   const composition = normalizeTrainingPlanComposition(input.composition);
   const exerciseIds = new Set(
@@ -69,6 +87,9 @@ export async function saveTrainingPlan(
     expectedRevision: input.expectedRevision,
     idempotencyKey: input.idempotencyKey.toLowerCase(),
     composition,
+    ...(input.activity && civilDate
+      ? { activity: { activityId: input.activity.activityId, civilDate } }
+      : {}),
   });
 }
 

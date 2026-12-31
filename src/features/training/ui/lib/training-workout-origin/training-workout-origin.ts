@@ -22,6 +22,6 @@ export function trainingPlanWorkoutHref(
   sessionId: string,
   origin: TrainingWorkoutOrigin,
 ): string {
-  const href = `/programs/${encodeURIComponent(planVersionId)}/${encodeURIComponent(sessionId)}`;
-  return origin === "plan" ? href : `${href}?${TRAINING_WORKOUT_ORIGIN_PARAM}=${origin}`;
+  const href = `/programs/${encodeURIComponent(planVersionId)}?workout=${encodeURIComponent(sessionId)}`;
+  return origin === "plan" ? href : `${href}&${TRAINING_WORKOUT_ORIGIN_PARAM}=${origin}`;
 }

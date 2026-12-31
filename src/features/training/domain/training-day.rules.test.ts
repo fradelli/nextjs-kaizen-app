@@ -3,6 +3,7 @@ import {
   parseCivilDate,
   parseDirectionValues,
   parseNormalizedTrainingDose,
+  readExerciseGuidance,
   readStringArrayProperty,
   readNullableStringProperty,
   parseStringArray,
@@ -130,5 +131,14 @@ describe("persisted training definition boundaries", () => {
     values.front = 9;
     expect(parsed).toEqual({ front: 0, back: 2 });
     expect(Object.isFrozen(parsed)).toBe(true);
+  });
+});
+
+describe("readExerciseGuidance", () => {
+  it("is empty for a catalog exercise without it, and still required of a reviewed one", () => {
+    expect(readExerciseGuidance({ source: "catalog" }, "how_to")).toEqual([]);
+    expect(readExerciseGuidance({ how_to: ["Desça"] }, "how_to")).toEqual(["Desça"]);
+    expect(() => readExerciseGuidance({}, "how_to")).toThrow("how_to");
+    expect(() => readExerciseGuidance({ source: "catalog", cues: "x" }, "cues")).toThrow("cues");
   });
 });

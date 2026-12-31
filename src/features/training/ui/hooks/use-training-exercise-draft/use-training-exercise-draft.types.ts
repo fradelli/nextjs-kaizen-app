@@ -8,6 +8,7 @@ export type TrainingSetDraft = Readonly<{
   value: string;
   leftValue: string;
   rightValue: string;
+  durationSeconds?: string;
   directionValues: Readonly<Record<string, string>>;
   loadKg: string;
 }>;

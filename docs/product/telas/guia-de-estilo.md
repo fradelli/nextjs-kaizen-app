@@ -57,12 +57,22 @@ Approved by the owner on 2026-12-15 (KZ-E10-T09). The shared pieces are listed i
 - A page title is 24/32 (`fd-text-section`). A list page whose content explains itself, such as Plans, has no visible title; the title stays for assistive technology.
 - A section title is 20/28 (`fd-text-card`), the same for every section of a page.
 - A marker is a 40 px tile with a 20 px icon or a letter. It centers on the title and the line under it, in headers and in cards.
-- A card that opens a page is the design system `Card`, solid and compact. The whole card is the link, with no chevron. Its actions live in a "⋯" menu on the right; an action that is not available yet shows disabled, with "Em breve". An action refused in this state, such as deleting the active plan, stays enabled and opens a notice that says what to do first.
+- A card that opens a page is the design system `Card`, solid and compact. The whole card is the link, with no chevron. Its actions live in an [`EllipsisVertical` menu](#menu-icons--2026-12-30) on the right; an action that is not available yet shows disabled, with "Em breve". An action refused in this state, such as deleting the active plan, stays enabled and opens a notice that says what to do first.
 - Facts under a card title, such as the exercise count and the duration, have an icon each and are separated by a dot.
 - Empty, missing, and not-yet-built states use the design system `Empty`.
 - The workout clock uses fixed-width digits in the information color, and sits on the line of the values beside it.
 - A count beside a name uses the size of the name, so both sit on one line.
 - `text-[…]` sizes are not used; `text-xs` stands in for the missing 12/16 caption token.
+
+### Menu icons — 2026-12-30
+
+Approved by the owner on 2026-12-30.
+
+- `EllipsisVertical` opens the actions of one item or page, through `MoreActionsMenu`.
+- `Menu` (hamburger) only opens hidden app navigation. Kaizen has none, because its navigation is always visible.
+- A choice of value uses `ChevronDown` or the value itself. A side panel uses an icon of the panel or its content.
+- `ArrowBigLeft` marks every way back, through `BackButton`.
+- `GripVertical` tells that a card can be dragged, on the handle of `SortableRow`.
 
 ## Barra persistente de execução — decisão de 13/11/2026
 
@@ -103,7 +113,13 @@ Look here before writing interface code, then follow the playbook standard `stan
 | Choose among cards of one group | `NutritionOptionCarousel`; move it to `src/components/shared/` when a second screen needs it | Alimentação do dia |
 | List of plans, with switch, search, and "Novo programa" | `PlanList`; a new kind of plan passes its data, texts, and icon | Programas de treino, Programas alimentares |
 | Card that opens a page | `LinkCard` with `MoreActionsMenu` in the top right corner; its actions live in the menu | Programas |
-| Choice among a few values | `NativeSelect`, which opens the picker of the phone; in the schedule, `ScheduleSelect` | Agenda, Treino, Alimentação do dia |
+| Choice among a few values | `SelectField`, the list of the design system; in the schedule, `ScheduleSelect`. Older forms still use `NativeSelect` | Exercise picker |
+| Choice in a long list | `SearchSelect`: typing narrows it, and the options stay under their groups | Exercise picker |
+| Choose several values from a long list | A panel from the bottom with a search, one line per category that opens its options, and "Todos de…" for the whole category | Equipamentos no seletor de exercícios |
+| Rename where the name is | `EditableText`, a pencil beside the text | Programas, treino |
+| Order a list by dragging | `SortableList` and `SortableRow`: touch, mouse, and Alt+↑/↓ on the handle. A row that cannot move now is `fixed` and has no handle | Programa, treino |
+| Set of a workout, planned or done | `TrainingSetHead` and `TrainingSetRow`; `TrainingSetPrevious` for the last result | Treino |
+| The workout, in every moment | `WorkoutScreen` with `WorkoutExercises`: creating, saved, scheduled, and in progress. A saved workout opens to read, with "Iniciar treino" and "Editar"; a new one opens in the edit. "Editar" shows the removals, the rest field, and the handles | Programa, agenda, treino |
 | Switch between training and nutrition plans | `PlanDomainSwitch` | Programas |
 | Empty or missing state | `PageState` | Alimentação do dia |
 | Page that failed to load | `RouteError` | Alimentação do dia, Treino |

@@ -41,7 +41,7 @@ Exceptions kept, with their reason:
 - `LinkCard` hover sets `bg-surface-interactive`: the DS card has no interactive state (DS gap).
 - The plan workout page and the workout screen give their cards the page background: the DS card has no surface that matches the page (DS gap).
 - `text-xs` stays where the guide asks for 12/16 captions: the DS has no caption token (DS gap).
-- The workout overlay of `/workout/activity/[occurrenceKey]` keeps its own padding: it is not inside the padded app shell `main`.
+- `/workout/activity/[occurrenceKey]` is a page inside the app shell, in the column of `PageLayout` (owner decision, 2026-12-30). It no longer opens over another page.
 - The schedule date title, the event cards, and their CSS Modules are unchanged: the owner approved the schedule as it is, and its geometry belongs to [the schedule patterns](agenda-padroes-visuais.md).
 
 ### Executor e diálogos — 14/11/2026
@@ -182,7 +182,7 @@ real no Node, além do uso nos testes React.
 
 | Tela → elemento | Código encontrado | Componente compartilhado / ajuste nesta revisão | Validação e pendência |
 | --- | --- | --- | --- |
-| `/workout/activity/[occurrenceKey]` e interceptação `@workout/(.)workout/activity/[occurrenceKey]` → prévia e execução | Input e Checkbox já migrados; título, prescrição, histórico e editor local existentes | Field/FieldLabel para medidas; prévia bloqueada com contador parado; execução mantém domínio e rascunho | Regressões de UI; navegador desktop/mobile pendente |
+| `/workout/activity/[occurrenceKey]` → prévia e execução | Input e Checkbox já migrados; título, prescrição, histórico e editor local existentes | Field/FieldLabel para medidas; prévia bloqueada com contador parado; execução mantém domínio e rascunho | Regressões de UI; navegador desktop/mobile pendente |
 | Execução → aquecimento | Troca de fases escondia a rotina só de aquecimento no modo dedicado | Collapsible junto do treino principal; rotina só de aquecimento sempre aberta, sem editor de séries; link na grade e acesso direto/interceptado corrigidos | Regressões para os dois casos |
 | Execução → descanso, barra ativa, dicas, comentário, histórico, correção e descarte | Button, Dialog, AlertDialog, Switch e Collapsible já consumidos; cores e scroll lock locais revisados | Preservados eventos, contratos, foco e rascunhos; ícones de ação migrados para Lucide | Testes de modal, overlay, descarte e rascunho; foco real e rolagem aninhada pendentes |
 | `/workout` → agenda Dia/Semana e eventos curtos | Card/CardHeader/CardTitle/CardDescription já adotados; títulos interativos tinham CardTitle somente no span interno | CardTitle aplicado ao próprio Button/Link; resumo estruturado também usa Card; remoção de seletores locais obsoletos | Testes de grade; fonte calculada, foco, colunas, toque e rolagem no navegador pendentes |
@@ -289,6 +289,12 @@ O catálogo-alvo é o conjunto completo de componentes oficiais de UI para a bas
 3. Aplicar uma vez no tema IBM Plex Sans para texto, Figtree para títulos, Lucide para ícones e a paleta semântica aprovada. Usar as receitas geradas como fonte de verdade para bordas, raios, sombras e estados. Imagens servem para comparar a renderização. Qualquer diferença intencional, como o cursor padrão e a cor lilás de adicionar, deve estar descrita no tema ou na variante compartilhada. [Temas do shadcn/ui](https://ui.shadcn.com/docs/theming)
 4. Exportar componentes individualmente e disponibilizar uma entrada de estilos. Preservar os contratos atuais quando possível e documentar mudanças incompatíveis na versão do pacote. Validar o pacote instalado no Kaizen com um botão neutro, um Select e um Dialog com Field e Checkbox. Conferir aparência, nome acessível, teclado, retorno do foco e toque.
 5. Atualizar a versão consumida pelo Kaizen e migrar por tela. Remover cada regra visual local quando o componente publicado já oferecer a mesma intenção. Comparar, por exemplo, Today com a receita de botão correspondente e o seletor de formulário com a receita de Select.
+
+## Workout muscle atlas
+
+The dedicated workout places the two live atlas thumbnails in one DialogTrigger next to time, volume and sets. The design system Dialog opens the full map with its legend and breakdown without pausing the session. The completion dialog shows the same content inline with an expand button. Both use ranked Badge components, a ghost Button and Collapsible for the calculation. The two SVG views share one graphite texture and the same category colors as the badges. Scores remain available when the texture fails.
+
+Each valid confirmed working set or valid working set in a completed exercise contributes one equivalent set per primary group and half per assisting group. The scale indicates accumulated estimates, independent of weight lifted. Missing mappings stay visible and never block saving.
 
 ## Regras compartilhadas
 

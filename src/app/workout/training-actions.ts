@@ -82,6 +82,7 @@ const activityControlSchema = z.object({
                   value: z.string().max(16),
                   leftValue: z.string().max(16),
                   rightValue: z.string().max(16),
+                  durationSeconds: z.string().max(6).optional(),
                   directionValues: z.record(z.string(), z.string().max(16)),
                   loadKg: z.string().max(32),
                 }),

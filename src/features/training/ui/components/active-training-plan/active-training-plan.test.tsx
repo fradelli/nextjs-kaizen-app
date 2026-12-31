@@ -36,12 +36,12 @@ describe("ActiveTrainingPlan", () => {
         .getAllByRole("link")
         .map((link) => link.getAttribute("href"));
     expect(hrefs(workouts)).toEqual([
-      `${planPath}/t1?from=training`,
-      `${planPath}/t2?from=training`,
+      `${planPath}?workout=t1&from=training`,
+      `${planPath}?workout=t2&from=training`,
     ]);
     expect(hrefs(screen.getByRole("region", { name: "Aquecimentos" }))).toEqual([
-      `${planPath}/pre_fv?from=training`,
-      `${planPath}/pre_t1?from=training`,
+      `${planPath}?workout=pre_fv&from=training`,
+      `${planPath}?workout=pre_t1&from=training`,
     ]);
   });
 
@@ -56,7 +56,9 @@ describe("ActiveTrainingPlan", () => {
     render(<ActiveTrainingPlan plan={null} />);
 
     expect(screen.getByRole("heading", { level: 1, name: "Treinos" })).toHaveClass("sr-only");
-    expect(screen.getByRole("heading", { level: 2, name: "Nenhum programa ativo" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Nenhum programa principal" }),
+    ).toBeVisible();
     expect(screen.getByRole("link", { name: "Escolher em Programas" })).toHaveAttribute(
       "href",
       "/programs",

@@ -3,6 +3,7 @@ import type { ReactNode, RefObject } from "react";
 import type { PlanListItem, PlanListProps } from "../../plan-list.types";
 
 export type PlanCardProps = Readonly<{
+  initiallyEditing?: boolean;
   plan: PlanListItem;
   icon: ReactNode;
   nameMaxLength: number;

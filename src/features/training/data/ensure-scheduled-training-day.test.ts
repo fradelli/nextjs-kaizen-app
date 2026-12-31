@@ -20,6 +20,7 @@ describe("readScheduledTrainingDay", () => {
     const client = {
       dailyTrainingAssignment: { findUnique: async () => null, create },
       trainingDayActivity: { findMany: async () => [], create },
+      trainingPlanVersion: { findMany: vi.fn().mockResolvedValue([]) },
       trainingSessionName: { findMany: async () => [] },
       trainingPlanActivation: {
         findFirst: async () => ({
@@ -60,6 +61,7 @@ describe("readScheduledTrainingDay", () => {
     const client = {
       dailyTrainingAssignment: { findUnique: async () => null },
       trainingDayActivity: { findMany: async () => [] },
+      trainingPlanVersion: { findMany: vi.fn().mockResolvedValue([]) },
       trainingSessionName: { findMany: async () => [] },
       trainingPlanActivation: {
         findFirst: async () => ({
@@ -112,6 +114,7 @@ describe("weekly projection validation", () => {
     return {
       dailyTrainingAssignment: { findUnique: vi.fn().mockResolvedValue(null) },
       trainingDayActivity: { findMany: vi.fn().mockResolvedValue([]) },
+      trainingPlanVersion: { findMany: vi.fn().mockResolvedValue([]) },
       trainingSessionName: { findMany: async () => [] },
       trainingPlanActivation: {
         findFirst: vi.fn().mockResolvedValue({
@@ -178,6 +181,25 @@ describe("weekly projection validation", () => {
     vi.mocked(c.dailyTrainingAssignment.findUnique).mockResolvedValue({ id: "existing" } as never);
     expect(await readScheduledTrainingDay(c, input, now)).toBeUndefined();
   });
+  it("does not repeat an occurrence recorded before the plan was saved again", async () => {
+    const c = client([entry]);
+    const before = await readScheduledTrainingDay(c, input, now);
+    vi.mocked(c.trainingPlanActivation.findFirst).mockResolvedValue({
+      version: {
+        id: "saved-again",
+        trainingSessionDefinition_plan: [main, prep],
+        weeklySchedule: { schema_version: "2.0.0", entries: [entry] },
+      },
+    } as never);
+    vi.mocked(c.trainingPlanVersion.findMany).mockResolvedValue([
+      { id: "plan" },
+      { id: "saved-again" },
+    ] as never);
+    vi.mocked(c.trainingDayActivity.findMany).mockResolvedValue([
+      { id: before!.activities[0].id },
+    ] as never);
+    expect((await readScheduledTrainingDay(c, input, now))?.activities).toEqual([]);
+  });
   it.each([null, { id: "plan", weeklySchedule: null }])(
     "handles missing active definitions %#",
     async (plan) => {
@@ -222,6 +244,7 @@ describe("legacy schedule compatibility", () => {
     return {
       dailyTrainingAssignment: { findUnique: vi.fn().mockResolvedValue(null) },
       trainingDayActivity: { findMany: vi.fn().mockResolvedValue([]) },
+      trainingPlanVersion: { findMany: vi.fn().mockResolvedValue([]) },
       trainingSessionName: { findMany: async () => [] },
       trainingPlanActivation: {
         findFirst: vi.fn().mockResolvedValue({
@@ -312,6 +335,7 @@ describe("materialization idempotency", () => {
     const transaction = {
       trainingDayActivity: { findFirst: vi.fn().mockResolvedValue(null), create },
       dailyTrainingAssignment: { findUnique: vi.fn().mockResolvedValue(null), create },
+      trainingPlanVersion: { findMany: vi.fn().mockResolvedValue([]) },
       trainingSessionName: { findMany: async () => [] },
       trainingPlanActivation: { findFirst: vi.fn().mockResolvedValue(null) },
     } as unknown as Prisma.TransactionClient;

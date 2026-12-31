@@ -79,6 +79,7 @@ function compareTrainingPlansForList(
 ): number {
   return (
     Number(right.active) - Number(left.active) ||
+    (right.createdAt ?? 0) - (left.createdAt ?? 0) ||
     right.planId.localeCompare(left.planId) ||
     compareVersionsFromNewest(left, right)
   );

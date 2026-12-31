@@ -21,14 +21,12 @@ describe("startTrainingWorkout", () => {
       },
       {
         sessionId: "push",
-        preparationSessionId: null,
         requestId: "8f0c2a61-6b1e-4c3d-9a57-2f4b1d0e9c11",
       },
     );
 
     expect(repository.startTrainingWorkout).toHaveBeenCalledWith({
       sessionId: "push",
-      preparationSessionId: null,
       requestId: "8f0c2a61-6b1e-4c3d-9a57-2f4b1d0e9c11",
       workspaceId: "workspace",
       civilDate: "2026-12-04",

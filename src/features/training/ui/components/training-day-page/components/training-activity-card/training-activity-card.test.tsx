@@ -7,7 +7,6 @@ import {
   within,
 } from "../../../../../../../../tests/support/render-localized";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TrainingWorkoutOverlayContext } from "../../../training-workout-overlay/training-workout-overlay.context";
 import { trainingActivityDraftKey } from "../../../../hooks/use-training-activity-draft/use-training-activity-draft.utils";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -39,6 +38,69 @@ afterEach(() => {
 });
 
 describe("TrainingActivityCard", () => {
+  it("keeps the same mapped sets in the dedicated workout and completion snapshot", async () => {
+    const base = createStructuredActivity();
+    const exercises = [
+      { ...createExercise("main", "Agachamento", "8", "completed"), exerciseId: "loaded_squat" },
+    ];
+    const activity = {
+      ...base,
+      structured: {
+        ...base.structured!,
+        main: { ...base.structured!.main, exercises },
+      },
+    };
+    render(
+      <TrainingInlineActivityCard
+        dedicated
+        autoStart
+        civilDate="2026-09-17"
+        activity={activity}
+        actions={actions}
+      />,
+    );
+    const trigger = await screen.findByRole("button", { name: "Abrir mapa muscular" });
+    expect(trigger).toHaveAccessibleDescription(/Quadríceps · 1/);
+    expect(screen.queryByText("Ver distribuição e cálculo")).not.toBeInTheDocument();
+    await waitFor(() => expect(trigger.querySelectorAll("svg image")).toHaveLength(2), {
+      timeout: 5000,
+    });
+    fireEvent.click(trigger);
+    const map = await screen.findByRole("dialog", { name: "Mapa muscular" });
+    expect(within(map).getByRole("list", { name: "Séries equivalentes" })).toHaveTextContent(
+      "Quadríceps 1",
+    );
+    expect(within(map).queryByRole("button", { name: "Ampliar" })).not.toBeInTheDocument();
+    fireEvent.click(within(map).getByRole("button", { name: "Fechar mapa muscular" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(action).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /^Finalizar atividade:/ }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Ampliar" }));
+    expect(within(dialog).getByRole("button", { name: "Reduzir" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    const ranking = within(dialog).getByRole("list", { name: "Séries equivalentes" });
+    const badges = ranking.querySelectorAll('[data-slot="badge"]');
+    expect(badges).toHaveLength(2);
+    expect(badges[0]).toHaveTextContent("Quadríceps 1");
+    expect(badges[1]).toHaveTextContent("Glúteo máximo 1");
+    expect(badges[0]).toHaveAttribute("data-level", "1");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Ver distribuição e cálculo" }));
+    expect(within(dialog).getAllByText("Diretas: 1 · Auxiliares: 0")).toHaveLength(2);
+    await waitFor(() => expect(dialog.querySelectorAll("svg image")).toHaveLength(2), {
+      timeout: 5000,
+    });
+    const figures = dialog.querySelectorAll("figure");
+    expect(figures[0].querySelectorAll('path[fill="var(--atlas-1)"]')).toHaveLength(6);
+    expect(figures[1].querySelectorAll('path[fill="var(--atlas-1)"]')).toHaveLength(4);
+    expect(figures[1].querySelectorAll('path[data-region^="gluteo-maximo-"]')).toHaveLength(2);
+    fireEvent.error(dialog.querySelector("svg image")!);
+    expect(within(dialog).getByText(/Imagem indisponível/)).toBeInTheDocument();
+    expect(ranking).toHaveTextContent("Quadríceps 1");
+    expect(action).not.toHaveBeenCalled();
+  });
   it("keeps prescription and measurements visible but locked before starting the dedicated workout", () => {
     render(
       <TrainingInlineActivityCard
@@ -181,22 +243,6 @@ describe("TrainingActivityCard", () => {
     expect(second.get("executionDraft")).toBe(first.get("executionDraft"));
     expect(second.get("completionRequestedAt")).toBe(first.get("completionRequestedAt"));
     await waitFor(() => expect(localStorage.length).toBe(0));
-  });
-  it("volta pela navegação da sobreposição quando ela está ativa", () => {
-    const close = vi.fn();
-    render(
-      <TrainingWorkoutOverlayContext.Provider value={close}>
-        <TrainingInlineActivityCard
-          dedicated
-          civilDate="2026-09-17"
-          activity={createStructuredActivity({ status: "scheduled" })}
-          actions={actions}
-        />
-      </TrainingWorkoutOverlayContext.Provider>,
-    );
-    fireEvent.click(screen.getByRole("link", { name: "Voltar à página anterior" }));
-    expect(close).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("button", { name: /Excluir atividade/ })).not.toBeInTheDocument();
   });
   it("links the compact summary to the selected day without repeating the date", () => {
     const activity = createStructuredActivity({ status: "scheduled" });

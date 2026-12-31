@@ -1,8 +1,10 @@
-# Implementação de Planos de treino
+# Implementação de programas de treino
 
 - **Tipo:** Plano.
 - **Área:** Treino.
-- **Tarefas relacionadas:** Vínculo formal não identificado; não inferir status de tarefa.
+- **Tarefas relacionadas:** KZ-E06-T31.
+
+O cartão abre o treino ao toque. Arrastar pela alça muda a ordem, com alternativa pelo teclado e sem botões de seta. O menu “⋯” reúne “Duplicar treino” e “Excluir treino”. Não mostrar botões separados de abrir ou reutilizar treino.
 
 > Reconciliação de 21/11/2026: Base parcial registrada; autoria completa e identidade ainda precisam de recorte formal no backlog. [Escopo e evidências](../RECONCILIATION.md#treino).
 
@@ -10,7 +12,9 @@ Planejamento técnico de 17 de novembro de 2026. A primeira entrega termina quan
 
 ## Entrega e fronteiras
 
-O primeiro incremento cobre planos do workspace, composição e ordenação de treinos, grupos de equipamentos, catálogo com seleção múltipla e prescrição por série. Entrega leitura durante execução e bloqueio transacional de edição. Duplicar, arquivar e ativar planos dependem da identidade e das revisões dessa entrega. Ativação integrada, previsão de calendário, arraste entre dias e decisão após treino fora de ordem vêm depois. A sequência B → A já precisa sobreviver sem dia ou hora. Ocultar controles de programação até existir o consumidor efetivo dessas preferências.
+Neste documento, “plano” nos contratos antigos corresponde a “programa” na interface. A revisão da seção de catálogo prevalece sobre o escopo histórico.
+
+O primeiro incremento cobre programas do workspace, composição e ordenação de treinos, grupos de equipamentos, catálogo com seleção múltipla e prescrição por série. Entrega leitura durante execução e bloqueio transacional de edição. Duplicar, arquivar e ativar planos dependem da identidade e das revisões dessa entrega. Ativação integrada, previsão de calendário, arraste entre dias e decisão após treino fora de ordem vêm depois. A sequência B → A já precisa sobreviver sem dia ou hora. Ocultar controles de programação até existir o consumidor efetivo dessas preferências.
 
 | Ponto do código | Responsabilidade proposta |
 |---|---|
@@ -20,7 +24,7 @@ O primeiro incremento cobre planos do workspace, composição e ordenação de t
 | src/features/training/application | Casos listTrainingPlans, getTrainingPlan, saveTrainingPlan, searchCatalogExercises e saveEquipmentGroup. Portas focadas nos dados consumidos. A aplicação define a unidade transacional do salvamento. |
 | src/features/training/data | Adaptador Prisma server-only específico para planos e consultas ao catálogo. Evitar aumentar o repositório da agenda para acomodar o editor. Projeções pequenas para lista e catálogo. Árvore completa somente no detalhe. |
 | src/features/training/ui | Componentes do editor de plano, sequência, editor de treino, catálogo, grupo e prescrição. Uma pasta por componente. Estado interativo junto ao editor. Componentes privados ficam sob quem os usa. |
-| App shell, messages/pt-BR.json e messages/en.json | Integrar Planos à navegação, rota ativa e retorno. Traduzir rótulos, unidades, plural, erros e anúncios de reordenação. |
+| App shell, messages/pt-BR.json e messages/en.json | Integrar Programas à navegação, rota ativa e retorno. Traduzir rótulos, unidades, plural, erros e anúncios de reordenação. |
 
 Seguir a [arquitetura do projeto](../../architecture/TARGET-ARCHITECTURE.md). O domínio recebe valores tipados. Componentes cliente recebem dados serializáveis. Consultas iniciais partem do servidor. Para busca interativa, usar paginação e filtros no servidor com resposta vinculada à consulta mais recente. Seleções pendentes sobrevivem a mudança de filtro ou página.
 
@@ -54,9 +58,11 @@ Hoje o [rascunho de execução](../../../src/features/training/ui/hooks/use-trai
 
 Criar um rascunho versionado por workspace, ID do plano e revisão-base. Gerar chaves estáveis ao inserir itens. Carregar a versão publicada no servidor e reconciliar o rascunho no cliente após hidratação. Guardar dados parciais localmente e mostrar falha se o armazenamento estiver indisponível. “Salvar plano” publica explicitamente. Ao voltar de um treino ou do catálogo, preservar o estado do plano. Limpar somente o rascunho correspondente ao salvamento confirmado.
 
-Reaproveitar controles Mira e a composição de campos do executor quando forem puramente visuais. Extrair campos com consumidores concretos nos dois fluxos. Contratos de valores previstos e realizados permanecem separados. O editor não mostra anterior, ✓ ou timer. Renderizar carga por lado no afundo e omitir campo de carga inaplicável. Usar vírgula decimal na apresentação pt-BR. Drag and drop e botões de mover usam a mesma operação por ID. Manter foco no treino movido e anunciar sua posição. A ordem visual deve corresponder à ordem do DOM.
+Revisão do dono de 29/12/2026: não há editor separado. Criar, ver e executar um treino usam a mesma tela, derivada do visualizador e do executor atuais (TrainingExercise, TrainingLocalExerciseEditor e TrainingActivityControls). Um renderizador de exercício e um conjunto de controles de edição recebem o estado (sem execução, em execução, somente leitura) e uma função de operação. As operações têm identidade estável: editar campo de série, adicionar, remover e mover série, adicionar, remover, substituir e mover exercício. Sem execução, a operação muda a cópia de trabalho e “Salvar programa” publica. No executor, “Editar” reúne as operações numa lista e “Salvar” pergunta o alcance uma vez (decisão do dono, 30/12/2026), como em [Programas, seção 3](../../product/telas/planos.md#3-editar-com-segurança), com os itens 3 e 4 de [Transações, rascunho e falhas](../../architecture/MODELO-DE-TREINO-PROPOSTO.md#transações-rascunho-e-falhas). Contratos de valores previstos e realizados permanecem separados. Anterior, ✓ e timer só existem na execução. Renderizar carga por lado no afundo e omitir campo de carga inaplicável. Usar vírgula decimal na apresentação pt-BR. Drag and drop e botões de mover usam a mesma operação por ID. Manter foco no treino movido e anunciar sua posição. A ordem visual deve corresponder à ordem do DOM.
 
-No celular o catálogo ocupa a tela. No desktop pode usar painel lateral Mira. Manter grupo, busca, filtros e seleção durante a edição. Confirmar seleção insere os movimentos uma única vez, na ordem selecionada, com foco no primeiro exercício adicionado. Ao sair sem confirmar, preservar o plano. Grupos salvos continuam reutilizáveis. Apresentar estado vazio com ação para configurar equipamentos ou limpar filtros. Verificar exports efetivamente disponíveis na versão instalada do design system antes de extrair componentes.
+Revisão de 29/12/2026: o catálogo do editor é o completo (1387 exercícios, 179 equipamentos, 44 músculos) e substitui o limite de 64 definições do executor. Antes do editor: importar o catálogo de forma reproduzível, com IDs públicos estáveis, nomes e aliases PT/EN, equipamento obrigatório e alternativas, músculos primários e secundários e marcação de dado inferido; e mapear cada exercício para medidas, aplicabilidade de carga e lado do executor. KZ-E06-T50 fornece o catálogo e o contrato de medidas antes do seletor de KZ-E06-T31. Exibir “Medidas a confirmar” e impedir seleção e salvamento no servidor quando faltar o contrato. Manter as definições anteriores durante a transição. A execução usa a prescrição por série de T33 e a reserva de T41. T42 coordena a edição direta do programa principal. Não contar distância como repetições. searchCatalogExercises normaliza acentos e caixa no servidor, aplica OU dentro de cada filtro e E entre filtros, e devolve projeção pequena paginada. Recentes e Frequentes derivam do histórico do workspace; Favoritos e ambientes de equipamento são dados do workspace. Manter a seleção por ID público fora da página de resultados. Aplicar músculo, porção e papel à mesma ocorrência muscular. Validar cada configuração completa do ambiente antes de combinar alternativas. Regras de tela em [Programas, seção 5](../../product/telas/planos.md#5-selecionar-exercícios-do-catálogo).
+
+Renderizar “+ Adicionar exercício” uma vez no fluxo da lista, depois dos cartões ou do estado vazio, nos três contextos. O botão rola com o conteúdo. A confirmação da seleção fica no catálogo. O catálogo abre em tela cheia. A busca precede dois botões lado a lado. Equipamentos e grupos musculares usam painéis inferiores modais com opções textuais, seleção múltipla, opção geral e marca de seleção. Preservar a lista abaixo, devolver o foco ao gatilho e descartar mudanças não aplicadas ao fechar. Imagens dos filtros ficam para KZ-E06-T53. Não carregar imagens de exercícios. Criar um treino abre a tela do treino depois do nome, não o catálogo. Manter grupo, busca, filtros e seleção durante a edição. Confirmar seleção insere os movimentos uma única vez, na ordem selecionada, com foco no primeiro exercício adicionado. Ao sair sem confirmar, preservar o plano. Grupos salvos continuam reutilizáveis. Apresentar estado vazio com ação para configurar equipamentos ou limpar filtros. Verificar exports efetivamente disponíveis na versão instalada do design system antes de extrair componentes.
 
 ## Sequência de entrega e critérios de saída
 
@@ -65,13 +71,43 @@ No celular o catálogo ocupa a tela. No desktop pode usar painel lateral Mira. M
 | 1. Contrato e dados | Inventariar variantes e lacunas de medida, fixar mapeamento do plano importado, modelar tabelas e preparar migration aditiva em banco de teste. Documentar autoria operacional versus seed Git. | Partir de banco vazio, aplicar migrations, carregar workspace e catálogo, importar duas vezes e comparar IDs e contagens. Conferir nutrição e agenda legadas. |
 | 2. Reserva de execução | Integrar início, pausa, retomada, conclusão e descarte ao servidor. | Dois clientes disputam início e edição. O resultado respeita a ordem dos commits. Descarte e conclusão liberam a edição uma vez. |
 | 3. Leitura e publicação | Implementar adaptadores, casos de uso, Server Actions e leitura por ID. | Criar, editar, inverter dois vínculos, recusar referência alheia, reprocessar resposta perdida e falhar no último item sem estado parcial. |
-| 4. Jornada visual | Navegação, editor, catálogo, grupos reutilizáveis e prescrição com Mira. | Testar por teclado, toque e mouse. Voltar do catálogo, recarregar rascunho, salvar e reabrir pelo detalhe em pt-BR e en. |
+| 4. Jornada visual | Navegação em /programs, editor, busca do catálogo com filtros, abas, ambientes e seleção múltipla ordenada, prescrição compacta, duplicar treino no menu “⋯”, resumo muscular, com Mira. | Testar por teclado, toque e mouse. Buscar sem acento e em inglês, combinar filtros, adicionar em ordem sem duplicar, cancelar sem efeito, recarregar rascunho, salvar e reabrir pelo detalhe em pt-BR e en. |
 | 5. Integração e liberação | Executar fluxo completo, preservar histórico antigo e verificar reimportação após personalização. | Aceite funcional abaixo e gates do projeto. Só então expor edição na navegação de uso normal. |
 | Seguinte. Agenda | Consumir vínculo ordenado, ocorrência, revisão e conclusão idempotente. Resolver ativo por workspace. | Usar os [cenários aprovados do calendário](../../product/telas/agenda-sequencia.html), inclusive mover uma ocorrência sem mudar a sequência. |
 
 **Aceite ponta a ponta.** Criar “Força”, adicionar A e B, mover B para a primeira posição. Em A, salvar “Minha academia”, selecionar agachamento e afundo. Prescrever no agachamento aquecimento 10 × 20 kg/45 s, trabalho 12 × 40/90 s e trabalho 8 × 50/120 s. No afundo confirmar kg por lado. Salvar, abrir a URL em outra sessão de navegador e conferir B → A, grupo e séries. Alterar apenas o segundo descanso para 75 s. Reabrir e conferir 45/75/120. Demonstrar em teste de integração que a revisão anterior continua com 45/90/120. Repetir o salvamento simulando perda da resposta. O banco deve conter um único resultado lógico.
 
 Testar invariantes de medidas e compatibilidade em unidade, transações concorrentes em PostgreSQL real e navegação/persistência no navegador. Usar scripts existentes de validação Prisma, integração, estrutura, i18n e CI descritos no [contrato do repositório](../../../CLAUDE.md). Rodar a cadeia completa antes de liberar, incluindo instalação a partir do lockfile e seed em banco limpo. Para reversão no primeiro incremento, retirar exposição do editor e voltar ao leitor anterior mantendo as tabelas e revisões criadas. A recriação de um banco local descartável pode simplificar o ensaio, sem ser requisito do deploy.
+
+## Tela única de treino: cenários de regressão, dependências e limitações
+
+Cenários a automatizar ou repetir no navegador. Os números entre parênteses podem ser conferidos no [wireframe](../../product/telas/planos-wireframe.html).
+
+| # | Cenário | Resultado esperado |
+|---|---|---|
+| 1 | Novo programa → card salvo com “Programa N” selecionado na lista → abrir card → “Adicionar treino” → nome | Abre a tela do treino vazia, não o catálogo. |
+| 2 | Programa salvo → abrir treino → mudar descanso, mover série, substituir exercício | The workout opens to read. "Editar" opens the edit, "Salvar" publishes, and "Cancelar" drops the changes. Going back without saving asks to keep editing, discard, or save. |
+| 3 | Seletor em 1440 px e 360 px | Catálogo em tela cheia, filtros de equipamento e grupo muscular em painéis inferiores, sem menu lateral. Testar Todos, Aplicar, Escape e foco. Verificar que o botão de adicionar rola com a lista nos três contextos. |
+| 4 | Busca, filtros OU/E, chips, abas, favoritos, ambiente “Casa”, seleção ordenada sem duplicar | Comportamento atual de [Programas, seção 5](../../product/telas/planos.md#5-selecionar-exercícios-do-catálogo) mantido. |
+| 4a | Criar treino → adicionar exercício → salvar programa | Antes da confirmação, ocultar o início e impedir execução do rascunho. Salvar não inicia o treino. Exibir o botão apenas para um treino salvo e elegível, sem alterações pendentes. |
+| 5 | Iniciar → pausar → retomar → finalizar | Duração ativa desconta a pausa; histórico grava original, adaptado e feito. |
+| 6 | In progress, "Editar" → change the rest of an exercise → "Salvar" → "Somente neste treino" | Changes today; the program stays the same. |
+| 6a | In progress, "Adicionar série" without "Editar" | The set is added to this workout only, without a question. |
+| 6b | "Editar" → try to type a load or check a set | The fields are locked, and "Finalizar treino" is hidden. |
+| 6c | "Editar" → remove a checked set | Asks for confirmation first. |
+| 7 | "Editar" → several changes → "Salvar" → "Neste e nos próximos" | One question. Changes today and in the program, which does not receive the change of scenario 6. |
+| 8 | "Editar" → several changes → "Cancelar" | The workout returns to what it was before "Editar", with everything recorded. |
+| 9 | Adicionar série só hoje e depois editá-la para os próximos | A tela lista a série a incluir e pede confirmação conjunta. |
+| 10 | Mover para os próximos um exercício cujo vizinho existe só hoje | Pede a posição na lista futura. |
+| 11 | Remover para os próximos um exercício criado só hoje | “Neste e nos próximos” desabilitado, explicando que vale só hoje. |
+| 12 | Publicar algo para os próximos e descartar o treino | A publicação continua no programa; medidas e mudanças só de hoje somem. |
+| 13 | Carga e dose feitas, ✓, ajuste e pular do timer | Nenhuma pergunta de alcance; ✓ fica desabilitado em pausa e o timer congela. |
+| 14 | Com treino em andamento, abrir o programa ou outro treino | Somente leitura com o aviso de bloqueio e “Retomar”. |
+| 15 | Teclado e leitor de tela | Mover por botões, foco no item movido ou acrescentado, foco devolvido ao campo após a escolha de alcance. |
+
+**Dependências.** A escolha de alcance real precisa da reserva de execução no servidor (incremento 2), de IDs lógicos de exercício e série na composição salva (KZ-E06-T29 grava a composição inteira; confirmar se preserva esses IDs entre revisões), do comando idempotente “Neste e nos próximos” com revisão esperada e do rascunho de execução versionado, com a composição do dia. A tela de treino atual mostra uma prescrição por exercício; ler e editar séries individuais no executor é uma tarefa à parte, segundo o andamento de 15/12/2026. A substituição depende do catálogo mapeado ao executor.
+
+**Limitações do wireframe.** It still asks for the scope of each change; since 2026-12-30 the app asks once, when "Editar" is saved. Tudo é simulado no navegador: não há servidor, revisão concorrente, falha de rede nem reenvio. Qualquer treino salvo pode iniciar; não há programa principal nem agenda. A reordenação de exercícios e séries usa o vizinho da execução ou pede a posição no programa quando ele falta. Avaliação, notas, “Anterior”, histórico por exercício, campos por lado e drop set não são simulados.
 
 ## Pontos a resolver no primeiro incremento
 
@@ -86,3 +122,53 @@ O domínio workout-prescription valida medidas por chave, unidade, carga decimal
 On 2026-12-04, KZ-E06-T28 added the Planos pages. /plans lists every imported plan version with the active one first. /plans/[planId] shows a version read-only, main workouts first and then warm-ups, because the plan order of workouts is not stored. Each workout opens /plans/[planId]/[sessionId], and "Iniciar treino" on a main workout of the active plan opens today's unfinished occurrence, or adds it to today at the nearest quarter hour with the chosen warm-up and starts the executor. The pages offer no action that changes a plan, so they do not block the editor. Creating, editing, and activating plans remain for KZ-E06-T29 and later tasks.
 
 On 2026-12-15, KZ-E06-T29 made plans editable in the tables the app already reads, by owner decision, instead of the 2026-11-17 tables, which no code read or wrote. Migration `20261215010000_editable_training_plans` drops those tables (it stops if any holds data; rolling back is running the 2026-11-17 migration again) and adds three tables. `training_plan` gives a plan of a workspace its current composition and revision. `training_set_prescription` stores the type, dose range, target load, and rest of each set. `training_plan_save_receipt` returns the first result when a save is repeated with the same key. A save locks the workspace row, compares the expected revision, and writes the whole composition in one transaction. A composition the app wrote that no workout references is replaced in the same row, so its address stays and nothing earlier is stored. An imported composition, or one a workout references, stays as it was, and the save creates a new one; the older address opens the current composition. Imported compositions are never changed or deleted, and an imported exercise item reads as equal sets of its single prescription. The exercises are the reviewed exercise definitions the workout screen already uses; the catalog of variants and equipment groups remain for a later task. Editing the active plan is refused until the execution reservation exists. The editor, the card menus, per-set reading in the workout screen, and removing the JSON sources are separate tasks.
+
+## Revisão visual de Programas, Treinos e seleção de exercícios
+
+Handoff para o Claude via Fradelli. Correções pendentes da revisão do usuário na prévia local. Usar a lista de Programas como referência visual. Antes de alterar o código, seguir `reuse-components` e conferir as telas existentes, o design system e as regras de UX, UI e acessibilidade. Preservar o trabalho local. Sem commit, push ou alterações no banco real.
+
+### Correções solicitadas
+
+- **Navegação.** Usar um único botão de voltar, com a seta e o fundo roxo padrão do site. Manter o nome acessível sem texto visível ao lado. No treino, voltar ao programa. No programa, voltar à lista. Eliminar a dupla navegação “Programas” e “Voltar ao programa”. Preservar as edições ao retornar do treino.
+- **Títulos.** Tanto no programa quanto no treino, mostrar somente o título com o lápis ao lado, como no card da lista. Remover os rótulos visíveis “Nome do programa” e “Nome do treino”, a borda branca e o campo permanente em largura total. Ao editar, selecionar o título, confirmar com Enter ou ao sair e cancelar com Esc. Manter o foco visível para navegação por teclado.
+- **Consistência visual.** Comparar tipografia, tamanhos, pesos, margens, espaçamentos, cores e hierarquia de ações com as telas existentes. Conferir também o estado vazio e “Adicionar treino”. Reutilizar os componentes e variantes do produto.
+- **Adicionar exercícios.** Corrigir o fundo cinza e a aparência destoante do seletor. Usar os mesmos tokens de fundo e superfície, busca, botões, abas, tipografia e alinhamento do Kaizen. Conferir largura e respiros no desktop e no celular, inclusive durante o carregamento. Preservar a tela dedicada sem menu lateral, a busca, os dois filtros separados por equipamento e grupo muscular, os painéis inferiores e a seleção em ordem.
+
+### Dúvidas e sugestões ainda sem decisão
+
+- **Ambiente.** O usuário não entendeu o rótulo nem a opção “Nenhum”. O recurso salva equipamentos disponíveis em um local, como casa ou academia. Avaliar mover a gestão dessas listas para o filtro de equipamentos com “Salvar seleção” e explicar quando não há restrição. Essa mudança de localização é uma sugestão. Preservar as seleções salvas.
+- **Recentes e Frequentes.** O usuário perguntou pela diferença. Hoje a ordem considera a última inclusão e a quantidade de inclusões no treino, respectivamente, mesmo antes de executar. Não houve pedido de remoção, unificação ou mudança do critério. Avaliar se os nomes deixam a distinção clara.
+
+### Referências e verificação
+
+- Conferir `src/components/shared/back-button/back-button.tsx`, `src/components/shared/editable-text/editable-text.tsx` e `src/components/shared/plan-list/`. Revisar `program-editor`, `workout-exercises` e `exercise-picker` em `src/features/training/ui/components/`.
+- Comparar antes e depois no celular e desktop. Testar lista → programa → treino → seletor → retorno, renomeação, teclado, toque, cancelamento e seleção com filtros combinados. Manter a criação direta no card, o principal no topo, o novo programa em segundo, o arraste e o menu de ações. Conferir o seletor também durante a execução e preservar a escolha de escopo das alterações.
+
+### Auditoria de reutilização — 30/12/2026
+
+Telas irmãs: lista de programas (`src/components/shared/plan-list/`), página anterior do programa (`training-plan-view`), tela do treino (`training-plan-workout`) e editor de programa alimentar (`nutrition-plan-editor`). As bordas brancas vinham de campos HTML sem o token de borda. O fundo cinza do seletor vinha da superfície padrão de `DialogContent`.
+
+| Elemento | Componente existente | Decisão | Motivo |
+| --- | --- | --- | --- |
+| Voltar | `BackButton` | reutilizado | Um por tela. Sem `href`, o mesmo botão fecha o seletor, que não tem endereço próprio. |
+| Título do programa e do treino | `EditableText` em `PageHeader` | reutilizado | Mesmo lápis, Enter, Esc e seleção do card da lista. |
+| Treinos do programa | `LinkCard`, `Marker`, `MoreActionsMenu` | reutilizado | O card abre o treino por `?workout=`, então voltar do navegador também retorna ao programa. |
+| Seção, estado vazio, avisos | `SectionHeader`, `PageState`, `ActionMessage`, `Alert` | reutilizado | Mesmo uso da página anterior e do editor alimentar. |
+| Tela do treino | Tela de treino existente, com `WorkoutTotals`, `WorkoutMuscleAtlas` e o cartão de exercício | reutilizado | Criar, editar e executar usam a mesma tela. Título no topo e totais abaixo, por pedido do dono. |
+| Exercício e séries | `Card`, `TrainingSetHead`, `TrainingSetRow`, `TrainingExerciseReference` | extraído do executor | A mesma linha de série serve ao treino em andamento e ao executor anterior. |
+| Anterior, adicionar série e nota | `TrainingSetPrevious`, `TrainingSetAdd`, `TrainingExerciseComment` | extraído do executor | A execução com programa editável não pode perder o que a tela já tinha. |
+| Duplicar com outro exercício | `MoreActionsMenu` e o seletor em escolha única | reutilizado | A cópia entra logo após o original. Na execução, usa a mesma pergunta de alcance. |
+| Escolha curta | `Select` do design system, em `SelectField` | novo, compartilhado | `NativeSelect` abre a lista do navegador, fora do design system. |
+| Escolha longa | `Combobox` do design system, em `SearchSelect` | novo, compartilhado | 41 músculos pedem busca e grupos. Nenhuma tela tinha esse caso. |
+| Filtro de equipamentos | Painel inferior já existente, com categorias e busca | estendido | 179 itens em uma lista só. O catálogo não tem categoria, então o mapa fica em `catalog-equipment-groups.ts`, com teste contra o catálogo. |
+| Arrastar | `@dnd-kit/react`, já usado na agenda | reutilizado, em `SortableRow` | O arraste anterior não funcionava por toque em exercícios e séries. A alça aceita toque, mouse e Alt+↑/↓. |
+| Alcance da mudança no executor | `ConfirmDialog` | reutilizado | A pergunta ficava no fim da página, sem receber foco. |
+| Busca, listas, linhas e carregamento do seletor | `InputGroup`, `Button` com o tom geral, `Item`, `ItemSkeleton`, `PageState` | reutilizado | Mesma busca e mesmo seletor de seção da lista de programas. |
+| Painel inferior dos filtros | `Dialog` posicionado embaixo | mantido | `Sheet` do pacote usa `<dialog>` nativo. Dentro do seletor, disputaria foco e Esc com o `Dialog` externo e não fecha ao tocar fora. |
+
+Diferenças em relação às telas irmãs: “Salvar programa” fica na linha do voltar, onde a tela do treino já põe suas ações, porque o editor guarda uma cópia de trabalho. Sair com alterações pede confirmação, como no editor alimentar, e o rascunho permanece no navegador.
+
+### Recomendações que aguardam decisão
+
+- **Ambiente.** Mover para dentro do painel “Equipamentos”: “Minhas listas” no topo, com “Casa” e “Academia”, e “Salvar seleção” depois de marcar equipamentos. Sem lista escolhida, o painel mostra “Todos os equipamentos”, o que elimina “Nenhum”. Uma lista exige todos os equipamentos obrigatórios do exercício, enquanto o filtro comum aceita qualquer um deles; o texto do painel precisa dizer isso. As listas salvas continuam válidas.
+- **Recentes e Frequentes.** Manter os dois critérios e renomear para “Últimos usados” e “Mais usados”. Unir as listas esconderia exercícios habituais que não entraram nos últimos treinos.

@@ -46,9 +46,9 @@ export class PrismaTrainingPlanCatalogRepository
     const activeVersionId = await findActiveTrainingPlanVersionId(this.client, workspaceId);
     const owned = await this.client.trainingPlan.findMany({
       where: { workspaceId },
-      select: { planId: true, currentVersionId: true, deletedAt: true },
+      select: { planId: true, currentVersionId: true, deletedAt: true, createdAt: true },
     });
-    const currentByPlan = new Map(owned.map((plan) => [plan.planId, plan.currentVersionId]));
+    const currentByPlan = new Map(owned.map((plan) => [plan.planId, plan]));
     const deleted = owned.filter((plan) => plan.deletedAt).map((plan) => plan.planId);
     // A deleted plan leaves the list; its versions stay for the history that refers to them.
     const plans = await this.client.trainingPlanVersion.findMany({
@@ -77,7 +77,8 @@ export class PrismaTrainingPlanCatalogRepository
           version: plan.version,
           workoutCount: plan._count.trainingSessionDefinition_plan,
           active: plan.id === activeVersionId,
-          current: currentByPlan.get(plan.planId) === plan.id,
+          current: currentByPlan.get(plan.planId)?.currentVersionId === plan.id,
+          createdAt: currentByPlan.get(plan.planId)?.createdAt.getTime(),
         }),
       ),
     );

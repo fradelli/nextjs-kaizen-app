@@ -5,13 +5,11 @@ import { resolveFixedWorkspace } from "@/lib/security/workspace";
 import { getActiveTrainingPlan } from "../application/get-active-training-plan";
 import { getPublicTrainingPlan } from "../application/get-public-training-plan";
 import { getTrainingPlan } from "../application/get-training-plan";
-import { getTrainingPlanWorkout } from "../application/get-training-plan-workout";
 import { listTrainingPlans } from "../application/list-training-plans";
 import { getTodayScheduledTrainingStarts } from "../application/resolve-scheduled-training-starts";
 import { getTrainingDay } from "../application/get-training-day";
 import { getTrainingWeek } from "../application/get-training-week";
 import type {
-  TrainingPlanWorkoutDto,
   PublicTrainingPlanDto,
   ScheduledTrainingStartsDto,
   TrainingDayDto,
@@ -54,22 +52,6 @@ export async function queryActiveTrainingPlan(): Promise<TrainingPlanDetailDto |
     repository: new PrismaTrainingPlanCatalogRepository(getDatabaseClient()),
     resolveWorkspace: resolveFixedWorkspace,
   });
-}
-
-export async function queryTrainingPlanWorkout(
-  planVersionId: string,
-  sessionId: string,
-): Promise<TrainingPlanWorkoutDto | null> {
-  const repository = new PrismaTrainingPlanCatalogRepository(getDatabaseClient());
-
-  return getTrainingPlanWorkout(
-    {
-      repository,
-      history: repository,
-      resolveWorkspace: resolveFixedWorkspace,
-    },
-    { planVersionId, sessionId },
-  );
 }
 
 /**
