@@ -49,7 +49,6 @@ export function searchCatalogIndex(index: ReturnType<typeof indexCatalog>, query
   const order = query.ids && new Map(query.ids.map((id, i) => [id, i]));
   const equipment = new Set(query.equipmentIds);
   const groups = new Set(query.groups);
-  const environment = query.availableEquipmentIds && new Set(query.availableEquipmentIds);
   const matches = entries.filter(({ item, text }) => {
     if (order && !order.has(item.exerciseId)) return false;
     if (terms.some((term) => !text.includes(term))) return false;
@@ -69,15 +68,9 @@ export function searchCatalogIndex(index: ReturnType<typeof indexCatalog>, query
       )
     )
       return false;
-    // A selected item must belong to a configuration that is actually usable here.
-    if (!environment && !equipment.size) return true;
-    return item.configurations.some(
-      (required) =>
-        (!environment || required.every((id) => environment.has(id))) &&
-        (!equipment.size ||
-          (required.length === 0
-            ? equipment.has("none")
-            : required.some((id) => equipment.has(id)))),
+    if (!equipment.size) return true;
+    return item.configurations.some((required) =>
+      required.length === 0 ? equipment.has("none") : required.some((id) => equipment.has(id)),
     );
   });
   if (order) matches.sort((a, b) => order.get(a.item.exerciseId)! - order.get(b.item.exerciseId)!);

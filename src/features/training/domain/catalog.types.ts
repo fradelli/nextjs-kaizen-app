@@ -31,7 +31,6 @@ export type CatalogSearch = {
   muscle?: string;
   portion?: string;
   role?: string;
-  availableEquipmentIds?: string[];
   offset?: number;
   limit?: number;
 };

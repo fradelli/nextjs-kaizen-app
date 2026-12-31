@@ -22,8 +22,6 @@ export const noFilters: PickerFilters = {
   muscle: "",
   portion: "",
   role: "",
-  environmentId: "",
-  showAll: false,
 };
 
 /** Adds or removes one option, keeping the order of selection. In single mode it replaces. */
@@ -51,9 +49,6 @@ export function buildSearch(
   preferences: ExercisePickerPreferences,
   offset: number,
 ): CatalogSearch {
-  const environment = filters.showAll
-    ? undefined
-    : preferences.environments.find((item) => item.id === filters.environmentId);
   const ids = tabIds(tab, preferences);
   const search: CatalogSearch = { offset, limit: PAGE_SIZE };
   if (ids) search.ids = ids;
@@ -63,7 +58,6 @@ export function buildSearch(
   if (filters.muscle) search.muscle = filters.muscle;
   if (filters.portion) search.portion = filters.portion;
   if (filters.role) search.role = filters.role;
-  if (environment) search.availableEquipmentIds = [...environment.equipmentIds];
   return search;
 }
 
