@@ -14,6 +14,12 @@ type MutationOptions = {
   applyPatch: (patch: SchedulePatch) => void;
   closeEditor: () => void;
 };
+/** Why a command was not saved. Without a `code` the server did not answer. */
+export type ScheduleRefusal = { error: ErrorKey; code?: string };
+type SaveOptions = {
+  /** Receives the reason, which the form shows in place of the notification. */
+  onRefused?: (refusal: ScheduleRefusal) => void;
+};
 type Attempt = { operationId: string; running: Promise<ScheduleSaved | null> | null };
 
 export function useScheduleMutations({ mutate, applyPatch, closeEditor }: MutationOptions) {
@@ -25,20 +31,27 @@ export function useScheduleMutations({ mutate, applyPatch, closeEditor }: Mutati
   const attempts = useRef(new Map<string, Attempt>());
   const notify = (error: ErrorKey) => toast.add({ title: t(`errors.${error}`), type: "error" });
 
-  async function run(key: string, command: ScheduleCommand) {
+  async function run(key: string, command: ScheduleCommand, { onRefused }: SaveOptions) {
+    const refuse = (refusal: ScheduleRefusal) =>
+      onRefused ? onRefused(refusal) : notify(refusal.error);
     try {
       const result = await mutate(command);
       if (result.patch) applyPatch(result.patch);
       if (result.status === "saved" || result.status === "conflict") attempts.current.delete(key);
       if (result.status === "saved") return result;
-      notify(errorOf(result));
+      // The missing record may take its form away, and the message of the form with it.
+      if (result.status === "missing" && onRefused) notify(errorOf(result));
+      refuse({ error: errorOf(result), code: result.code });
     } catch {
-      notify("unavailable");
+      refuse({ error: "unavailable" });
     }
     return null;
   }
 
-  function saveMutation(input: ScheduleCommandInput): Promise<ScheduleSaved | null> {
+  function saveMutation(
+    input: ScheduleCommandInput,
+    options: SaveOptions = {},
+  ): Promise<ScheduleSaved | null> {
     const key = JSON.stringify(input);
     const attempt = attempts.current.get(key) ?? {
       operationId: crypto.randomUUID(),
@@ -49,7 +62,7 @@ export function useScheduleMutations({ mutate, applyPatch, closeEditor }: Mutati
     setPendingCount((count) => count + 1);
     const command = { ...input, operationId: attempt.operationId };
     const running = queue.current
-      .then(() => run(key, command))
+      .then(() => run(key, command, options))
       .finally(() => {
         attempt.running = null;
         setPendingCount((count) => count - 1);

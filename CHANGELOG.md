@@ -16,6 +16,7 @@
 - Going back with unsaved changes in a program or workout asks to keep editing, discard, or save them.
 - The exercise picker opens on a screen of its own. Its equipment filter has categories, with the machines apart by body region, and both filters have a search.
 - The exercise catalog adds 715 inferred muscle entries to the selected cards of 380 exercises (KZ-E06-T52). Each one is marked `completado_por_regra` and has no research source.
+- The tag form and the form of a scheduled task show each error below its field when the person leaves it. A save with errors lists the wrong fields, with a link to each one (KZ-E12-T36).
 - `pnpm data:check` refuses a catalog muscle that is repeated in an exercise, uses a former name, or belongs to two groups. It checks regional names, rule provenance and scoped references.
 
 ### Changed
@@ -40,6 +41,7 @@
 
 ### Fixed
 
+- In the form of a scheduled task, a conflict keeps what was typed, and a date with a five-digit year no longer breaks the screen (KZ-E12-T36).
 - The check of persisted definitions and the backup validation accept a database with the exercise catalog.
 - A workout with an exercise from the full catalog opens for execution. Its definition has no instructions or cues, which the app refused as invalid.
 - The dependency audit passes again, with `minimatch` 11.0.25, `js-yaml` 4.3.3, and `@isaacs/nonrecursive-glob-match` 1.1.14 (KZ-E12-T41).

@@ -673,6 +673,11 @@
   "common": {
     "initialStructure": "Initial structure"
   },
+  "forms": {
+    "wrongFields": "{count, plural, one {# field needs} other {# fields need}} a change before saving.",
+    "required": "Fill in this field.",
+    "tooLong": "Use at most {maximum} characters."
+  },
   "schedule": {
     "tasks": "Tasks",
     "activityPanel": "Activity",
@@ -720,7 +725,11 @@
       "unavailable": "Could not save. Try again.",
       "conflict": "The data changed. Review before saving.",
       "occupied": "This time is occupied inside the block.",
-      "invalid": "Check the time range and fields."
+      "invalid": "Check the time range and fields.",
+      "invalidDate": "Enter a valid date.",
+      "endBeforeStart": "The end must be after the start.",
+      "outsideBlock": "The time does not fit this block.",
+      "fixedTagName": "The name of this tag cannot change."
     },
     "colors": {
       "purple": "Purple",

@@ -36,6 +36,7 @@
 | Design System    | `@fradelli/ui` por versão exata               | contrato externo versionado; primeira integração planejada em `0.1.0`                        |
 | Estilos          | Tailwind CSS 4 + CSS público do Design System | pins comprovados na integração; CSS Modules somente para composição local                    |
 | Validação        | Zod                                           | schemas na fronteira de entrada; domínio mantém invariantes próprias                         |
+| Forms            | React Hook Form 7 + `@hookform/resolvers` 5   | exact versions; one Zod schema per form ([decision](../decisions/FORMS.md))                  |
 | Banco            | PostgreSQL                                    | local em container; Neon em preview e produção                                               |
 | ORM              | Prisma ORM 7 estável                          | Client gerado, driver adapter PostgreSQL e Prisma Migrate                                    |
 | Testes unitários | Vitest                                        | domínio, aplicação, parsers e validação                                                      |
@@ -318,6 +319,7 @@ qualquer pacote que não seja de servidor. Um caminho de importação é sempre 
 - Mantêm rascunho enquanto a mutação está em andamento ou falha.
 - Não confirmam persistência de forma otimista antes da resposta do servidor.
 - Não fazem fetch para Route Handler interno quando uma Server Action resolve o caso.
+- A form in which a person can type a wrong value uses React Hook Form with a Zod schema, `FormField`, and `FormErrorSummary`. The [forms decision](../decisions/FORMS.md) says which controls do not. The Server Action still validates everything.
 
 ### Server Actions
 
