@@ -482,7 +482,6 @@
     "addWorkout": "Add workout",
     "newWorkoutName": "Workout {number}",
     "untitledWorkout": "Untitled workout",
-    "exerciseCount": "{count, plural, =0 {No exercises} one {# exercise} other {# exercises}}",
     "moreActions": "More actions: {name}",
     "copyName": "{name} (copy)",
     "deleteWorkout": "Delete",
@@ -570,9 +569,6 @@
     "planNotFound": "This program no longer exists. Reload the page.",
     "noResults": "No program matches “{query}”.",
     "warmupsTitle": "Warm-ups",
-    "exerciseCount": "{count, plural, one {# exercise} other {# exercises}}",
-    "plannedDurationLabel": "Planned duration:",
-    "plannedDuration": "~ {minutes} min",
     "startOnlyActivePlan": "Only the main program can start a workout.",
     "warmupStartsWithWorkout": "A warm-up starts together with a workout of the program.",
     "close": "Close",
@@ -876,6 +872,9 @@
     "activeDescription": "Set another program as main before deleting this one."
   },
   "itemCard": {
+    "exerciseCount": "{count, plural, =0 {No exercises} one {# exercise} other {# exercises}}",
+    "plannedDurationLabel": "Planned duration:",
+    "plannedDuration": "~ {minutes} min",
     "rename": "Rename {name}",
     "moreActions": "More actions: {name}",
     "activate": "Set as main",
