@@ -26,6 +26,7 @@
 ### Changed
 
 - The programs, the nutrition programs, and the workouts use one card, `ItemCard`, which builds every part from data (KZ-E06-T65). Its look and actions stay the same. A workout without a name shows "Treino sem nome" in the quieter color, and its field opens empty, as in a program.
+- The workouts of a program show the exercise count with its icon, as on the training page. `ItemCard` decides the icon and the text of each fact, so a workout without exercises says "Nenhum exercício" on both pages (KZ-E06-T65).
 - The menu of more actions is centered in the height of the program and workout cards, like the drag handle.
 - Starting, editing, and finishing a workout keep one screen, from its program and from the schedule. The address, the scroll, the title, and the exercise cards stay, and a workout started in a program runs there (KZ-E06-T54).
 - A completed workout shows its record on the same exercise cards, where each exercise can be corrected.

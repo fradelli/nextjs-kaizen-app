@@ -1,5 +1,4 @@
 import { Button } from "@fradelli/ui/button";
-import { Clock, Layers } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 
@@ -54,19 +53,10 @@ export function ActiveTrainingPlan({ plan }: ActiveTrainingPlanProps) {
         name={formatTrainingDisplayText(session.name)}
         href={trainingPlanWorkoutHref(planVersionId, session.sessionId, "training")}
         marker={marker}
-        summary={[
-          {
-            key: "exercises",
-            icon: <Layers aria-hidden />,
-            value: tPlans("exerciseCount", { count: session.exercises.length }),
-          },
-          {
-            key: "duration",
-            icon: <Clock aria-hidden />,
-            srLabel: tPlans("plannedDurationLabel"),
-            value: tPlans("plannedDuration", { minutes: session.targetDurationMinutes }),
-          },
-        ]}
+        summary={{
+          exercises: session.exercises.length,
+          plannedMinutes: session.targetDurationMinutes,
+        }}
       />
     );
   }

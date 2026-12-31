@@ -19,7 +19,7 @@ const program: ItemCardProps = {
   unnamed: "Programa sem nome",
   href: "/programs/1",
   marker: "training",
-  summary: [{ key: "summary", value: "3 treinos" }],
+  summary: "3 treinos",
 };
 const rename = { label: "Nome do programa", onSave: vi.fn(async () => null) };
 
@@ -55,6 +55,25 @@ describe("ItemCard", () => {
     ]);
     for (const button of screen.getAllByRole("button"))
       expect(screen.getByRole("link").contains(button)).toBe(false);
+  });
+
+  it("gives each fact of a workout the same icon and text in every list", () => {
+    const { container, rerender } = render(<ItemCard {...program} summary={{ exercises: 1 }} />);
+    const icons = () =>
+      [...container.querySelectorAll('[data-slot="card-description"] svg')].map((icon) =>
+        icon.getAttribute("class"),
+      );
+    expect(screen.getByRole("listitem")).toHaveTextContent(/^Força1 exercício$/);
+    expect(icons()).toEqual([expect.stringContaining("lucide-layers")]);
+
+    rerender(<ItemCard {...program} summary={{ exercises: 0, plannedMinutes: 40 }} />);
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      /^ForçaNenhum exercício·Duração planejada:~ 40 min$/,
+    );
+    expect(icons()).toEqual([
+      expect.stringContaining("lucide-layers"),
+      expect.stringContaining("lucide-clock"),
+    ]);
   });
 
   it("shows one quiet name for an item without a name, and edits it from empty", () => {

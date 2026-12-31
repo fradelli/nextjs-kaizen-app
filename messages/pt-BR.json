@@ -482,7 +482,6 @@
     "addWorkout": "Adicionar treino",
     "newWorkoutName": "Treino {number}",
     "untitledWorkout": "Treino sem nome",
-    "exerciseCount": "{count, plural, =0 {Nenhum exercício} one {# exercício} other {# exercícios}}",
     "moreActions": "Mais ações: {name}",
     "copyName": "{name} (cópia)",
     "deleteWorkout": "Excluir",
@@ -570,9 +569,6 @@
     "planNotFound": "Este programa não existe mais. Recarregue a página.",
     "noResults": "Nenhum programa com “{query}”.",
     "warmupsTitle": "Aquecimentos",
-    "exerciseCount": "{count, plural, one {# exercício} other {# exercícios}}",
-    "plannedDurationLabel": "Duração planejada:",
-    "plannedDuration": "~ {minutes} min",
     "startOnlyActivePlan": "Só o programa principal permite iniciar um treino.",
     "warmupStartsWithWorkout": "O aquecimento começa junto com um treino do programa.",
     "close": "Fechar",
@@ -876,6 +872,9 @@
     "activeDescription": "Defina outro programa como principal antes de excluir este."
   },
   "itemCard": {
+    "exerciseCount": "{count, plural, =0 {Nenhum exercício} one {# exercício} other {# exercícios}}",
+    "plannedDurationLabel": "Duração planejada:",
+    "plannedDuration": "~ {minutes} min",
     "rename": "Renomear {name}",
     "moreActions": "Mais ações: {name}",
     "activate": "Definir como principal",
