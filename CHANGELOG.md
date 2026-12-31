@@ -18,6 +18,7 @@
 - The exercise catalog adds 715 inferred muscle entries to the selected cards of 380 exercises (KZ-E06-T52). Each one is marked `completado_por_regra` and has no research source.
 - The tag form and the form of a scheduled task show each error below its field when the person leaves it. A save with errors lists the wrong fields, with a link to each one (KZ-E12-T36).
 - `pnpm data:check` refuses a catalog muscle that is repeated in an exercise, uses a former name, or belongs to two groups. It checks regional names, rule provenance and scoped references.
+- The `Governance` check refuses a pull request that changes interface files without the evidence of who builds each shared component and that the screen stays (KZ-E12-T42). It reads the changed files from the diff.
 
 - "Iniciar treino" works while the server does not answer. The workout and its sets stay on the device, and the start is sent again until the server records it, once and with the original time (KZ-E06-T54).
 - A refused start says why and removes no record before the person chooses to resume the other workout, try again, or discard this one.

@@ -1,6 +1,9 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { validateInterfaceEvidence } from "./interface-evidence.mjs";
 
 // Validates pull request governance against the playbook pull request standard:
 // https://github.com/fradelli/playbook/blob/main/standards/general/pull-requests.md
@@ -135,10 +138,11 @@ function validateDependabotPullRequest(pullRequest) {
 }
 
 /**
- * @param {{ event: any, tasks: Map<string, string> }} input
- *   `tasks` maps each task ID of the playbook index to its status.
+ * @param {{ changedFiles: string[], event: any, tasks: Map<string, string> }} input
+ *   `changedFiles` holds the paths of the real diff, and `tasks` maps each task ID of the
+ *   playbook index to its status.
  */
-export function validateGovernance({ event, tasks }) {
+export function validateGovernance({ changedFiles, event, tasks }) {
   const errors = [];
   const pullRequest = event?.pull_request;
 
@@ -211,7 +215,24 @@ export function validateGovernance({ event, tasks }) {
     errors.push(...validateBody(body, titleTaskId));
   }
 
+  errors.push(...validateInterfaceEvidence({ body, changedFiles }));
+
   return [...new Set(errors)].sort();
+}
+
+/**
+ * Lists the paths that the pull request changes, including both sides of a rename.
+ * GOVERNANCE_DIFF_RANGE sets the range in CI; locally it is the branch against developer.
+ */
+export function readChangedFiles({ environment = process.env, cwd = process.cwd() } = {}) {
+  const range = environment.GOVERNANCE_DIFF_RANGE || "origin/developer...HEAD";
+  const output = execFileSync("git", ["diff", "--name-only", "--no-renames", "-z", range, "--"], {
+    cwd,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+
+  return output.split("\0").filter(Boolean);
 }
 
 /** Reads the index from PLAYBOOK_INDEX_PATH when set, otherwise from GitHub. */
@@ -245,7 +266,7 @@ async function run() {
     throw new Error("The playbook index has no KZ- tasks.");
   }
 
-  const errors = validateGovernance({ event, tasks });
+  const errors = validateGovernance({ changedFiles: readChangedFiles(), event, tasks });
 
   if (errors.length > 0) {
     for (const error of errors) {

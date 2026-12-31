@@ -35,6 +35,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The merge commit and its parents, so the check can read the diff.
+          fetch-depth: 2
           persist-credentials: false
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -47,6 +49,8 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           package-manager-cache: false
       - name: Validate pull request governance
+        env:
+          GOVERNANCE_DIFF_RANGE: HEAD^1..HEAD
         run: node scripts/validate-governance.mjs
 
   quality:
