@@ -16,7 +16,7 @@
 
 ### Fixed
 
-- Sem alterações nesta categoria.
+- The dependency audit passes again, with `minimatch` 11.0.25, `js-yaml` 4.3.3, and `@isaacs/nonrecursive-glob-match` 1.1.14 (KZ-E12-T41).
 
 ### Removed
 
