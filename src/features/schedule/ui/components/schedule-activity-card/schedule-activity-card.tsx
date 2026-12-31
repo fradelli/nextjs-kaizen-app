@@ -1,5 +1,6 @@
 "use client";
 import { useDraggable } from "@dnd-kit/react";
+import { useHeld } from "@/lib/drag/use-held";
 import { localParts } from "../../schedule-format";
 import { isTimed } from "../../schedule-intent";
 import { clipToDay, isInside } from "../../schedule-layout";
@@ -36,12 +37,13 @@ export function ScheduleActivityCard({
   const gesture = useScheduleInteraction();
   const activity = index.activities.get(snapshot.id) ?? snapshot;
   const timed = isTimed(activity);
-  const { ref, handleRef } = useDraggable({
+  const { ref, handleRef, isDragSource } = useDraggable({
     id: `activity:${activity.id}:${date}`,
     type: "activity",
     disabled: !timed || pending,
     data: { activity },
   });
+  const held = useHeld(isDragSource);
   const open = () => {
     if (!gesture?.suppressesClick()) setEditor({ kind: "activity", id: activity.id, date });
   };
@@ -61,6 +63,7 @@ export function ScheduleActivityCard({
       ref={timed ? ref : undefined}
       handleRef={timed ? handleRef : undefined}
       data-schedule-activity={activity.id}
+      data-held={held}
       title={activity.title}
       time={!nested && startsAt ? localParts(startsAt).time : null}
       colorKey={activity.colorKey}

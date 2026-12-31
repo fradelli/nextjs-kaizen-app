@@ -1,6 +1,7 @@
 import type { ComponentProps, CSSProperties, KeyboardEvent, ReactNode, Ref } from "react";
 import { Button } from "@fradelli/ui/button";
 import { Card, CardTitle } from "@fradelli/ui/card";
+import { dragItemClassName } from "@fradelli/ui/drag-and-drop";
 import { sideStripShare } from "../../schedule-layout";
 import { scheduleCardColors } from "./schedule-card.utils";
 import styles from "./schedule-card.module.css";
@@ -21,6 +22,8 @@ type ScheduleCardProps = Pick<ComponentProps<typeof Card>, "ref" | "inert" | "ar
   "data-schedule-activity"?: string;
   "data-schedule-reservation"?: string;
   "data-schedule-preview"?: boolean;
+  /** How a person holds the card. */
+  "data-held"?: "pointer" | "keyboard";
 };
 
 /** Look of every item of the schedule. Its behavior belongs to the cards that compose it. */
@@ -48,7 +51,7 @@ export function ScheduleCard({
       {...card}
       size="sm"
       surface="solid"
-      className={`${styles.card} ${className}`}
+      className={`${styles.card} ${handleRef ? dragItemClassName : ""} ${className}`}
       style={
         {
           ...scheduleCardColors(colorKey),

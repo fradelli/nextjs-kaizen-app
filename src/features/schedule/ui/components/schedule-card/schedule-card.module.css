@@ -22,6 +22,16 @@
   --event-border: var(--event-background);
   filter: saturate(0.55);
 }
+/* The place the card leaves, as `dragItemClassName` draws it; these rules win over its classes. */
+.card[data-held="pointer"] {
+  border: 1px dashed var(--fd-color-primary);
+  background: transparent;
+  box-shadow: none;
+}
+/* Another card shows where a gesture without a pointer drag takes this one. */
+[data-carried] > .card:not([data-held="pointer"]) {
+  opacity: 0;
+}
 .open {
   display: flex;
   align-items: flex-start;

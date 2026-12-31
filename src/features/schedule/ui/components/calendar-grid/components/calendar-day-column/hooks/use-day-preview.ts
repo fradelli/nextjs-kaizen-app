@@ -34,8 +34,8 @@ export function useDayPreview(day: VisibleDay, store: SchedulePreviewStore | und
 }
 
 /**
- * What the day draws. A carried activity stays mounted for the drag, hidden, while the preview card
- * takes its place.
+ * What the day draws. A carried activity stays mounted for the drag, as the outline of the place it
+ * leaves, while the preview card shows the new one.
  */
 function daySlots(
   entries: readonly CalendarGridEntry[],
