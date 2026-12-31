@@ -18,6 +18,7 @@ export function TrainingSetAdd({ disabled, onAdd }: TrainingSetAddProps) {
         type="button"
         tone="general"
         disabled={disabled}
+        data-no-drag
         onClick={() => {
           setKind("work");
           setAdding(true);

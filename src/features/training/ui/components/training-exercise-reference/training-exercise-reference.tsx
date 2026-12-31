@@ -21,6 +21,7 @@ export function TrainingExerciseReference({ exercise }: TrainingExerciseReferenc
         type="button"
         variant="outline"
         size="sm"
+        data-no-drag
         onClick={() => setOpen("tips")}
       >
         {t("executionTips")}
@@ -30,6 +31,7 @@ export function TrainingExerciseReference({ exercise }: TrainingExerciseReferenc
         type="button"
         variant="outline"
         size="sm"
+        data-no-drag
         onClick={() => setOpen("history")}
       >
         {t("exerciseHistory")}

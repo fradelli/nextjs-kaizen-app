@@ -35,13 +35,13 @@ describe("ItemCard", () => {
 
   it("builds the handle, marker, name, pencil, badge, facts, and menu in one order", () => {
     render(
-      <SortableList onMove={vi.fn()}>
+      <SortableList count={1} onMove={vi.fn()}>
         <ItemCard
           {...program}
           marker={{ letter: "A" }}
           badge="Principal"
           rename={rename}
-          order={{ index: 0, onMove: vi.fn() }}
+          order={{ index: 0 }}
           actions={{ delete: vi.fn() }}
         />
       </SortableList>,
@@ -86,8 +86,8 @@ describe("ItemCard", () => {
   it("moves with Alt and the arrows, and has no handle while it is fixed", () => {
     const onMove = vi.fn();
     const card = (fixed: boolean) => (
-      <SortableList onMove={onMove}>
-        <ItemCard {...program} order={{ index: 1, fixed, onMove }} />
+      <SortableList count={2} onMove={onMove}>
+        <ItemCard {...program} order={{ index: 1, fixed }} />
       </SortableList>
     );
     const { rerender } = render(card(false));
@@ -100,5 +100,44 @@ describe("ItemCard", () => {
     rerender(card(true));
     expect(screen.queryByRole("button", { name: "Mover Força" })).toBeNull();
     expect(screen.getByRole("link")).toBe(link);
+  });
+
+  it("puts the moves before the deletion in the menu, and stops at the ends", async () => {
+    const onMove = vi.fn();
+    render(
+      <SortableList count={2} onMove={onMove}>
+        <ItemCard
+          {...program}
+          order={{ index: 0 }}
+          actions={{ duplicate: vi.fn(), delete: vi.fn() }}
+        />
+      </SortableList>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações: Força" }));
+    const items = await screen.findAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Duplicar",
+      "Mover para cima",
+      "Mover para baixo",
+      "Excluir",
+    ]);
+    expect(items[1]).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(items[2]!);
+    expect(onMove).toHaveBeenCalledExactlyOnceWith(0, 1);
+    expect(screen.getByText("Força, posição 2 de 2")).toHaveAttribute("role", "status");
+  });
+
+  it("keeps the press of its pencil and its menu out of the drag of the card", () => {
+    render(
+      <SortableList count={2} onMove={vi.fn()}>
+        <ItemCard {...program} rename={rename} order={{ index: 0 }} actions={{ delete: vi.fn() }} />
+      </SortableList>,
+    );
+    const controls = screen.getAllByRole("button");
+    expect(controls.map((control) => control.closest("[data-no-drag]") !== null)).toEqual([
+      false,
+      true,
+      true,
+    ]);
   });
 });

@@ -27,6 +27,7 @@ export function TrainingExerciseComment({
         variant="outline"
         size="sm"
         disabled={disabled}
+        data-no-drag
         onClick={() => setTyped(comment)}
       >
         {t("comment")}

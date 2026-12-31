@@ -2,9 +2,9 @@
 
 - **Tipo:** Produto.
 - **Área:** Autoria de programas.
-- **Tarefas relacionadas:** KZ-E06-T31, KZ-E06-T54.
+- **Tarefas relacionadas:** KZ-E06-T31, KZ-E06-T54, KZ-E10-T15.
 
-O cartão abre o treino ao toque. Arrastar pela alça muda a ordem, com alternativa pelo teclado e sem botões de seta. O menu “⋯” reúne “Duplicar treino” e “Excluir treino”. Não mostrar botões separados de abrir ou reutilizar treino.
+A click or tap on the card opens the workout. Dragging it from any place but its pencil and its menu changes the order, and the drop opens nothing. The handle does the same by keyboard, and the “⋯” menu has “Duplicar”, “Mover para cima”, “Mover para baixo”, and “Excluir”. There are no arrow buttons and no separate buttons to open or reuse a workout.
 
 Proposta de produto para implementação. Complementa o [modelo de treino](../../architecture/MODELO-DE-TREINO-PROPOSTO.md). A unidade de edição é o programa do workspace. A unidade de prescrição é a série de um exercício.
 
@@ -115,7 +115,9 @@ Nesta versão, os filtros usam texto e marca de seleção, sem imagens nem espa�
 
 O nome do treino fica no topo. Logo abaixo vêm os totais e o mapa muscular. Durante a execução, nada da tela anterior sai: coluna “Anterior”, interruptor de concluir o exercício, “Nota”, “Como executar”, “Histórico”, repetições, descanso, prioridade e timer continuam. The planned load and reps of each set are the grey text of its fields until the person records something.
 
-No treino, cada exercício mostra séries compactas (tipo, dose, carga, descanso), reordenação por arraste e teclado, duplicar treino pelo menu “⋯”. O programa mostra resumo muscular por ciclo, contando séries de músculo primário e secundário separadamente. Em cada série, contar o músculo uma vez pelo papel de maior participação, mesmo quando há duas porções. Distinguir estimativas de dados pesquisados.
+In the edit of a workout, an exercise moves from any place of its card outside its fields, buttons, and sets, and a set moves only by its number. Enter or a click on the number opens the menu of the set, and Space picks the set up. Both menus have “Mover para cima” and “Mover para baixo”. Outside the edit nothing moves.
+
+No treino, cada exercício mostra séries compactas (tipo, dose, carga, descanso) e duplicar treino pelo menu “⋯”. O programa mostra resumo muscular por ciclo, contando séries de músculo primário e secundário separadamente. Em cada série, contar o músculo uma vez pelo papel de maior participação, mesmo quando há duas porções. Distinguir estimativas de dados pesquisados.
 
 **Depois da primeira entrega:** superséries e circuitos, etapas de drop set, exercício personalizado, mídia de execução, cadência na agenda e menus “⋯” (KZ-E06-T32). Essas funções não bloqueiam a validação do seletor.
 

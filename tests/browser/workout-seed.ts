@@ -21,8 +21,11 @@ const dose = {
   qualifier: null,
 };
 
-/** A main program with two workouts long enough to scroll, and a warm-up linked to both. */
-export async function seedProgram() {
+/**
+ * A main program with two workouts long enough to scroll, and a warm-up linked to both. `loads` are
+ * the loads of the sets of an exercise, in order.
+ */
+export async function seedProgram(loads: readonly number[] = [20, 20, 20]) {
   await db.workspace.upsert({
     where: { id: workspaceId },
     create: { id: workspaceId },
@@ -98,7 +101,7 @@ export async function seedProgram() {
       },
     });
     for (const [index, definition] of exercises.entries()) {
-      const sets = role === "main" ? 3 : 1;
+      const sets = role === "main" ? loads.length : 1;
       const exercise = await db.trainingExerciseDefinition.create({
         data: {
           workspaceId,
@@ -125,7 +128,7 @@ export async function seedProgram() {
             kind: "work",
             targetMinimum: 8,
             targetMaximum: 12,
-            loadKg: 20,
+            loadKg: loads[position - 1],
             restSeconds: 60,
           },
         });

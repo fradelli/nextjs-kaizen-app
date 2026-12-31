@@ -20,11 +20,16 @@
 - `pnpm data:check` refuses a catalog muscle that is repeated in an exercise, uses a former name, or belongs to two groups. It checks regional names, rule provenance and scoped references.
 - The `Governance` check refuses a pull request that changes interface files without the evidence of who builds each shared component and that the screen stays (KZ-E12-T42). It reads the changed files from the diff.
 
+- The menus of a workout, an exercise, and a set have "Mover para cima" and "Mover para baixo" (KZ-E10-T15).
+- Space on a handle, or on the number of a set, picks the item up; the arrows move it, Space, Enter, or Tab drops it, and Escape cancels. A screen reader hears each new place, such as "Série 2, posição 3 de 4".
 - "Iniciar treino" works while the server does not answer. The workout and its sets stay on the device, and the start is sent again until the server records it, once and with the original time (KZ-E06-T54).
 - A refused start says why and removes no record before the person chooses to resume the other workout, try again, or discard this one.
 
 ### Changed
 
+- Every drag uses the gestures and the look of the design system (KZ-E10-T15). The held item leaves a dashed outline, a copy with its name follows the pointer, and the other items make room.
+- A workout card moves from any place but its pencil and its menu. In the edit of a workout, an exercise moves from any place of its card outside its fields, buttons, and sets.
+- The app uses `@fradelli/ui` 0.14.1. Dialogs, menus, and tooltips open and close with a short motion, and controls keep their dark look when the operating system uses a light theme.
 - The programs, the nutrition programs, and the workouts use one card, `ItemCard`, which builds every part from data (KZ-E06-T65). Its look and actions stay the same. A workout without a name shows "Treino sem nome" in the quieter color, and its field opens empty, as in a program.
 - The menu of more actions is centered in the height of the program and workout cards, like the drag handle.
 - Starting, editing, and finishing a workout keep one screen, from its program and from the schedule. The address, the scroll, the title, and the exercise cards stay, and a workout started in a program runs there (KZ-E06-T54).
@@ -49,6 +54,8 @@
 
 ### Fixed
 
+- A swipe that starts on a handle scrolls the page instead of being blocked (KZ-E10-T15).
+- Saving a workout right after dropping an exercise or a set keeps the last move.
 - In the form of a scheduled task, a conflict keeps what was typed, and a date with a five-digit year no longer breaks the screen (KZ-E12-T36).
 - The check of persisted definitions and the backup validation accept a database with the exercise catalog.
 - A workout with an exercise from the full catalog opens for execution. Its definition has no instructions or cues, which the app refused as invalid.

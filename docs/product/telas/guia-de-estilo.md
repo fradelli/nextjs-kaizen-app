@@ -72,7 +72,7 @@ Approved by the owner on 2026-12-30.
 - `Menu` (hamburger) only opens hidden app navigation. Kaizen has none, because its navigation is always visible.
 - A choice of value uses `ChevronDown` or the value itself. A side panel uses an icon of the panel or its content.
 - `ArrowBigLeft` marks every way back, through `BackButton`.
-- `GripVertical` tells that a card can be dragged, on the handle of `SortableRow`.
+- `GripVertical` tells that a card can be dragged, on the handle of `SortableRow`. The handle also takes the keyboard.
 
 ## Barra persistente de execução — decisão de 13/11/2026
 
@@ -117,7 +117,8 @@ Look here before writing interface code, then follow the playbook standard `stan
 | Choice in a long list | `SearchSelect`: typing narrows it, and the options stay under their groups | Exercise picker |
 | Choose several values from a long list | A panel from the bottom with a search, one line per category that opens its options, and "Todos de…" for the whole category | Equipamentos no seletor de exercícios |
 | Rename where the name is | `EditableText`, a pencil beside the text | Programas, treino |
-| Order a list by dragging | `SortableList` and `SortableRow`, from `src/components/shared/`; an `ItemCard` needs only `order` inside the `SortableList`. They move by touch, mouse, and Alt+↑/↓ on the handle. A row that cannot move now is `fixed` and has no handle | Programa, treino |
+| Order a list by dragging | `SortableList` and `SortableRow`, from `src/components/shared/`; an `ItemCard` needs only `order` inside the `SortableList`. A row moves from any place of it, or only from its handle with `pointerArea="handle"`; by keyboard with Space on the handle or Alt+↑/↓; and from its menu, with the `moves` that `SortableRow` gives. A button inside a row takes `data-no-drag`. A row that cannot move now is `fixed` and has no handle | Programa, treino |
+| Any other drag | `DragProvider`, `DragCopy`, and `dragItemClassName` of `@fradelli/ui/drag-and-drop`, with `useHeld` from `src/lib/drag/` for `data-held`. They decide the gestures, the copy, and the dashed outline; follow the playbook standard `standards/frontend/drag-and-drop.md` | Agenda, tarefas |
 | Set of a workout, planned or done | `TrainingSetHead` and `TrainingSetRow`; `TrainingSetPrevious` for the last result | Treino |
 | The workout, in every moment | `WorkoutContainer`, which keeps one `WorkoutScreen` with its `WorkoutExercises` mounted: creating, saved, scheduled, in progress, and completed. A saved workout opens to read, with "Iniciar treino" and "Editar"; a new one opens in the edit. "Editar" shows the removals, the rest field, and the handles | Programa, agenda, treino |
 | Switch between training and nutrition plans | `PlanDomainSwitch` | Programas |

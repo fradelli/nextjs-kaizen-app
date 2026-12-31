@@ -47,3 +47,42 @@ export async function openGroup(page: Page, name: string) {
   const group = page.getByRole("button", { name, exact: true });
   if ((await group.getAttribute("aria-expanded")) !== "true") await group.click();
 }
+
+/** A finger on the screen. It needs a page with `hasTouch`. */
+export async function touch(page: Page) {
+  const session = await page.context().newCDPSession(page);
+  let at: Point = { x: 0, y: 0 };
+  const send = (type: "touchStart" | "touchMove" | "touchEnd") =>
+    session.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x: at.x, y: at.y }],
+    });
+  const slide = async (to: Point, steps: number) => {
+    const from = at;
+    for (let step = 1; step <= steps; step++) {
+      at = {
+        x: from.x + ((to.x - from.x) * step) / steps,
+        y: from.y + ((to.y - from.y) * step) / steps,
+      };
+      await send("touchMove");
+      await page.waitForTimeout(16);
+    }
+  };
+  return {
+    /** Presses longer than the 250 ms that start a drag. */
+    async hold(point: Point) {
+      at = point;
+      await send("touchStart");
+      await page.waitForTimeout(400);
+    },
+    move: (to: Point) => slide(to, 12),
+    lift: () => send("touchEnd"),
+    /** Moves at once, as a person who scrolls. */
+    async swipe(from: Point, to: Point) {
+      at = from;
+      await send("touchStart");
+      await slide(to, 8);
+      await send("touchEnd");
+    },
+  };
+}

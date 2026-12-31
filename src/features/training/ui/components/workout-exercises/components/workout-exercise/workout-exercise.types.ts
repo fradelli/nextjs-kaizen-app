@@ -17,7 +17,6 @@ export type WorkoutExerciseProps = Readonly<{
   footer?: ReactNode;
   readOnly: boolean;
   disabled: boolean;
-  onMove: (from: number, to: number) => void;
   onChange: (next: TrainingPlanExercise, change: Omit<WorkoutChange, "exerciseId">) => void;
   onReplace: () => void;
   /** Copies the sets and notes to another exercise, chosen next. */
