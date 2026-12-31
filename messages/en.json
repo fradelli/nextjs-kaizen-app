@@ -356,12 +356,6 @@
       "frequent": "Frequent",
       "favorites": "Favorites"
     },
-    "environment": "Environment",
-    "noEnvironment": "None",
-    "showAll": "Show all",
-    "removeEnvironment": "Remove environment",
-    "environmentName": "Environment name",
-    "saveEnvironment": "Save selected equipment",
     "loading": "Loading exercises…",
     "failed": "The catalog could not be loaded. Try again.",
     "count": "{count, plural, one {# exercise} other {# exercises}}",

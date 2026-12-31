@@ -62,9 +62,9 @@ describe("searchCatalogIndex", () => {
     expect(searchCatalogIndex(index, {}).total).toBe(3);
   });
 
-  it("filters by group and by usable equipment", () => {
+  it("filters by group and by equipment", () => {
     expect(ids({ groups: ["Costas"] })).toEqual(["barra_fixa_pronada"]);
-    expect(ids({ availableEquipmentIds: ["barra"] })).toEqual(["prancha"]);
+    expect(ids({ equipmentIds: ["rack"] })).toEqual(["agachamento_com_barra_nas_costas"]);
     expect(ids({ equipmentIds: ["none"] })).toEqual(["prancha"]);
   });
 

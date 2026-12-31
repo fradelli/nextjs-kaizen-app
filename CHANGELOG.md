@@ -45,6 +45,7 @@
 - The dialogs that edited one set or the rest between sets. Both are fields of the workout screen, and the rest is one value per exercise.
 - The separate read-only workout screen.
 - The dialog that confirmed the start of a workout and asked for the warm-up.
+- The exercise picker no longer saves equipment environments, by owner decision (KZ-E06-T58). Favorites and recent exercises stay.
 
 ## 2026-12-26 — Kaizen Aurora brand (KZ-E10-T12)
 

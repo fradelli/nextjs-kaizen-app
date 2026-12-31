@@ -17,3 +17,16 @@ it("removes a favorite without losing recent history", () => {
   const change = { kind: "favorite" as const, exerciseId: "a", favorite: true };
   expect(apply(apply(pref, change), { ...change, favorite: false })).toEqual(pref);
 });
+it("keeps the favorites of a row that still has saved environments", () => {
+  const stored = {
+    recent: ["a"],
+    frequent: { a: 1 },
+    favorites: ["a"],
+    environments: [{ id: "home", name: "Casa", equipmentIds: ["bar"] }],
+  };
+  expect(parse(stored)).toEqual(stored);
+  expect(apply(parse(stored), { kind: "favorite", exerciseId: "b", favorite: true })).toEqual({
+    ...stored,
+    favorites: ["b", "a"],
+  });
+});

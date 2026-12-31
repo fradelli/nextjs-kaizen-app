@@ -20,7 +20,4 @@ export type PickerFilters = Readonly<{
   muscle: string;
   portion: string;
   role: string;
-  /** The saved environment ID that hides exercises with missing required equipment. */
-  environmentId: string;
-  showAll: boolean;
 }>;
