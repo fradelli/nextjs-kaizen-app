@@ -1,6 +1,5 @@
 "use client";
 
-import { Salad } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -57,7 +56,6 @@ export function NutritionPlanList({ plans, actions }: NutritionPlanListProps) {
       listLabel={t("listLabel")}
       emptyTitle={t("emptyTitle")}
       emptyDescription={t("emptyDescription")}
-      icon={<Salad />}
       plans={plans.map((plan) => ({
         planId: plan.planId,
         planVersionId: plan.planVersionId,

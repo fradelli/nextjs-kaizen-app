@@ -4,5 +4,5 @@ import type { TrainingPlanManagementActions } from "@/features/training/ui/train
 export type TrainingPlanListProps = Readonly<{
   createPlan?: () => Promise<string | null>;
   plans: readonly TrainingPlanListItemDto[];
-  actions: Pick<TrainingPlanManagementActions, "rename" | "activate" | "remove">;
+  actions: TrainingPlanManagementActions;
 }>;

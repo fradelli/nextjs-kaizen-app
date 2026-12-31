@@ -10,7 +10,7 @@ import { PageState } from "@/components/shared/page-state/page-state";
 import type { CatalogOption } from "@/features/training/application/catalog.types";
 import type { TrainingPlanExercise } from "@/features/training/domain/training-plan-composition.types";
 import { ExercisePicker } from "@/features/training/ui/components/exercise-picker/exercise-picker";
-import { SortableList } from "@/features/training/ui/components/sortable-list/sortable-list";
+import { SortableList } from "@/components/shared/sortable-list/sortable-list";
 import { WorkoutExercise } from "./components/workout-exercise/workout-exercise";
 import { workoutExercisesStyles } from "./workout-exercises.styles";
 import type { WorkoutChange, WorkoutExercisesProps } from "./workout-exercises.types";

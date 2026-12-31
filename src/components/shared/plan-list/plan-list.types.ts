@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-
 import type { PlanDomainSwitchProps } from "@/components/shared/plan-domain-switch/plan-domain-switch.types";
 
 /** A plan as every plan list shows it, whatever the plan holds. */
@@ -22,8 +20,6 @@ export type PlanListProps = Readonly<{
   listLabel: string;
   emptyTitle: string;
   emptyDescription: string;
-  /** The icon of every plan of this list. */
-  icon: ReactNode;
   plans: readonly PlanListItem[];
   /** Where "Novo programa" goes; without it, creating is shown as unavailable. */
   newPlanHref?: string;

@@ -111,13 +111,13 @@ Look here before writing interface code, then follow the playbook standard `stan
 | Rows with an input and a check | The columns of the set table: `Input` in one column and `Checkbox` at the end | Treino, Alimentação do dia |
 | Unit or detail of a row | A line below the name in secondary text | Alimentação do dia |
 | Choose among cards of one group | `NutritionOptionCarousel`; move it to `src/components/shared/` when a second screen needs it | Alimentação do dia |
-| List of plans, with switch, search, and "Novo programa" | `PlanList`; a new kind of plan passes its data, texts, and icon | Programas de treino, Programas alimentares |
-| Card that opens a page | `LinkCard` with `MoreActionsMenu` on the right, centered in the height of the card; its actions live in the menu | Programas |
+| List of plans, with switch, search, and "Novo programa" | `PlanList`; a new kind of plan passes its data and texts | Programas de treino, Programas alimentares |
+| Card of a list that opens a page, such as a program or a workout | `ItemCard`, the only file that builds it. Pass data: marker, name, badge, facts, renaming, order, and actions. A part without data is left out. The card decides the order, icons, and texts of the parts, and the "⋯" menu stays centered in its height | Programas de treino, Programas alimentares, Programa, Treinos |
 | Choice among a few values | `SelectField`, the list of the design system; in the schedule, `ScheduleSelect`. Older forms still use `NativeSelect` | Exercise picker |
 | Choice in a long list | `SearchSelect`: typing narrows it, and the options stay under their groups | Exercise picker |
 | Choose several values from a long list | A panel from the bottom with a search, one line per category that opens its options, and "Todos de…" for the whole category | Equipamentos no seletor de exercícios |
 | Rename where the name is | `EditableText`, a pencil beside the text | Programas, treino |
-| Order a list by dragging | `SortableList` and `SortableRow`: touch, mouse, and Alt+↑/↓ on the handle. A row that cannot move now is `fixed` and has no handle | Programa, treino |
+| Order a list by dragging | `SortableList` and `SortableRow`, from `src/components/shared/`; an `ItemCard` needs only `order` inside the `SortableList`. They move by touch, mouse, and Alt+↑/↓ on the handle. A row that cannot move now is `fixed` and has no handle | Programa, treino |
 | Set of a workout, planned or done | `TrainingSetHead` and `TrainingSetRow`; `TrainingSetPrevious` for the last result | Treino |
 | The workout, in every moment | `WorkoutContainer`, which keeps one `WorkoutScreen` with its `WorkoutExercises` mounted: creating, saved, scheduled, in progress, and completed. A saved workout opens to read, with "Iniciar treino" and "Editar"; a new one opens in the edit. "Editar" shows the removals, the rest field, and the handles | Programa, agenda, treino |
 | Switch between training and nutrition plans | `PlanDomainSwitch` | Programas |

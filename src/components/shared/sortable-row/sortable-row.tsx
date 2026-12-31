@@ -40,7 +40,7 @@ export function SortableRow({
   onMove,
   children,
 }: SortableRowProps) {
-  const t = useTranslations("programEditor");
+  const t = useTranslations("sortable");
   const { ref, handleRef } = useSortable({
     id,
     index,

@@ -3,23 +3,21 @@
 import { Badge } from "@fradelli/ui/badge";
 import { Button } from "@fradelli/ui/button";
 import { PendingButton } from "@fradelli/ui/pending-button";
-import { Copy, Dumbbell, Flame, Plus, Trash2 } from "lucide-react";
+import { Dumbbell, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { BackButton } from "@/components/shared/back-button/back-button";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog/confirm-dialog";
-import { LinkCard } from "@/components/shared/link-card/link-card";
+import { ItemCard } from "@/components/shared/item-card/item-card";
 import { Marker } from "@/components/shared/marker/marker";
-import { MoreActionsMenu } from "@/components/shared/more-actions-menu/more-actions-menu";
 import { PageHeader } from "@/components/shared/page-header/page-header";
 import { PageState } from "@/components/shared/page-state/page-state";
 import { SectionHeader } from "@/components/shared/section-header/section-header";
+import { SortableList } from "@/components/shared/sortable-list/sortable-list";
 import { trainingPlanNameMaxLength } from "@/features/training/application/manage-training-plans";
 import type { TrainingPlanWorkout } from "@/features/training/domain/training-plan-composition.types";
-import { SortableList } from "@/features/training/ui/components/sortable-list/sortable-list";
-import { SortableRow } from "@/features/training/ui/components/sortable-row/sortable-row";
 import {
   copyWorkout,
   moveItem,
@@ -92,7 +90,8 @@ export function ProgramEditor({
     window.scrollTo?.({ top: 0 });
     // A new workout already has its name focused.
     if (openId && openId === createdId) return;
-    const card = previous && document.querySelector<HTMLElement>(`[data-workout="${previous}"] a`);
+    const card =
+      previous && document.querySelector<HTMLElement>(`[data-item-card="${previous}"] a`);
     if (!openId && card) card.focus();
     else viewRef.current?.focus();
   }, [openId, createdId]);
@@ -248,86 +247,64 @@ export function ProgramEditor({
           <SortableList onMove={moveWorkout}>
             <ol className={programEditorStyles.workouts} aria-label={t("workouts")}>
               {composition.workouts.map((workout, index) => (
-                <SortableRow
+                <ItemCard
                   key={workout.id}
                   id={workout.id}
-                  index={index}
-                  name={workoutName(workout.name)}
-                  disabled={locked}
-                  onMove={moveWorkout}
-                >
-                  {(handle) => (
-                    <div data-workout={workout.id}>
-                      <LinkCard
-                        href={workoutHref(workout.id)}
-                        onOpen={(event) => {
-                          // A new tab would not have the unsaved workout.
-                          event.preventDefault();
-                          openWorkout(workout.id);
-                        }}
-                        handle={locked ? null : handle}
-                        marker={
-                          <Marker tone={workout.role === "main" ? "accent" : "neutral"}>
-                            {workout.role === "main" ? (
-                              trainingWorkoutLetter(
-                                composition.workouts
-                                  .slice(0, index)
-                                  .filter((item) => item.role === "main").length,
-                              )
-                            ) : (
-                              <Flame />
-                            )}
-                          </Marker>
+                  name={workout.name}
+                  unnamed={t("untitledWorkout")}
+                  href={workoutHref(workout.id)}
+                  onOpen={(event) => {
+                    // A new tab would not have the unsaved workout.
+                    event.preventDefault();
+                    openWorkout(workout.id);
+                  }}
+                  marker={
+                    workout.role === "main"
+                      ? {
+                          letter: trainingWorkoutLetter(
+                            composition.workouts
+                              .slice(0, index)
+                              .filter((item) => item.role === "main").length,
+                          ),
                         }
-                        title={workoutName(workout.name)}
-                        editTitle={
-                          locked
-                            ? undefined
-                            : {
-                                onSave: async (name) => {
-                                  if (!name) return t("nameRequired");
-                                  updateWorkout(workout.id, { name });
-                                  return null;
-                                },
-                                label: t("workoutName"),
-                                editLabel: (name) => t("renameItem", { name: workoutName(name) }),
-                                maxLength: trainingPlanNameMaxLength,
-                              }
+                      : "warmup"
+                  }
+                  summary={[
+                    {
+                      key: "exercises",
+                      value: t("exerciseCount", { count: workout.exercises.length }),
+                    },
+                  ]}
+                  order={{ index, fixed: locked, onMove: moveWorkout }}
+                  rename={
+                    locked
+                      ? undefined
+                      : {
+                          label: t("workoutName"),
+                          maxLength: trainingPlanNameMaxLength,
+                          onSave: async (name) => {
+                            if (!name) return t("nameRequired");
+                            updateWorkout(workout.id, { name });
+                            return null;
+                          },
                         }
-                        description={t("exerciseCount", { count: workout.exercises.length })}
-                        menu={
-                          locked ? null : (
-                            <MoreActionsMenu
-                              label={t("moreActions", { name: workoutName(workout.name) })}
-                              items={[
-                                {
-                                  key: "duplicate",
-                                  label: t("duplicateWorkout"),
-                                  icon: <Copy aria-hidden />,
-                                  onSelect: () =>
-                                    setWorkouts((workouts) =>
-                                      workouts.toSpliced(
-                                        index + 1,
-                                        0,
-                                        copyWorkout(workout, t("copyName", { name: workout.name })),
-                                      ),
-                                    ),
-                                },
-                                {
-                                  key: "delete",
-                                  label: t("deleteWorkout"),
-                                  icon: <Trash2 aria-hidden />,
-                                  destructive: true,
-                                  onSelect: () => setDeleting(workout),
-                                },
-                              ]}
-                            />
-                          )
+                  }
+                  actions={
+                    locked
+                      ? undefined
+                      : {
+                          duplicate: () =>
+                            setWorkouts((workouts) =>
+                              workouts.toSpliced(
+                                index + 1,
+                                0,
+                                copyWorkout(workout, t("copyName", { name: workout.name })),
+                              ),
+                            ),
+                          delete: () => setDeleting(workout),
                         }
-                      />
-                    </div>
-                  )}
-                </SortableRow>
+                  }
+                />
               ))}
             </ol>
           </SortableList>

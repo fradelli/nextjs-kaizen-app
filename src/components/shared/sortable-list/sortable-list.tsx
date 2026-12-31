@@ -10,7 +10,7 @@ import type { SortableListProps } from "./sortable-list.types";
 
 /** The drag area of one ordered list. Lists nest: each one moves only its own rows. */
 export function SortableList({ onMove, children }: SortableListProps) {
-  const t = useTranslations("programEditor");
+  const t = useTranslations("sortable");
   // A new descriptor would make the library register its accessibility plugin again.
   const accessibility = useMemo(
     () =>

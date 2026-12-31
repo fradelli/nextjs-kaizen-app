@@ -25,6 +25,7 @@
 
 ### Changed
 
+- The programs, the nutrition programs, and the workouts use one card, `ItemCard`, which builds every part from data (KZ-E06-T65). Its look and actions stay the same. A workout without a name shows "Treino sem nome" in the quieter color, and its field opens empty, as in a program.
 - The menu of more actions is centered in the height of the program and workout cards, like the drag handle.
 - Starting, editing, and finishing a workout keep one screen, from its program and from the schedule. The address, the scroll, the title, and the exercise cards stay, and a workout started in a program runs there (KZ-E06-T54).
 - A completed workout shows its record on the same exercise cards, where each exercise can be corrected.
@@ -57,6 +58,7 @@
 
 - The dialogs that edited one set or the rest between sets. Both are fields of the workout screen, and the rest is one value per exercise.
 - The separate read-only workout screen.
+- The code of the former program page, which no address had opened since KZ-E06-T31.
 - The dialog that confirmed the start of a workout and asked for the warm-up.
 - The exercise picker no longer saves equipment environments, by owner decision (KZ-E06-T58). Favorites and recent exercises stay.
 - The `start=1` address that started a workout on arrival.
