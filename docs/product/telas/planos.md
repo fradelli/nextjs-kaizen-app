@@ -41,7 +41,7 @@ Fluxo da primeira entrega: “Novo programa” → renomear no card (opcional) �
 | Completed | The same cards, read only, with what was recorded. "Corrigir avaliação" and "Corrigir exercício" change the record. |
 | Outro treino em andamento | Somente leitura, com o aviso de bloqueio e “Retomar”. |
 
-**One mounted screen (owner decision, 2026-12-30).** Starting and finishing a workout do not open another page, from its program or from the schedule. The address, the scroll, the exercise cards, and an open warm-up stay; only what belongs to the moment changes.
+**One mounted screen (owner decision, 2026-12-30).** Starting, editing, and finishing a workout do not open another page, from its program or from the schedule. The address, the scroll, the title, the exercise cards, and an open warm-up stay; only what belongs to the moment changes.
 
 - "Iniciar treino" starts the clock at once, before the server answers. "Finalizar treino" and "Descartar treino" take its place, and the keyboard focus moves to "Finalizar treino".
 - When the server does not answer, a line in the header says that the workout is saved on this device. Load, reps, ✓, and the note work. "Editar" and "Adicionar série" wait for the server.

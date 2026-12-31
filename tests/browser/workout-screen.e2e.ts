@@ -54,20 +54,27 @@ async function markScreen(page: Page) {
   await page.evaluate(() => {
     const article = document.querySelector<Marked>("main article")!;
     article.workoutMark = -1;
-    article
-      .querySelectorAll<Marked>('ol[aria-label="Exercícios"] > li')
-      .forEach((item, index) => (item.workoutMark = index));
+    article.querySelector<Marked>("h1")!.workoutMark = -2;
+    article.querySelectorAll<Marked>('ol[aria-label="Exercícios"] > li').forEach((item, index) => {
+      item.workoutMark = index;
+      item.querySelector<Marked>("h3")!.workoutMark = index;
+    });
   });
 }
 
 const readMarks = (page: Page) =>
   page.evaluate(() => ({
     screen: document.querySelector<Marked>("main article")?.workoutMark ?? null,
+    title: document.querySelector<Marked>("main article h1")?.workoutMark ?? null,
+    names: [
+      ...document.querySelectorAll<Marked>('main article ol[aria-label="Exercícios"] > li h3'),
+    ].map((name) => name.workoutMark ?? null),
     exercises: [
       ...document.querySelectorAll<Marked>('main article ol[aria-label="Exercícios"] > li'),
     ].map((item) => item.workoutMark ?? null),
   }));
-const kept = { screen: -1, exercises: [0, 1, 2, 3, 4, 5] };
+const order = [0, 1, 2, 3, 4, 5];
+const kept = { screen: -1, title: -2, names: order, exercises: order };
 
 /** Ends every server action, and only them, as a server that does not answer. */
 async function cutServer(page: Page) {
@@ -144,6 +151,31 @@ for (const origin of origins) {
       "true",
     );
     expect(await activities()).toHaveLength(1);
+  });
+
+  test(`${origin}: editing keeps the screen, before the start and during the workout`, async ({
+    page,
+  }) => {
+    await openWorkout(page, origin);
+    await markScreen(page);
+    const url = page.url();
+    const edit = page.getByRole("button", { name: "Editar", exact: true });
+    const field = await exercises(page).first().getByLabel("Série 1 Carga (kg)").elementHandle();
+    const openAndClose = async () => {
+      await edit.click();
+      await expect(page.getByRole("button", { name: /^Mover/ }).first()).toBeVisible();
+      expect(await readMarks(page)).toEqual(kept);
+      await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+      await expect(page.getByRole("button", { name: /^Mover/ })).toHaveCount(0);
+      expect(await readMarks(page)).toEqual(kept);
+      expect(page.url()).toBe(url);
+    };
+    await openAndClose();
+    expect(await field!.evaluate((input) => input.isConnected)).toBe(true);
+    await startButton(page).click();
+    await expect.poll(async () => (await runs()).length).toBe(1);
+    await expect(edit).toBeEnabled();
+    await openAndClose();
   });
 
   test(`${origin}: a slow server moves nothing on the screen`, async ({ page }) => {

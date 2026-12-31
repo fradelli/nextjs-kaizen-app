@@ -504,6 +504,39 @@ it("shows what changes the workout only while it is edited, and locks the record
   expect(screen.getByRole("button", { name: /^Finalizar/ })).toBeTruthy();
 });
 
+/** What a person sees as the same screen: its title, its cards, and the fields in them. */
+const screenParts = () => [
+  document.querySelector("article"),
+  document.querySelector("h1"),
+  screen.getByText("Agachamento"),
+  screen.getByText("Agachamento").closest("li"),
+  screen.getByLabelText(/^Série 1 Carga/),
+  screen.getByLabelText(/^Série 1 Carga/).closest("li"),
+];
+
+it("keeps the title, the cards, and the fields when an edit of the workout opens and closes", async () => {
+  await openRunning();
+  const parts = screenParts();
+  click("Editar");
+  expect(screen.getByRole("button", { name: /^Mover/ })).toBeTruthy();
+  screenParts().forEach((part, index) => expect(part).toBe(parts[index]));
+  click("Cancelar");
+  await act(async () => {});
+  screenParts().forEach((part, index) => expect(part).toBe(parts[index]));
+  // The drag library must leave nothing on a row that stays in place.
+  for (const row of document.querySelectorAll("li"))
+    expect(
+      row.getAttributeNames().filter((name) => /^(role|tabindex|aria-(?!label$))/.test(name)),
+    ).toEqual([]);
+});
+
+it("keeps the title when the server records the start and the name can change", async () => {
+  await start({ activity: { ...activity, planVersionId: "v1" } });
+  const title = document.querySelector("h1");
+  expect(await screen.findByRole("button", { name: /^Renomear/ })).toBeVisible();
+  expect(document.querySelector("h1")).toBe(title);
+});
+
 it("asks once, on save, where all the changes apply", async () => {
   await openRunning();
   click("Editar");

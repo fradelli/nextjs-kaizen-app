@@ -25,7 +25,7 @@
 ### Changed
 
 - The menu of more actions is centered in the height of the program and workout cards, like the drag handle.
-- Starting and finishing a workout keep one screen, from its program and from the schedule. The address, the scroll, and the exercise cards stay, and a workout started in a program runs there (KZ-E06-T54).
+- Starting, editing, and finishing a workout keep one screen, from its program and from the schedule. The address, the scroll, the title, and the exercise cards stay, and a workout started in a program runs there (KZ-E06-T54).
 - A completed workout shows its record on the same exercise cards, where each exercise can be corrected.
 - The back button of a workout leads to the page that opened it, also while the workout runs. Without one, it follows the address.
 - The workout screen shows the name of the workout above its totals and muscle map.

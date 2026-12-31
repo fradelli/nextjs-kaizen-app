@@ -261,19 +261,20 @@ export function WorkoutExercise({
                                   onEdit={editSet}
                                 />
                               );
-                              return editing ? (
+                              return (
                                 <WorkoutSetTools
                                   name={setName(row)}
-                                  onRemove={() =>
-                                    record?.set(item, row.index).confirmed
-                                      ? setRemoving(row)
-                                      : removeSet(row.set.id)
+                                  onRemove={
+                                    editing
+                                      ? () =>
+                                          record?.set(item, row.index).confirmed
+                                            ? setRemoving(row)
+                                            : removeSet(row.set.id)
+                                      : undefined
                                   }
                                 >
                                   {fields}
                                 </WorkoutSetTools>
-                              ) : (
-                                fields
                               );
                             }}
                           </SortableRow>
