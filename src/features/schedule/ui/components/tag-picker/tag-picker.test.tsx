@@ -60,11 +60,14 @@ describe("optional tag", () => {
     fireEvent.change(name, { target: { value: "Hobby" } });
     fireEvent.submit(name.closest("form")!);
     await waitFor(() => expect(onChange).toHaveBeenCalledExactlyOnceWith("hobby"));
-    expect(state.saveMutation).toHaveBeenCalledWith({
-      kind: "create_tag",
-      name: "Hobby",
-      colorKey: "purple",
-    });
+    expect(state.saveMutation).toHaveBeenCalledWith(
+      {
+        kind: "create_tag",
+        name: "Hobby",
+        colorKey: "purple",
+      },
+      expect.objectContaining({ onRefused: expect.any(Function) }),
+    );
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 

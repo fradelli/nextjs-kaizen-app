@@ -673,6 +673,11 @@
   "common": {
     "initialStructure": "Estrutura inicial"
   },
+  "forms": {
+    "wrongFields": "{count, plural, one {# campo precisa} other {# campos precisam}} de ajuste antes de salvar.",
+    "required": "Preencha este campo.",
+    "tooLong": "Use no máximo {maximum} caracteres."
+  },
   "schedule": {
     "tasks": "Tarefas",
     "activityPanel": "Atividade",
@@ -720,7 +725,11 @@
       "unavailable": "Não foi possível salvar. Tente novamente.",
       "conflict": "Os dados mudaram. Confira antes de salvar.",
       "occupied": "Este horário já está ocupado dentro do bloco.",
-      "invalid": "Confira o período e os campos informados."
+      "invalid": "Confira o período e os campos informados.",
+      "invalidDate": "Informe uma data válida.",
+      "endBeforeStart": "O fim precisa ser depois do início.",
+      "outsideBlock": "O horário não cabe neste bloco.",
+      "fixedTagName": "O nome desta tag não pode mudar."
     },
     "colors": {
       "purple": "Roxo",

@@ -11,6 +11,7 @@ import type {
   ScheduleResult,
   SchedulePatch,
 } from "../../../../application/schedule-command";
+import { toast } from "@fradelli/ui/toast";
 vi.mock("@fradelli/ui/toast", () => ({ toast: { add: vi.fn() } }));
 afterEach(cleanup);
 const command: ScheduleCommandInput = {
@@ -87,4 +88,31 @@ it("retries an uncertain gesture with its original operation ID without confirmi
   });
   expect(mutate.mock.calls[0][0]).toEqual(mutate.mock.calls[1][0]);
   expect(applyPatch).toHaveBeenCalledOnce();
+});
+
+it("gives the reason of a refused write to the form that asked for it", async () => {
+  vi.mocked(toast.add).mockClear();
+  const mutate = vi
+    .fn()
+    .mockResolvedValueOnce({ status: "invalid", code: "occupied" })
+    .mockResolvedValueOnce({ status: "conflict", code: "revision_changed" })
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue({ status: "missing", code: "activity_missing" });
+  const { result } = renderHook(() =>
+    useScheduleMutations({ mutate, applyPatch: vi.fn(), closeEditor: vi.fn() }),
+  );
+  const onRefused = vi.fn();
+  const save = () => act(() => result.current.saveMutation(command, { onRefused }));
+  for (const refusal of [
+    { error: "occupied", code: "occupied" },
+    { error: "conflict", code: "revision_changed" },
+    { error: "unavailable" },
+  ]) {
+    await expect(save()).resolves.toBeNull();
+    expect(onRefused).toHaveBeenLastCalledWith(refusal);
+  }
+  expect(toast.add).not.toHaveBeenCalled();
+  // The form may leave the screen with the missing record.
+  await save();
+  expect(toast.add).toHaveBeenCalledOnce();
 });
