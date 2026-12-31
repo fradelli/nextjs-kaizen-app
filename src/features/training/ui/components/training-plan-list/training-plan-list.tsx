@@ -1,6 +1,5 @@
 "use client";
 
-import { Dumbbell } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { PlanList } from "@/components/shared/plan-list/plan-list";
@@ -24,7 +23,6 @@ export function TrainingPlanList({ plans, actions, createPlan }: TrainingPlanLis
       listLabel={t("listLabel")}
       emptyTitle={t("emptyTitle")}
       emptyDescription={t("emptyDescription")}
-      icon={<Dumbbell />}
       plans={plans.map((plan) => ({
         planId: plan.planId,
         planVersionId: plan.id,

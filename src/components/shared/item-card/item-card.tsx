@@ -1,0 +1,126 @@
+"use client";
+
+import { Badge } from "@fradelli/ui/badge";
+import { Card, CardDescription, CardTitle } from "@fradelli/ui/card";
+import { CircleCheck, Copy, Dumbbell, Flame, Salad, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { type ReactNode, useRef } from "react";
+
+import { EditableText } from "@/components/shared/editable-text/editable-text";
+import { Marker } from "@/components/shared/marker/marker";
+import { MetaList } from "@/components/shared/meta-list/meta-list";
+import { MoreActionsMenu } from "@/components/shared/more-actions-menu/more-actions-menu";
+import { SortableRow } from "@/components/shared/sortable-row/sortable-row";
+import { itemCardStyles } from "./item-card.styles";
+import type { ItemCardAction, ItemCardProps } from "./item-card.types";
+
+const markerIcons = { training: <Dumbbell />, nutrition: <Salad />, warmup: <Flame /> };
+
+// The order of the menu; the destructive action comes last.
+const menuActions: readonly ItemCardAction[] = ["activate", "duplicate", "delete"];
+const actionIcons = {
+  activate: <CircleCheck aria-hidden />,
+  duplicate: <Copy aria-hidden />,
+  delete: <Trash2 aria-hidden />,
+};
+
+/**
+ * One program or workout of a list: the list item with its drag handle, marker, name with a
+ * pencil, badge, facts, and "⋯" menu. It builds every part from data, so all the lists show the
+ * same card; a part without data is left out. The whole card is the link that opens the item.
+ */
+export function ItemCard({
+  id,
+  name,
+  unnamed = "",
+  href,
+  onOpen,
+  marker,
+  badge,
+  summary,
+  rename,
+  order,
+  actions,
+}: ItemCardProps) {
+  const t = useTranslations("itemCard");
+  const menuRef = useRef<HTMLButtonElement>(null);
+  const shownName = name || unnamed;
+  const offered = menuActions.filter((action) => actions?.[action]);
+
+  function renderLink(text: string | null) {
+    return (
+      <Link
+        href={href}
+        onClick={onOpen}
+        className={text ? itemCardStyles.link : `${itemCardStyles.link} ${itemCardStyles.muted}`}
+      >
+        {text || unnamed}
+      </Link>
+    );
+  }
+
+  function renderCard(handle: ReactNode) {
+    return (
+      <Card surface="solid" size="sm" className={itemCardStyles.root} data-item-card={id}>
+        <div className={itemCardStyles.row}>
+          {handle}
+          <Marker tone={marker === "warmup" ? "neutral" : "accent"}>
+            {typeof marker === "string" ? markerIcons[marker] : marker.letter}
+          </Marker>
+          <div className={itemCardStyles.content}>
+            <CardTitle className={itemCardStyles.heading}>
+              {rename ? (
+                <EditableText
+                  {...rename}
+                  value={name || null}
+                  editLabel={(text) => t("rename", { name: text || unnamed })}
+                  placeholder={unnamed}
+                >
+                  {renderLink}
+                </EditableText>
+              ) : (
+                renderLink(name)
+              )}
+              {badge ? (
+                <span className={itemCardStyles.badge}>
+                  <Badge variant="success">{badge}</Badge>
+                </span>
+              ) : null}
+            </CardTitle>
+            <CardDescription>
+              <MetaList items={summary} />
+            </CardDescription>
+          </div>
+          {offered.length ? (
+            <MoreActionsMenu
+              label={t("moreActions", { name: shownName })}
+              triggerRef={menuRef}
+              items={offered.map((action) => ({
+                key: action,
+                label: t(action),
+                icon: actionIcons[action],
+                destructive: action === "delete",
+                onSelect: () => actions?.[action]?.(menuRef),
+              }))}
+            />
+          ) : null}
+        </div>
+      </Card>
+    );
+  }
+
+  return order ? (
+    <SortableRow
+      id={id}
+      index={order.index}
+      name={shownName}
+      fixed={order.fixed}
+      onMove={order.onMove}
+    >
+      {renderCard}
+    </SortableRow>
+  ) : (
+    <li>{renderCard(null)}</li>
+  );
+}

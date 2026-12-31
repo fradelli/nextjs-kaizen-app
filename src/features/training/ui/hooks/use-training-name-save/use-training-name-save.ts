@@ -6,16 +6,7 @@ import { useTranslations } from "next-intl";
 import { trainingPlanNameMaxLength } from "@/features/training/application/manage-training-plans";
 import { trainingPlanFailureMessageKey } from "@/features/training/ui/lib/training-plan-feedback";
 import type { TrainingPlanManagementAction } from "@/features/training/ui/training-plan-action.types";
-import type { TrainingNameSave, TrainingNameTarget } from "./use-training-name-save.types";
-
-/** Saves the name of one plan or workout, known when the component renders. */
-export function useTrainingNameSave(
-  action: TrainingPlanManagementAction | undefined,
-  target: TrainingNameTarget,
-): TrainingNameSave {
-  const save = useTrainingNameSaver(action);
-  return (name) => save(target, name);
-}
+import type { TrainingNameTarget } from "./use-training-name-save.types";
 
 /**
  * Saves a plan or workout name through its rename action and refreshes the page once saved.

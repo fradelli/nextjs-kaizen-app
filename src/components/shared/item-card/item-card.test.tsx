@@ -1,0 +1,104 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "../../../../tests/support/render-localized";
+import { SortableList } from "../sortable-list/sortable-list";
+import { ItemCard } from "./item-card";
+import type { ItemCardProps } from "./item-card.types";
+
+afterEach(cleanup);
+
+const program: ItemCardProps = {
+  id: "p1",
+  name: "Força",
+  unnamed: "Programa sem nome",
+  href: "/programs/1",
+  marker: "training",
+  summary: [{ key: "summary", value: "3 treinos" }],
+};
+const rename = { label: "Nome do programa", onSave: vi.fn(async () => null) };
+
+describe("ItemCard", () => {
+  it("opens its page from the name, and leaves out every part without data", () => {
+    render(<ItemCard {...program} />);
+    const item = screen.getByRole("listitem");
+    expect(screen.getByRole("link", { name: "Força" })).toHaveAttribute("href", "/programs/1");
+    expect(item).toHaveTextContent(/^Força3 treinos$/);
+    expect(item.querySelector('[data-slot="card"]')).toHaveAttribute("data-surface", "solid");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("builds the handle, marker, name, pencil, badge, facts, and menu in one order", () => {
+    render(
+      <SortableList onMove={vi.fn()}>
+        <ItemCard
+          {...program}
+          marker={{ letter: "A" }}
+          badge="Principal"
+          rename={rename}
+          order={{ index: 0, onMove: vi.fn() }}
+          actions={{ delete: vi.fn() }}
+        />
+      </SortableList>,
+    );
+    const item = screen.getByRole("listitem");
+    expect(item).toHaveTextContent(/^AForçaPrincipal3 treinos$/);
+    expect(screen.getAllByRole("button").map((button) => button.ariaLabel)).toEqual([
+      "Mover Força",
+      "Renomear Força",
+      "Mais ações: Força",
+    ]);
+    for (const button of screen.getAllByRole("button"))
+      expect(screen.getByRole("link").contains(button)).toBe(false);
+  });
+
+  it("shows one quiet name for an item without a name, and edits it from empty", () => {
+    render(<ItemCard {...program} name="" rename={rename} actions={{ delete: vi.fn() }} />);
+    expect(screen.getByRole("link", { name: "Programa sem nome" })).toHaveClass(
+      "text-muted-foreground",
+    );
+    expect(screen.getByRole("button", { name: "Mais ações: Programa sem nome" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Renomear Programa sem nome" }));
+    expect(screen.getByRole("textbox", { name: "Nome do programa" })).toHaveValue("");
+  });
+
+  it("keeps one order of actions and gives each one the menu button", async () => {
+    const activate = vi.fn();
+    render(<ItemCard {...program} actions={{ delete: vi.fn(), duplicate: vi.fn(), activate }} />);
+    const trigger = screen.getByRole("button", { name: "Mais ações: Força" });
+    fireEvent.click(trigger);
+    const items = await screen.findAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Definir como principal",
+      "Duplicar",
+      "Excluir",
+    ]);
+    fireEvent.click(items[0]!);
+    await waitFor(() => expect(activate).toHaveBeenCalledOnce());
+    expect(activate.mock.calls[0]![0].current).toBe(trigger);
+  });
+
+  it("moves with Alt and the arrows, and has no handle while it is fixed", () => {
+    const onMove = vi.fn();
+    const card = (fixed: boolean) => (
+      <SortableList onMove={onMove}>
+        <ItemCard {...program} order={{ index: 1, fixed, onMove }} />
+      </SortableList>
+    );
+    const { rerender } = render(card(false));
+    fireEvent.keyDown(screen.getByRole("button", { name: "Mover Força" }), {
+      key: "ArrowUp",
+      altKey: true,
+    });
+    expect(onMove).toHaveBeenCalledWith(1, 0);
+    const link = screen.getByRole("link");
+    rerender(card(true));
+    expect(screen.queryByRole("button", { name: "Mover Força" })).toBeNull();
+    expect(screen.getByRole("link")).toBe(link);
+  });
+});

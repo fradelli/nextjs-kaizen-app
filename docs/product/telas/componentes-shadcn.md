@@ -30,15 +30,15 @@ Shared composition built on `@fradelli/ui`, in `src/components/shared/`:
 | `PageHeader`, `PageTitle` | Kaizen composition | Plan page | Unit test; the 40 px marker centers on the title and description |
 | `SectionHeader` | Kaizen composition | Plan page sections | Unit test |
 | `Marker` | Theme surface and foreground tokens | Plan header, plan cards, workout and warm-up cards | Unit test |
-| `LinkCard` | `Card` (`surface="solid"`, `size="sm"`) | Plan cards, workout and warm-up cards | Unit test; no chevron |
+| `ItemCard` | `Card` (`surface="solid"`, `size="sm"`), `Badge` | Plan cards, workout and warm-up cards | Unit test; no chevron |
 | `MetaList` | Kaizen composition | Workout and warm-up cards | Unit test |
-| `MoreActionsMenu` | `DropdownMenu`, `Button` | Plan header, every link card | Unit test; "Excluir" opens `PlanDeleteDialog`, or the notice for the active plan |
+| `MoreActionsMenu` | `DropdownMenu`, `Button` | Plan header, every item card | Unit test; "Excluir" opens `PlanDeleteDialog`, or the notice for the active plan |
 | `PageState` | `Empty` | Not found, the nutrition placeholder, empty plan list, plan without workouts | Unit test |
 | `TrainingDuration` | Theme tokens | Active timer, plan workout page | Unit test |
 
 Exceptions kept, with their reason:
 
-- `LinkCard` hover sets `bg-surface-interactive`: the DS card has no interactive state (DS gap).
+- `ItemCard` hover sets `bg-surface-interactive`: the DS card has no interactive state (DS gap).
 - The plan workout page and the workout screen give their cards the page background: the DS card has no surface that matches the page (DS gap).
 - `text-xs` stays where the guide asks for 12/16 captions: the DS has no caption token (DS gap).
 - `/workout/activity/[occurrenceKey]` is a page inside the app shell, in the column of `PageLayout` (owner decision, 2026-12-30). It no longer opens over another page.

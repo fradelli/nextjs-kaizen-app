@@ -43,7 +43,6 @@ function setup(overrides: Partial<PlanListProps> = {}) {
     listLabel: "Lista",
     emptyTitle: "Nenhum programa",
     emptyDescription: "Vazio",
-    icon: null,
     plans: [strength, unnamed],
     nameMaxLength: 80,
     rename: vi.fn(async () => null),

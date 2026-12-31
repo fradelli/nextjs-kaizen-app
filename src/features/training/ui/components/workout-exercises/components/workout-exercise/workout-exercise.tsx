@@ -10,8 +10,8 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog/confirm-dialog
 import { MoreActionsMenu } from "@/components/shared/more-actions-menu/more-actions-menu";
 import type { TrainingPlanSet } from "@/features/training/domain/training-plan-composition.types";
 import { trainingPlanLimits } from "@/features/training/domain/training-plan-composition.rules";
-import { SortableList } from "@/features/training/ui/components/sortable-list/sortable-list";
-import { SortableRow } from "@/features/training/ui/components/sortable-row/sortable-row";
+import { SortableList } from "@/components/shared/sortable-list/sortable-list";
+import { SortableRow } from "@/components/shared/sortable-row/sortable-row";
 import { trainingExerciseStyles } from "@/features/training/ui/components/training-day-page/components/training-session/components/training-exercise/training-exercise.styles";
 import {
   trainingExerciseStatus,

@@ -1,4 +1,4 @@
-export const linkCardStyles = {
+export const itemCardStyles = {
   // The title link covers the card, so the whole card opens its page. The hover is the one
   // state the design system card has no recipe for yet (DS gap: interactive card).
   root: "relative transition-colors hover:bg-surface-interactive",
@@ -8,5 +8,5 @@ export const linkCardStyles = {
   link: "fd-focus-managed rounded-sm outline-none after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-focus-ring",
   muted: "text-muted-foreground",
   // Above the link, so a badge never hides the card's own click target.
-  extras: "relative z-10 inline-flex items-center gap-1",
+  badge: "relative z-10 inline-flex items-center gap-1",
 } as const;

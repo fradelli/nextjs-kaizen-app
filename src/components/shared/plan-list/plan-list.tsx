@@ -8,19 +8,19 @@ import { useTranslations } from "next-intl";
 import { type RefObject, useId, useRef, useState } from "react";
 
 import { ConfirmDialog } from "@/components/shared/confirm-dialog/confirm-dialog";
+import { ItemCard } from "@/components/shared/item-card/item-card";
 import { PageLayout } from "@/components/shared/page-layout/page-layout";
 import { PageState } from "@/components/shared/page-state/page-state";
 import { PlanActivateDialog } from "@/components/shared/plan-activate-dialog/plan-activate-dialog";
 import { PlanDeleteDialog } from "@/components/shared/plan-delete-dialog/plan-delete-dialog";
 import { PlanDomainSwitch } from "@/components/shared/plan-domain-switch/plan-domain-switch";
-import { PlanCard } from "./components/plan-card/plan-card";
 import { planListStyles } from "./plan-list.styles";
 import type { PlanListItem, PlanListProps } from "./plan-list.types";
 import { filterPlansByName } from "./plan-list.utils";
 
 /**
  * The page of the plans of one kind: switch, search, "Novo programa", and one card per plan. Training
- * and nutrition show this same page; only the texts, the icon, and the actions behind it differ.
+ * and nutrition show this same page; only the texts and the actions behind it differ.
  */
 export function PlanList({
   domain,
@@ -28,7 +28,6 @@ export function PlanList({
   listLabel,
   emptyTitle,
   emptyDescription,
-  icon,
   plans,
   newPlanHref,
   createPlan,
@@ -145,18 +144,27 @@ export function PlanList({
       ) : (
         <ul className={planListStyles.plans} aria-label={listLabel}>
           {visiblePlans.map((plan) => (
-            <li key={plan.planId}>
-              <PlanCard
-                key={created === plan.planId ? "new" : "existing"}
-                initiallyEditing={created === plan.planId}
-                plan={plan}
-                icon={icon}
-                nameMaxLength={nameMaxLength}
-                rename={rename}
-                onActivate={(trigger) => open("activate", plan, trigger)}
-                onDelete={(trigger) => open("delete", plan, trigger)}
-              />
-            </li>
+            <ItemCard
+              // A plan just created mounts again, with its suggested name open to edit.
+              key={created === plan.planId ? `${plan.planId}-new` : plan.planId}
+              id={plan.planId}
+              name={plan.name}
+              unnamed={t("unnamedPlan")}
+              href={plan.href}
+              marker={domain}
+              badge={plan.active ? t("active") : undefined}
+              summary={[{ key: "summary", value: plan.summary }]}
+              rename={{
+                initiallyEditing: created === plan.planId,
+                label: t("nameLabel"),
+                maxLength: nameMaxLength,
+                onSave: (name) => rename(plan, name),
+              }}
+              actions={{
+                activate: plan.active ? undefined : (trigger) => open("activate", plan, trigger),
+                delete: (trigger) => open("delete", plan, trigger),
+              }}
+            />
           ))}
         </ul>
       )}
