@@ -10,7 +10,7 @@ export type RunInput = {
   activityId: string;
   civilDate: string;
   startedAt: string;
-  kind: "start" | "pause" | "resume" | "discard" | "edit";
+  kind: "pause" | "resume" | "discard" | "edit";
   revision?: number;
   /** The changes of one edit, in order; the last list is the result. */
   steps?: readonly RunStep[];

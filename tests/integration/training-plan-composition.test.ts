@@ -560,7 +560,8 @@ describe("training plan creation and editing with PostgreSQL", () => {
 
 it("isolates a temporary rest from the next permanent change and the completion snapshot", () =>
   withImportDatabase(async (client) => {
-    const { updateRun } = await import("@/features/training/data/workout-run-repository");
+    const { startWorkoutRun, updateRun } =
+      await import("@/features/training/data/workout-run-repository");
     const { completeWorkoutRun } = await import("@/features/training/data/complete-workout-run");
     const fixture = await client.$transaction((tx) => createDatabaseFixture(tx));
     const workspaceId = fixture.workspace.id;
@@ -592,9 +593,11 @@ it("isolates a temporary rest from the next permanent change and the completion 
       civilDate: fixture.date.toISOString().slice(0, 10),
       startedAt: new Date().toISOString(),
     };
-    const start = await updateRun(client, workspaceId, { ...input, kind: "start" });
-    expect(start.status).toBe("ok");
-    const exercise = start.exercises![0]!;
+    const start = await client.$transaction((tx) =>
+      startWorkoutRun(tx, { workspaceId, planRevision: null, ...input }),
+    );
+    if (start.status !== "started") throw new Error(start.status);
+    const exercise = start.exercises[0]!;
     const change = { kind: "editSet", exerciseId: exercise.id, setId: "set-2" };
     const next = [
       {

@@ -53,7 +53,7 @@ Limits of this storage:
 
 ## What the code already does
 
-- A running workout is written to `localStorage` on every change (`use-training-activity-draft.ts`). Sets, load, timer, and pauses need no network; only finishing does.
+- A running workout is written to `localStorage` on every change (`use-training-activity-draft.ts`). The start, sets, load, timer, and pauses need no network. The start is sent again until the server records it. Editing the workout and finishing it need the network.
 - The feedback typed when finishing is in `sessionStorage` (`use-training-activity-completion-draft.ts`), which is lost when the installed app closes.
 - Finishing the same workout twice is safe: the server compares the request with the saved execution and returns the saved result (`completeTrainingActivityFromDraft`).
 - Schedule commands carry an `operationId`, and `AgendaMutationReceipt` returns the first result on a replay. The client queue and its operation IDs live in memory (`use-schedule-mutations.ts`).

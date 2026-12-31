@@ -6,19 +6,21 @@ import { getActiveTrainingPlan } from "../application/get-active-training-plan";
 import { getPublicTrainingPlan } from "../application/get-public-training-plan";
 import { getTrainingPlan } from "../application/get-training-plan";
 import { listTrainingPlans } from "../application/list-training-plans";
-import { getTodayScheduledTrainingStarts } from "../application/resolve-scheduled-training-starts";
 import { getTrainingDay } from "../application/get-training-day";
 import { getTrainingWeek } from "../application/get-training-week";
 import type {
   PublicTrainingPlanDto,
-  ScheduledTrainingStartsDto,
+  TrainingActivityDto,
   TrainingDayDto,
   TrainingDayPageQueryResult,
   TrainingPlanDetailDto,
   TrainingPlanListItemDto,
 } from "../application/training-dto";
+import type { WorkoutActivityDto } from "../application/workout-activity.types";
+import type { TrainingPlanWorkout } from "../domain/training-plan-composition.types";
 import { TrainingProjectionError } from "../domain/training-projection.error";
 import { PrismaTrainingPlanCatalogRepository } from "./prisma-training-plan-catalog-repository";
+import { readVersionWorkout } from "./prisma-training-plan-composition-repository";
 import { PrismaTrainingRepository } from "./prisma-training-repository";
 
 export async function queryPublicTrainingPlan(): Promise<PublicTrainingPlanDto> {
@@ -54,20 +56,29 @@ export async function queryActiveTrainingPlan(): Promise<TrainingPlanDetailDto |
   });
 }
 
-/**
- * Today's scheduled plan workouts. A schedule that cannot be projected offers none, and starting
- * then adds the workout instead of opening it.
- */
-export async function queryTodayScheduledTrainingStarts(): Promise<ScheduledTrainingStartsDto> {
-  try {
-    return await getTodayScheduledTrainingStarts({
-      repository: new PrismaTrainingRepository(getDatabaseClient()),
-      resolveWorkspace: resolveFixedWorkspace,
-    });
-  } catch (error) {
-    if (error instanceof TrainingProjectionError) return {};
-    throw error;
-  }
+/** The composition of the workout an activity follows, with the name it has now. */
+export async function queryActivityWorkout(
+  activity: TrainingActivityDto,
+): Promise<TrainingPlanWorkout | null> {
+  if (!activity.structured || !activity.planVersionId) return null;
+  const { sessionId, name } = activity.structured.main;
+  const workout = await readVersionWorkout(getDatabaseClient(), {
+    workspaceId: resolveFixedWorkspace().workspaceId,
+    planVersionId: activity.planVersionId,
+    workoutId: sessionId,
+  });
+  return workout && { ...workout, name };
+}
+
+/** One workout of the schedule, or `null` when the day no longer has it. */
+export async function queryWorkoutActivity(
+  input: Readonly<{ activityId: string; civilDate: string }>,
+): Promise<WorkoutActivityDto | null> {
+  const result = await queryFixedWorkspaceTrainingDayPage(input.civilDate);
+  if (result.status !== "ready") return null;
+  const activity = result.day.activities.find((item) => item.id === input.activityId);
+  const workout = activity && (await queryActivityWorkout(activity));
+  return workout ? { activity, civilDate: input.civilDate, workout } : null;
 }
 
 export async function queryFixedWorkspaceTrainingDay(civilDate: string): Promise<TrainingDayDto> {

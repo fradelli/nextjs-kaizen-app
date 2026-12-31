@@ -11,6 +11,7 @@ import {
 import { parseTrainingExerciseBlock } from "./parse-training-exercise-block";
 import { readTrainingExerciseHistory } from "./read-training-exercise-history";
 import { completeWorkoutRun } from "./complete-workout-run";
+import { startWorkoutRun } from "./workout-run-repository";
 import "server-only";
 
 import { isSameTrainingSport } from "../domain/training-sport.rules";
@@ -245,7 +246,7 @@ export class PrismaTrainingRepository
   async startTrainingWorkout(
     input: StartTrainingWorkoutCommand,
   ): Promise<StartTrainingWorkoutResult> {
-    // The request ID becomes the activity ID, so a replay finds the first attempt instead of adding.
+    // A replay finds the activity and the run of the first attempt instead of adding others.
     for (let attempt = 0; ; attempt++) {
       try {
         return await this.client.$transaction(
@@ -253,6 +254,7 @@ export class PrismaTrainingRepository
           { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
         );
       } catch (error) {
+        if (error instanceof RefusedStart) return error.result;
         const code = readErrorCode(error);
         if (code !== "P2002" && code !== "P2034") throw error;
         if (attempt >= 2) return conflict();
@@ -663,86 +665,125 @@ async function createManualTrainingActivity(
   return activity;
 }
 
-/**
- * Start a plan workout today: replay the same request, open the workout already scheduled today
- * and not finished, or add it at the nearest quarter hour through the add-activity path.
- */
+type StartRefusal = Exclude<StartTrainingWorkoutResult, Readonly<{ status: "started" }>>;
+
+/** Rolls the transaction back, so a refused start leaves nothing on the schedule. */
+class RefusedStart extends Error {
+  constructor(readonly result: StartRefusal) {
+    super(result.status);
+  }
+}
+
+/** Put the workout on the schedule, when it is not there yet, and start its run. */
 async function startTrainingWorkoutInTransaction(
   transaction: Prisma.TransactionClient,
   input: StartTrainingWorkoutCommand,
 ): Promise<StartTrainingWorkoutResult> {
-  const civilDate = toCivilDateDatabaseValue(input.civilDate);
-  const replay = await transaction.trainingDayActivity.findFirst({
-    where: { id: input.requestId, workspaceId: input.workspaceId },
-    select: { civilDate: true, deletedAt: true },
+  await transaction.$queryRaw`SELECT id FROM workspace WHERE id = ${input.workspaceId}::uuid FOR UPDATE`;
+  const activity = await findOrAddStartedActivity(transaction, input);
+  const run = await startWorkoutRun(transaction, {
+    workspaceId: input.workspaceId,
+    ...activity,
+    planRevision: input.planRevision,
+    startedAt: input.startedAt,
   });
-  if (replay) {
-    return replay.deletedAt
-      ? notFound("Este treino foi removido da agenda.")
-      : started(input.requestId, toCivilDateString(replay.civilDate), false);
+  if (run.status !== "started")
+    throw new RefusedStart(
+      run.status === "invalid" ? invalid("Não foi possível iniciar este treino.") : run,
+    );
+  const { revision } = await transaction.trainingDayActivity.findUniqueOrThrow({
+    where: { workspaceId_id: { workspaceId: input.workspaceId, id: activity.activityId } },
+    select: { revision: true },
+  });
+  return {
+    status: "started",
+    ...activity,
+    activityRevision: revision,
+    run: { revision: run.revision, exercises: run.exercises },
+  };
+}
+
+/**
+ * The activity of the start: the one with its ID, the one scheduled or projected that day for the
+ * same workout, or a new one at the nearest quarter hour of the press.
+ */
+async function findOrAddStartedActivity(
+  transaction: Prisma.TransactionClient,
+  input: StartTrainingWorkoutCommand,
+): Promise<Readonly<{ activityId: string; civilDate: CivilDate }>> {
+  const { workspaceId, activityId, sessionId } = input;
+  await materializeProjectedActivity(transaction, input);
+  const known = await transaction.trainingDayActivity.findFirst({
+    where: { id: activityId, workspaceId },
+    select: {
+      civilDate: true,
+      deletedAt: true,
+      status: true,
+      session: { select: { sessionId: true } },
+    },
+  });
+  if (known) {
+    if (known.deletedAt) throw new RefusedStart(notFound("Este treino foi removido da agenda."));
+    if (known.status === "completed" || known.status === "skipped")
+      throw new RefusedStart(invalid("Este treino já foi finalizado."));
+    if (known.session?.sessionId !== sessionId)
+      throw new RefusedStart(invalid("Esta atividade agora é de outro treino.", "sessionId"));
+    return { activityId, civilDate: parseCivilDate(toCivilDateString(known.civilDate)) };
   }
-  const plan = await findActiveTrainingPlanRow(transaction, input.workspaceId);
+
+  const { civilDate, minute } = input.startedOn;
+  const day = { workspaceId, civilDate };
+  const plan = await findActiveTrainingPlanRow(transaction, workspaceId);
   const session = plan?.trainingSessionDefinition_plan.find(
-    (candidate) => candidate.sessionId === input.sessionId && candidate.assignmentRole === "main",
+    (candidate) => candidate.sessionId === sessionId && candidate.assignmentRole === "main",
   );
-  if (!plan || !session) {
-    return invalid("O treino selecionado não pertence ao programa ativo.", "sessionId");
-  }
+  if (!plan || !session)
+    throw new RefusedStart(
+      invalid("O treino selecionado não pertence ao programa ativo.", "sessionId"),
+    );
   const scheduled = await transaction.trainingDayActivity.findFirst({
     where: {
-      workspaceId: input.workspaceId,
-      civilDate,
+      workspaceId,
+      civilDate: toCivilDateDatabaseValue(civilDate),
       role: "primary",
       type: "structured_training",
       deletedAt: null,
       status: { notIn: ["completed", "skipped"] },
-      session: { sessionId: input.sessionId },
+      session: { sessionId },
     },
     orderBy: [{ plannedStartMinute: "asc" }, { createdAt: "asc" }],
     select: { id: true },
   });
-  if (scheduled) return started(scheduled.id, input.civilDate, false);
-  const schedule = await readScheduledTrainingDay(transaction, input);
+  if (scheduled) return { activityId: scheduled.id, civilDate };
+  const schedule = await readScheduledTrainingDay(transaction, day);
   const projected = schedule?.activities.find(
     (activity) =>
       activity.type === "structured_training" &&
       schedule.plan.trainingSessionDefinition_plan.find(
         (candidate) => candidate.id === activity.sessionDefinitionId,
-      )?.sessionId === input.sessionId,
+      )?.sessionId === sessionId,
   );
-  if (projected?.id) return started(projected.id, input.civilDate, false);
+  if (projected?.id) {
+    await materializeProjectedActivity(transaction, { ...day, activityId: projected.id });
+    return { activityId: projected.id, civilDate };
+  }
 
-  const interval = planTrainingStartToday(input.currentMinute, session.targetDurationMinutes);
+  const interval = planTrainingStartToday(minute, session.targetDurationMinutes);
   const command: AddTrainingActivityCommand = {
-    workspaceId: input.workspaceId,
-    civilDate: input.civilDate,
+    ...day,
     type: "structured_training",
     name: session.name,
     sport: null,
-    sessionId: input.sessionId,
+    sessionId,
     plannedStartTime: formatPlannedClock(interval.plannedStartMinute),
     plannedEndTime: formatPlannedClock(interval.plannedEndMinute),
   };
   const activityData = validateActivitySchedule(command);
-  if ("status" in activityData) return activityData;
+  if ("status" in activityData) throw new RefusedStart(activityData);
   const definition = await resolveActivityDefinition(transaction, command);
-  if ("status" in definition) return definition;
-  await createManualTrainingActivity(
-    transaction,
-    command,
-    activityData,
-    definition,
-    input.requestId,
-  );
-  return started(input.requestId, input.civilDate, true);
-}
-
-function started(
-  activityId: string,
-  civilDate: string,
-  created: boolean,
-): StartTrainingWorkoutResult {
-  return { status: "started", activityId, civilDate: parseCivilDate(civilDate), created };
+  if ("status" in definition) throw new RefusedStart(definition);
+  await createManualTrainingActivity(transaction, command, activityData, definition, activityId);
+  return { activityId, civilDate };
 }
 
 function hasTrainingSession(activity: {

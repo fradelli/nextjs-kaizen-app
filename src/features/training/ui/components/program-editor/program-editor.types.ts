@@ -1,12 +1,13 @@
 import type { CatalogOption } from "@/features/training/application/catalog.types";
-import type { ScheduledTrainingStartsDto } from "@/features/training/application/training-dto";
 import type {
   SaveTrainingPlanResult,
   TrainingPlanCompositionSnapshot,
 } from "@/features/training/application/training-plan-composition.types";
 import type { TrainingExerciseHistory } from "@/features/training/domain/training-day.types";
 import type { TrainingPlanComposition } from "@/features/training/domain/training-plan-composition.types";
-import type { TrainingWorkoutStartAction } from "@/features/training/ui/training-action.types";
+import type { WorkoutActivityDto } from "@/features/training/application/workout-activity.types";
+import type { WorkoutActions } from "@/features/training/ui/training-action.types";
+import type { ReadWorkout } from "./components/program-workout/program-workout.types";
 import type { TrainingWorkoutOrigin } from "@/features/training/ui/lib/training-workout-origin/training-workout-origin";
 
 export type ProgramEditorSave = (
@@ -27,8 +28,10 @@ export type ProgramEditorSnapshot = TrainingPlanCompositionSnapshot &
     resumeHref?: string | null;
   }>;
 export type ProgramEditorProps = Readonly<{
-  startAction: TrainingWorkoutStartAction;
-  scheduledStarts?: ScheduledTrainingStartsDto;
+  workoutActions: WorkoutActions;
+  /** The workout in progress, when it belongs to this program. */
+  running?: WorkoutActivityDto | null;
+  readWorkout: ReadWorkout;
   /** `null` creates a program. */
   snapshot: ProgramEditorSnapshot | null;
   /** The catalog items the composition already uses. */

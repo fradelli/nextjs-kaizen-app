@@ -5,5 +5,6 @@ export type WorkoutSetToolsProps = Readonly<{
   name: string;
   /** The row of the set. */
   children: ReactNode;
-  onRemove: () => void;
+  /** Without it, the row has no removal. */
+  onRemove?: () => void;
 }>;

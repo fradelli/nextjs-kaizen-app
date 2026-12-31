@@ -1,13 +1,21 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
-import { queryTodayScheduledTrainingStarts } from "@/features/training/data/training-queries";
+import { queryWorkoutActivity } from "@/features/training/data/training-queries";
 import { readTrainingWorkoutOrigin } from "@/features/training/ui/lib/training-workout-origin/training-workout-origin";
-import { startTrainingWorkoutAction } from "../training-start-actions";
 import { PageLayout } from "@/components/shared/page-layout/page-layout";
 import { ProgramEditor } from "@/features/training/ui/components/program-editor/program-editor";
+import {
+  controlTrainingActivityAction,
+  saveTrainingActivityExerciseAction,
+} from "../../workout/training-actions";
+import {
+  readWorkoutActivityAction,
+  startWorkoutAction,
+  updateWorkoutRun,
+} from "../../workout/workout-run-actions";
 import { loadProgramEditor } from "../program-editor-data";
-import { saveTrainingPlanAction } from "../training-plan-actions";
+import { renameTrainingWorkoutAction, saveTrainingPlanAction } from "../training-plan-actions";
 
 /** A saved program opens already editable, on a working copy of the revision shown. */
 export default async function PlanPage({
@@ -22,7 +30,7 @@ export default async function PlanPage({
   const workoutId = typeof workout === "string" ? workout : null;
   const origin = readTrainingWorkoutOrigin(from);
   const data = await loadProgramEditor(planId);
-  if (!data?.snapshot) notFound();
+  if (!data) notFound();
   // The address of an earlier composition opens the current one. It does not redirect: a running
   // workout can save the program while this page is behind it, and a redirect would close it.
   return (
@@ -35,8 +43,16 @@ export default async function PlanPage({
         history={data.history}
         snapshot={data.snapshot}
         catalog={data.catalog}
-        startAction={startTrainingWorkoutAction}
-        scheduledStarts={data.snapshot.active ? await queryTodayScheduledTrainingStarts() : {}}
+        // The running workout opens in its own place in the program, already running.
+        running={data.run ? await queryWorkoutActivity(data.run) : null}
+        workoutActions={{
+          start: startWorkoutAction,
+          run: updateWorkoutRun,
+          control: controlTrainingActivityAction,
+          saveExercise: saveTrainingActivityExerciseAction,
+          rename: renameTrainingWorkoutAction,
+        }}
+        readWorkout={readWorkoutActivityAction}
         save={saveTrainingPlanAction}
       />
     </PageLayout>

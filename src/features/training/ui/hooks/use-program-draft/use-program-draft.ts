@@ -113,7 +113,9 @@ export function useProgramDraft({
   return {
     composition,
     catalog,
+    planId,
     planVersionId: base.planVersionId,
+    revision: base.revision,
     saved: base.revision !== null,
     dirty,
     locked,
@@ -127,6 +129,15 @@ export function useProgramDraft({
       setWorkouts((workouts) =>
         workouts.map((item) => (item.id === id ? { ...item, ...next } : item)),
       );
+    },
+    /** The name the server accepted outside a save, such as during a workout. */
+    acceptWorkoutName(id: string, name: string) {
+      const rename = (current: TrainingPlanComposition) => ({
+        ...current,
+        workouts: current.workouts.map((item) => (item.id === id ? { ...item, name } : item)),
+      });
+      setBase((current) => ({ ...current, composition: rename(current.composition) }));
+      change(rename);
     },
     /** The working copy at this instant, for an event that follows a save on blur. */
     readLatest: () => latest.current,

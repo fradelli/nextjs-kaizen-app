@@ -1,5 +1,4 @@
 "use client";
-import { initialTrainingExerciseDraft } from "@/features/training/ui/hooks/use-training-activity-draft/use-training-activity-draft.utils";
 import { Card, CardHeader, CardTitle } from "@fradelli/ui/card";
 import { createTrainingSetDrafts } from "@/features/training/ui/hooks/use-training-exercise-draft/use-training-exercise-draft.utils";
 import { useTranslations } from "next-intl";
@@ -19,7 +18,6 @@ import { TrainingLocalExerciseEditor } from "./components/training-local-exercis
 
 export function TrainingExercise({
   exercise,
-  previewSets = false,
   sessionId,
   role,
   civilDate,
@@ -134,11 +132,6 @@ export function TrainingExercise({
           exercise={exercise}
           draft={executionDraft}
           onChange={onExecutionDraftChange}
-        />
-      ) : previewSets && role === "main" && sessionId ? (
-        <TrainingLocalExerciseEditor
-          exercise={exercise}
-          draft={initialTrainingExerciseDraft(sessionId, "main", exercise)}
         />
       ) : !local &&
         role === "main" &&

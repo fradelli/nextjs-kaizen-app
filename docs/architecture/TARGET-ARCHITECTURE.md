@@ -361,7 +361,7 @@ Rotas verificadas na árvore atual; idioma não altera URLs.
 | `/training` | Workouts of the active plan, read only; Server Component rendered per request |
 | `/programs` | List of the workspace's training plans, the active one first; Server Component rendered per request |
 | `/programs/[planId]` | Read-only plan version (database ID): main workouts, then warm-ups, as cards that open the workout page; "Iniciar treino" on main workouts of the active plan |
-| `/programs/[planId]/[sessionId]` | Read-only workout with its full prescription and "Iniciar treino"; the start Server Action opens today's unfinished occurrence or adds one at the nearest quarter hour, then leads to `/workout/activity/[occurrenceKey]?start=1`; `?from=training` sends "Back" to `/training`, any other value to the plan |
+| `/programs/[planId]?workout=[sessionId]` | The page of a workout of the program, to read, edit, start, run, and finish. The start is local first; the Server Action opens the unfinished occurrence of the day or adds one at the nearest quarter hour, and creates its run in the same transaction. `from=training` sends "Back" to `/training` |
 | `/foundations` | Galeria técnica do design system |
 
 `/dieta`, `/treino` e `/api/health` pertencem ao desenho inicial e não existem nesta árvore. Rotinas do [mapa de telas](../product/telas/README.md) são escopo para detalhamento, não endpoints entregues. Of Programas, the list, the read pages, and the workout start exist; creating and editing plans are not delivered.

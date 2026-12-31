@@ -3,7 +3,7 @@
 import { Badge } from "@fradelli/ui/badge";
 import { Button } from "@fradelli/ui/button";
 import { PendingButton } from "@fradelli/ui/pending-button";
-import { Copy, Dumbbell, Flame, Play, Plus, Trash2 } from "lucide-react";
+import { Copy, Dumbbell, Flame, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
@@ -24,15 +24,13 @@ import {
   copyWorkout,
   moveItem,
 } from "@/features/training/ui/components/workout-exercises/workout-exercises.utils";
-import { WorkoutPlan } from "@/features/training/ui/components/workout-plan/workout-plan";
 import { useProgramDraft } from "@/features/training/ui/hooks/use-program-draft/use-program-draft";
 import { TRAINING_PAGE_HREF } from "@/features/training/ui/lib/training-workout-origin/training-workout-origin";
-import { toWorkoutSession } from "@/features/training/ui/lib/workout-session/workout-session";
 import { trainingWorkoutLetter } from "@/features/training/ui/lib/training-workout-letter";
 import { UnsavedChangesDialog } from "../unsaved-changes-dialog/unsaved-changes-dialog";
-import { TrainingWorkoutStart } from "../training-workout-start/training-workout-start";
 import { EditorTitle } from "./components/editor-title/editor-title";
 import { ProgramEditorNotices } from "./components/program-editor-notices/program-editor-notices";
+import { ProgramWorkout } from "./components/program-workout/program-workout";
 import { programEditorStyles } from "./program-editor.styles";
 import type { ProgramEditorProps } from "./program-editor.types";
 import { canStart, newWorkout, readOpenWorkout, workoutHref } from "./program-editor.utils";
@@ -45,8 +43,9 @@ export function ProgramEditor({
   snapshot,
   catalog,
   save,
-  startAction,
-  scheduledStarts,
+  workoutActions,
+  running = null,
+  readWorkout,
   lock,
   history = [],
   initialWorkoutId = null,
@@ -104,44 +103,38 @@ export function ProgramEditor({
     setOpenId(id);
   };
   const closeWorkout = () => {
-    if (pushed.current) return window.history.back();
-    window.history.replaceState(null, "", window.location.pathname);
-    setOpenId(null);
+    if (pushed.current) window.history.back();
+    else {
+      window.history.replaceState(null, "", window.location.pathname);
+      setOpenId(null);
+    }
+    return true;
   };
 
   const open = composition.workouts.find((workout) => workout.id === openId) ?? null;
   const moveWorkout = (from: number, to: number) =>
     setWorkouts((workouts) => moveItem(workouts, from, to));
   const workoutName = (name: string | null) => name || t("untitledWorkout");
-  const eligible =
-    open !== null && snapshot?.active === true && canStart(open, { saved, dirty, locked });
   const programHref = `/programs/${encodeURIComponent(program.planVersionId ?? "")}`;
 
   if (open) {
-    const mainWarmup = composition.workouts.find(
-      (item) => item.role === "preparation" && open.preparationIds.includes(item.id),
-    );
-    const start = eligible ? (
-      <TrainingWorkoutStart
-        sessionId={open.id}
-        action={startAction}
-        scheduledStart={scheduledStarts?.[open.id] ?? null}
-      />
-    ) : (
-      <Button type="button" tone="start" disabled>
-        <Play aria-hidden />
-        {t("startWorkout")}
-      </Button>
-    );
+    const own = running?.workout.id === open.id ? running : null;
     // The training page opens a workout of the main program, and gets the person back.
     const fromTraining = origin === "training" && open.id === initialWorkoutId;
     return (
-      <WorkoutPlan
+      <ProgramWorkout
         key={open.id}
         ref={viewRef}
         program={program}
         workout={open}
         history={history}
+        running={own}
+        actions={workoutActions}
+        readWorkout={readWorkout}
+        canStart={
+          snapshot?.active === true &&
+          canStart(open, { saved, dirty: dirty || program.pending, locked: locked && !own })
+        }
         created={open.id === createdId}
         back={
           fromTraining
@@ -152,18 +145,6 @@ export function ProgramEditor({
                 onBack: closeWorkout,
                 leavesProgram: false,
               }
-        }
-        start={open.role === "main" ? start : null}
-        warmup={
-          open.role === "main" && mainWarmup
-            ? toWorkoutSession(
-                { ...mainWarmup, sessionId: mainWarmup.id },
-                mainWarmup.exercises,
-                program.catalog,
-                [],
-                history,
-              )
-            : null
         }
         notice={
           open.role !== "main" ? (

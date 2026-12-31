@@ -21,7 +21,10 @@ import {
 import { reconcileCompletedTrainingDraft } from "./reconcile-completed-training-draft";
 import { TRAINING_ACTIVITY_DRAFT_EVENT } from "./use-training-activity-draft.constants";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/workout" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/workout",
+  useSearchParams: () => new URLSearchParams(),
+}));
 const civilDate = "2026-11-11";
 const startedAt = "2026-11-11T12:00:00.000Z";
 const endedAt = "2026-11-11T13:00:00.000Z";

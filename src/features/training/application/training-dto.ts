@@ -243,8 +243,3 @@ export type TrainingPlanDetailDto = Readonly<{
   /** Main workouts first, then warm-ups, each group by session ID. */
   sessions: readonly PublicTrainingSessionDto[];
 }>;
-
-/** Today's unfinished occurrence of a plan workout, keyed by session ID. */
-export type ScheduledTrainingStartsDto = Readonly<
-  Record<string, Readonly<{ activityId: string; civilDate: CivilDate }>>
->;

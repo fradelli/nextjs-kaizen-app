@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { queryDay, notFound } = vi.hoisted(() => ({
+const { queryDay, queryWorkout, notFound } = vi.hoisted(() => ({
   queryDay: vi.fn(),
+  queryWorkout: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("not found");
   }),
@@ -10,11 +11,15 @@ const { queryDay, notFound } = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ notFound }));
 vi.mock("@/features/training/data/training-queries", () => ({
   queryFixedWorkspaceTrainingDayPage: queryDay,
+  queryActivityWorkout: queryWorkout,
 }));
 vi.mock("@/features/training/application/resolve-training-day-date", () => ({
   resolveTrainingDayDate: () => ({ status: "valid", civilDate: "2026-09-17" }),
 }));
-vi.mock("@/app/workout/workout-run-actions", () => ({ updateWorkoutRun: vi.fn() }));
+vi.mock("@/app/workout/workout-run-actions", () => ({
+  startWorkoutAction: vi.fn(),
+  updateWorkoutRun: vi.fn(),
+}));
 vi.mock("@/app/programs/program-editor-data", () => ({ loadProgramEditor: vi.fn() }));
 vi.mock("@/app/programs/training-plan-actions", () => ({
   renameTrainingWorkoutAction: vi.fn(),
@@ -28,14 +33,17 @@ vi.mock("@/app/workout/training-actions", () => ({
   updateTrainingActivityAction: vi.fn(),
 }));
 
+vi.mock("@/features/training/ui/components/scheduled-workout/scheduled-workout", () => ({
+  ScheduledWorkout: (props: {
+    activity: { id: string };
+    civilDate: string;
+    workout: { name: string };
+  }) => <p>{`${props.activity.id} em ${props.civilDate}: ${props.workout.name}`}</p>,
+}));
 vi.mock(
   "@/features/training/ui/components/training-day-page/components/training-activity-card/training-activity-card",
   () => ({
-    TrainingInlineActivityCard: (props: {
-      activity: { id: string };
-      autoStart: boolean;
-      civilDate: string;
-    }) => <p data-autostart={props.autoStart}>{`${props.activity.id} em ${props.civilDate}`}</p>,
+    TrainingInlineActivityCard: (props: { activity: { id: string } }) => <p>{props.activity.id}</p>,
   }),
 );
 
@@ -92,15 +100,20 @@ describe("workout detail route", () => {
   it("shows the workout as a page, without a dialog or a copy of the schedule", async () => {
     queryDay.mockResolvedValue({
       status: "ready",
-      day: { activities: [{ id: "push", structured: {}, preparationSession: null }] },
+      day: {
+        activities: [
+          { id: "push", status: "completed", structured: { main: {} }, preparationSession: null },
+        ],
+      },
     });
+    queryWorkout.mockResolvedValue({ id: "push-session", name: "Treino A" });
     render(
       await TrainingDetailPage({
         params: Promise.resolve({ occurrenceKey: "push" }),
-        searchParams: Promise.resolve({ date: "2026-09-17", start: "1" }),
+        searchParams: Promise.resolve({ date: "2026-09-17" }),
       }),
     );
-    expect(screen.getByText("push em 2026-09-17")).toHaveAttribute("data-autostart", "true");
+    expect(screen.getByText("push em 2026-09-17: Treino A")).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(queryDay).toHaveBeenCalledExactlyOnceWith("2026-09-17");
   });

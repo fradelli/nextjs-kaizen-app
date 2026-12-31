@@ -29,6 +29,7 @@ export function WorkoutExercises({
   catalog,
   onChange,
   record,
+  footer,
   readOnly = false,
   disabled = false,
 }: WorkoutExercisesProps) {
@@ -127,6 +128,7 @@ export function WorkoutExercises({
                 option={options.get(item.exerciseId)}
                 exercise={details.get(item.id)!}
                 record={record}
+                footer={footer?.(item)}
                 readOnly={readOnly}
                 disabled={disabled}
                 onMove={moveExercise}
