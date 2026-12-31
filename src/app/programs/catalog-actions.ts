@@ -13,7 +13,6 @@ const criteria = z.strictObject({
   query: term.optional(),
   equipmentIds: z.array(term).max(250).optional(),
   groups: z.array(term).max(100).optional(),
-  availableEquipmentIds: z.array(term).max(250).optional(),
   muscle: term.optional(),
   portion: term.optional(),
   role: term.optional(),

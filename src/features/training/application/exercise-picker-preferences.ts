@@ -2,32 +2,23 @@ import { z } from "zod";
 
 export const RECENT_LIMIT = 30;
 export const FAVORITE_LIMIT = 500;
-export const ENVIRONMENT_LIMIT = 20;
 const FREQUENT_LIMIT = 200;
 
 const id = z.string().min(1).max(200);
 
-export const pickerEnvironmentSchema = z.strictObject({
-  id: z.string().min(1).max(64),
-  name: z.string().trim().min(1).max(60),
-  equipmentIds: z.array(id).max(250),
-});
-
-const preferencesSchema = z.strictObject({
+// Loose, because stored values can still hold the equipment environments that the picker had.
+// Refusing them would drop the favorites and recent exercises of the same row.
+const preferencesSchema = z.looseObject({
   recent: z.array(id).max(RECENT_LIMIT),
   frequent: z.record(id, z.int().min(1)),
   favorites: z.array(id).max(FAVORITE_LIMIT),
-  environments: z.array(pickerEnvironmentSchema).max(ENVIRONMENT_LIMIT),
 });
 
-export type PickerEnvironment = z.infer<typeof pickerEnvironmentSchema>;
 export type ExercisePickerPreferences = z.infer<typeof preferencesSchema>;
 
 export const exercisePickerPreferencesChangeSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("favorite"), exerciseId: id, favorite: z.boolean() }),
   z.strictObject({ kind: z.literal("used"), exerciseIds: z.array(id).min(1).max(100) }),
-  z.strictObject({ kind: z.literal("saveEnvironment"), environment: pickerEnvironmentSchema }),
-  z.strictObject({ kind: z.literal("removeEnvironment"), id: z.string().min(1).max(64) }),
 ]);
 
 export type ExercisePickerPreferencesChange = z.infer<typeof exercisePickerPreferencesChangeSchema>;
@@ -36,7 +27,6 @@ export const emptyExercisePickerPreferences = (): ExercisePickerPreferences => (
   recent: [],
   frequent: {},
   favorites: [],
-  environments: [],
 });
 
 /** A stored value that is missing or no longer valid reads as no preferences, never as an error. */
@@ -71,24 +61,6 @@ export function applyExercisePickerPreferencesChange(
       );
       return { ...current, recent, frequent };
     }
-    case "saveEnvironment": {
-      const { environment } = change;
-      const exists = current.environments.some((item) => item.id === environment.id);
-      if (!exists && current.environments.length >= ENVIRONMENT_LIMIT) return current;
-      const equipmentIds = [...new Set(environment.equipmentIds)];
-      const saved = { ...environment, equipmentIds };
-      return {
-        ...current,
-        environments: exists
-          ? current.environments.map((item) => (item.id === saved.id ? saved : item))
-          : [...current.environments, saved],
-      };
-    }
-    case "removeEnvironment":
-      return {
-        ...current,
-        environments: current.environments.filter((item) => item.id !== change.id),
-      };
   }
 }
 

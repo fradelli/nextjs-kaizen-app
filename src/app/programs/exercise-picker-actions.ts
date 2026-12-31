@@ -15,7 +15,7 @@ import { getDatabaseClient } from "@/lib/db/client";
 import { assertSameOriginRequest } from "@/lib/security/request-origin";
 import { resolveFixedWorkspace } from "@/lib/security/workspace";
 
-/** The recent, frequent, favorite exercises and equipment environments of the workspace. */
+/** The recent, frequent, and favorite exercises of the workspace. */
 export async function readExercisePickerPreferences(): Promise<ExercisePickerPreferences> {
   assertSameOriginRequest(await headers());
   return readTrainingPickerPreferences(getDatabaseClient(), resolveFixedWorkspace().workspaceId);

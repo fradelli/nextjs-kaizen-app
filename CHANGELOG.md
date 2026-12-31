@@ -20,6 +20,7 @@
 
 ### Changed
 
+- The menu of more actions is centered in the height of the program and workout cards, like the drag handle.
 - The workout screen shows the name of the workout above its totals and muscle map.
 - A workout opens as a page of its own instead of over the schedule. Its back button leads to the day of the workout.
 - Creating, editing, and running a workout use one screen. The planned values are in the fields before the start and are their grey text during the workout. The former read-only address opens this screen.
@@ -39,13 +40,16 @@
 
 ### Fixed
 
+- The check of persisted definitions and the backup validation accept a database with the exercise catalog.
 - A workout with an exercise from the full catalog opens for execution. Its definition has no instructions or cues, which the app refused as invalid.
+- The dependency audit passes again, with `minimatch` 11.0.25, `js-yaml` 4.3.3, and `@isaacs/nonrecursive-glob-match` 1.1.14 (KZ-E12-T41).
 
 ### Removed
 
 - The dialogs that edited one set or the rest between sets. Both are fields of the workout screen, and the rest is one value per exercise.
 - The separate read-only workout screen.
 - The dialog that confirmed the start of a workout and asked for the warm-up.
+- The exercise picker no longer saves equipment environments, by owner decision (KZ-E06-T58). Favorites and recent exercises stay.
 
 ## 2026-12-26 — Kaizen Aurora brand (KZ-E10-T12)
 

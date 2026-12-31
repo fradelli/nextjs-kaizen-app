@@ -356,12 +356,6 @@
       "frequent": "Frequentes",
       "favorites": "Favoritos"
     },
-    "environment": "Ambiente",
-    "noEnvironment": "Nenhum",
-    "showAll": "Ver todos",
-    "removeEnvironment": "Remover ambiente",
-    "environmentName": "Nome do ambiente",
-    "saveEnvironment": "Salvar equipamentos escolhidos",
     "loading": "Carregando exercícios…",
     "failed": "Não foi possível carregar o catálogo. Tente de novo.",
     "count": "{count, plural, one {# exercício} other {# exercícios}}",

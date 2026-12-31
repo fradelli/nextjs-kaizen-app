@@ -17,7 +17,6 @@ import {
   type ExercisePickerPreferences,
 } from "@/features/training/application/exercise-picker-preferences";
 import { useExercisePicker } from "../exercise-picker-provider/exercise-picker-provider";
-import { ExercisePickerEnvironment } from "./components/exercise-picker-environment/exercise-picker-environment";
 import { ExercisePickerFilters } from "./components/exercise-picker-filters/exercise-picker-filters";
 import { ExercisePickerItem } from "./components/exercise-picker-item/exercise-picker-item";
 import { exercisePickerStyles as styles } from "./exercise-picker.styles";
@@ -258,8 +257,6 @@ export function ExercisePicker({
                     setFilters({
                       ...noFilters,
                       query: filters.query,
-                      environmentId: filters.environmentId,
-                      showAll: filters.showAll,
                     })
                   }
                 >
@@ -283,12 +280,6 @@ export function ExercisePicker({
               </Button>
             ))}
           </div>
-          <ExercisePickerEnvironment
-            environments={preferences.environments}
-            filters={filters}
-            onFilters={setFilters}
-            onChange={(change) => changePreferences(change).then(setPreferences)}
-          />
           <p className={styles.status} role="status">
             {failed
               ? null

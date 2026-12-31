@@ -24,35 +24,18 @@ describe("buildSearch", () => {
   const preferences = {
     ...emptyExercisePickerPreferences(),
     favorites: ["f"],
-    environments: [{ id: "home", name: "Home", equipmentIds: ["bar"] }],
   };
 
   it("omits empty criteria", () => {
     expect(buildSearch("all", noFilters, preferences, 0)).toEqual({ offset: 0, limit: 50 });
   });
 
-  it("limits a tab to its exercise IDs and applies the environment", () => {
-    const search = buildSearch(
-      "favorites",
-      { ...noFilters, query: " hip ", environmentId: "home" },
-      preferences,
-      50,
-    );
+  it("limits a tab to its exercise IDs", () => {
+    const search = buildSearch("favorites", { ...noFilters, query: " hip " }, preferences, 50);
     expect(search).toMatchObject({
       ids: ["f"],
       query: "hip",
-      availableEquipmentIds: ["bar"],
       offset: 50,
     });
-  });
-
-  it("drops the environment on show all", () => {
-    const search = buildSearch(
-      "all",
-      { ...noFilters, environmentId: "home", showAll: true },
-      preferences,
-      0,
-    );
-    expect(search.availableEquipmentIds).toBeUndefined();
   });
 });
