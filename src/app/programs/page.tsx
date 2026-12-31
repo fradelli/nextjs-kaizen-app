@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { queryTrainingPlanList } from "@/features/training/data/training-queries";
 import { TrainingPlanList } from "@/features/training/ui/components/training-plan-list/training-plan-list";
 import {
+  createTrainingPlanAction,
   activateTrainingPlanAction,
   deleteTrainingPlanAction,
   renameTrainingPlanAction,
@@ -15,6 +16,7 @@ export default async function PlansPage() {
 
   return (
     <TrainingPlanList
+      createPlan={createTrainingPlanAction}
       plans={plans}
       actions={{
         rename: renameTrainingPlanAction,

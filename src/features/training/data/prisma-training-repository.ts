@@ -1,6 +1,7 @@
 import { hasPerformedTrainingSetMeasures } from "../domain/training-set-execution.rules";
 import {
   ensureScheduledTrainingDayInTransaction,
+  materializeProjectedActivity,
   readScheduledTrainingDay,
 } from "./ensure-scheduled-training-day";
 import {
@@ -9,6 +10,7 @@ import {
 } from "./training-activity-rescheduling";
 import { parseTrainingExerciseBlock } from "./parse-training-exercise-block";
 import { readTrainingExerciseHistory } from "./read-training-exercise-history";
+import { completeWorkoutRun } from "./complete-workout-run";
 import "server-only";
 
 import { isSameTrainingSport } from "../domain/training-sport.rules";
@@ -21,7 +23,7 @@ import {
   parseDirectionValues,
   parseNormalizedTrainingDose,
   readNullableStringProperty,
-  readStringArrayProperty,
+  readExerciseGuidance,
   toCivilDateDatabaseValue,
   toCivilDateString,
 } from "../domain/training-day.rules";
@@ -401,6 +403,7 @@ export class PrismaTrainingRepository
             return invalid("A finalização exige o rascunho completo da atividade.");
           }
           await materializeProjectedActivity(transaction, input);
+          await completeWorkoutRun(transaction, input.workspaceId, input.activityId);
           return completeTrainingActivityFromDraft(
             transaction,
             input,
@@ -717,7 +720,6 @@ async function startTrainingWorkoutInTransaction(
     name: session.name,
     sport: null,
     sessionId: input.sessionId,
-    preparationSessionId: input.preparationSessionId,
     plannedStartTime: formatPlannedClock(interval.plannedStartMinute),
     plannedEndTime: formatPlannedClock(interval.plannedEndMinute),
   };
@@ -949,6 +951,12 @@ async function completeTrainingActivityFromDraft(
     const dose = parseNormalizedTrainingDose(prescription.normalizedDose);
     const sets = [];
     for (const set of exercise.sets) {
+      const durationSeconds = set.durationSeconds ? parseDraftInteger(set.durationSeconds) : null;
+      if (
+        set.durationSeconds &&
+        (!durationSeconds || durationSeconds > 86400 || dose.unit !== "distance_time")
+      )
+        return invalid("Revise o tempo da série.");
       const value = parseDraftInteger(set.value);
       const leftValue = parseDraftInteger(set.leftValue);
       const rightValue = parseDraftInteger(set.rightValue);
@@ -962,6 +970,7 @@ async function completeTrainingActivityFromDraft(
         return invalid("Revise os valores das séries.");
       sets.push({
         kind: set.kind ?? "work",
+        durationSeconds,
         confirmed: hasPerformedTrainingSetMeasures(set, dose, prescription.exercise.loadApplicable),
         setNumber: set.setNumber,
         value,
@@ -1029,6 +1038,7 @@ async function completeTrainingActivityFromDraft(
         if (
           !stored ||
           stored.kind !== set.kind ||
+          stored.durationSeconds !== set.durationSeconds ||
           stored.confirmed !== set.confirmed ||
           stored.value !== set.value ||
           stored.leftValue !== set.leftValue ||
@@ -1102,6 +1112,7 @@ async function completeTrainingActivityFromDraft(
         directionValues: set.directionValues
           ? (set.directionValues as Prisma.InputJsonValue)
           : Prisma.DbNull,
+        durationSeconds: set.durationSeconds,
         loadKg: set.loadKg,
       };
       await transaction.trainingActivitySetExecution.upsert({
@@ -1136,7 +1147,9 @@ async function completeTrainingActivityFromDraft(
       revision: { increment: 1 },
     },
   });
-  return result.count ? saved(input.expectedRevision + 1) : conflict();
+  if (!result.count) return conflict();
+
+  return saved(input.expectedRevision + 1);
 }
 
 function parseDraftInteger(value: string): number | null {
@@ -1261,21 +1274,6 @@ function parseClockMinute(value: string): number | null {
   return hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 ? hour * 60 + minute : null;
 }
 
-async function materializeProjectedActivity(
-  transaction: Prisma.TransactionClient,
-  input: { workspaceId: string; civilDate: CivilDate; activityId: string },
-) {
-  const existing = await transaction.trainingDayActivity.findFirst({
-    where: { id: input.activityId, workspaceId: input.workspaceId },
-    select: { id: true },
-  });
-  if (existing) return;
-  const schedule = await readScheduledTrainingDay(transaction, input);
-  const activity = schedule?.activities.find((item) => item.id === input.activityId);
-  if (!activity) return;
-  await transaction.trainingDayActivity.create({ data: activity });
-}
-
 function projectScheduledActivities(
   schedule: Awaited<ReturnType<typeof readScheduledTrainingDay>>,
 ): TrainingDayActivityRow[] {
@@ -1305,6 +1303,7 @@ function projectScheduledActivities(
     updatedAt: new Date(0),
     parentActivityId: null,
     assignmentId: null,
+    originalVersionId: null,
     trainingPlanVersionId: schedule.plan.id,
     sessionDefinitionId: activity.sessionDefinitionId ?? null,
     preparationSessionDefinitionId: activity.preparationSessionDefinitionId ?? null,
@@ -1374,6 +1373,7 @@ function mapTrainingActivity(activity: TrainingDayActivityRow): TrainingActivity
                 value: set.value,
                 leftValue: set.leftValue,
                 rightValue: set.rightValue,
+                durationSeconds: set.durationSeconds,
                 directionValues: parseDirectionValues(set.directionValues),
                 loadKg: set.loadKg?.toString() ?? null,
                 revision: set.revision,
@@ -1438,8 +1438,8 @@ function mapActivitySession(
             measurementType: prescription.exercise.measurementType,
             loadApplicable: prescription.exercise.loadApplicable,
             loadUnit: prescription.exercise.loadUnit,
-            instructions: readStringArrayProperty(prescription.exercise.definition, "how_to"),
-            cues: readStringArrayProperty(prescription.exercise.definition, "cues"),
+            instructions: readExerciseGuidance(prescription.exercise.definition, "how_to"),
+            cues: readExerciseGuidance(prescription.exercise.definition, "cues"),
             risks: readNullableStringProperty(prescription.exercise.definition, "risks"),
           }),
         }),

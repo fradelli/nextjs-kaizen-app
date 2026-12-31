@@ -159,7 +159,90 @@ afterEach(() => {
   rmSync(repositoryRoot, { force: true, recursive: true });
 });
 
+function catalogErrors(research) {
+  const path = "data/catalogs/exercicios.json";
+  const catalog = JSON.parse(readFileSync(join(repositoryRoot, path), "utf8"));
+  catalog.itens[0].pesquisa_muscular = research;
+  writeJson(path, catalog);
+  return validateData({ repositoryRoot }).filter((error) => error.startsWith("Catálogo:"));
+}
+
 describe("validateData", () => {
+  test("refuses a catalog muscle that is repeated, renamed, or in two groups", () => {
+    const muscle = (musculo, grupo, porcao) => ({ musculo, grupo, papel: "principal", porcao });
+    const errorsFor = (...musculos) =>
+      catalogErrors({ analises_por_grupo: { ombros: { musculos } } });
+
+    assert.deepEqual(
+      errorsFor(muscle("Deltoide", "Ombros", "anterior"), muscle("Deltoide", "Ombros", "lateral")),
+      [],
+    );
+    assert.match(
+      errorsFor(muscle("Deltoide", "Ombros"), muscle("Deltoide", "Ombros", "anterior"))[0],
+      /repetido/,
+    );
+    assert.match(errorsFor(muscle("Latíssimo do dorso", "Costas"))[0], /nome antigo/);
+    assert.match(
+      errorsFor(
+        muscle("Trapézio", "Costas", "superior"),
+        muscle("Trapézio", "Ombros", "inferior"),
+      )[0],
+      /dois grupos/,
+    );
+  });
+
+  test("refuses retired muscle names in regional emphases", () => {
+    const card = { musculos: [], enfases_regionais: [{ musculo: "Deltoide médio" }] };
+    assert.match(catalogErrors({ analises_por_grupo: { ombros: card } })[0], /nome antigo/);
+    assert.match(catalogErrors({ ficha_conciliada: card })[0], /nome antigo/);
+  });
+
+  test("checks the original portion and source of a scoped reference", () => {
+    const muscle = { musculo: "Deltoide", grupo: "Ombros", papel: "principal" };
+    const errorsFor = (id, porcao) =>
+      catalogErrors({
+        analises_por_grupo: { ombros: { musculos: [{ ...muscle, fontes_ids: ["F1"] }] } },
+        ficha_conciliada: {
+          musculos: [{ ...muscle, porcao: "anterior" }],
+          referencias_com_escopo: [
+            { musculo: "Deltoide", porcao, referencias_por_grupo: { ombros: [id] } },
+          ],
+        },
+      });
+    assert.deepEqual(errorsFor("F1"), []);
+    assert.match(errorsFor("F2")[0], /escopo/);
+    assert.match(errorsFor("F1", "anterior")[0], /escopo/);
+  });
+
+  test("keeps rule completions distinct from sourced muscles", () => {
+    const muscle = { musculo: "Braquial", grupo: "Bíceps", papel: "secundario" };
+    const completion = {
+      origem: "completado_por_regra",
+      regra: "flexores_do_cotovelo_em_puxadas",
+      fontes_ids: [],
+    };
+    const errorsFor = (fields) =>
+      catalogErrors({ ficha_conciliada: { musculos: [{ ...muscle, ...fields }] } });
+    assert.deepEqual(errorsFor({ referencias_por_grupo: { biceps: ["F1"] } }), []);
+    assert.deepEqual(errorsFor(completion), []);
+    for (const fields of [
+      { origem: undefined },
+      { regra: undefined },
+      { origem: "pesquisa" },
+      { regra: "desconhecida" },
+    ]) {
+      assert.match(errorsFor({ ...completion, ...fields })[0], /origem ou regra/);
+    }
+    for (const fields of [
+      { fontes_ids: undefined },
+      { fontes_ids: null },
+      { fontes_ids: ["F1"] },
+      { referencias_por_grupo: { biceps: ["F1"] } },
+    ]) {
+      assert.match(errorsFor({ ...completion, ...fields })[0], /fontes_ids/);
+    }
+  });
+
   test("rejeita sessão semanal ausente do plano importado", () => {
     writeJson(
       "schemas/schedule.schema.json",

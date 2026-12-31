@@ -1,26 +1,32 @@
 "use client";
 
 import { Button } from "@fradelli/ui/button";
+import { PendingButton } from "@fradelli/ui/pending-button";
 import { Play } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useState, useTransition } from "react";
 
-import { TrainingWorkoutStartDialog } from "./components/training-workout-start-dialog/training-workout-start-dialog";
+import { TrainingActionFeedback } from "@/features/training/ui/components/training-day-page/components/training-action-feedback/training-action-feedback";
+import { createTrainingDraftId } from "@/features/training/ui/lib/training-draft-id";
+import type { TrainingWorkoutStartState } from "@/features/training/ui/training-action.types";
 import type { TrainingWorkoutStartProps } from "./training-workout-start.types";
 import { trainingExecutorStartHref } from "./training-workout-start.utils";
 
+/** Puts the workout on today's schedule and opens it already running, without a question. */
 export function TrainingWorkoutStart({
   sessionId,
-  sessionName,
   scheduledStart,
-  warmups,
-  suggestedWarmupId,
   action,
 }: TrainingWorkoutStartProps) {
   const t = useTranslations("plans");
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const tTraining = useTranslations("training");
+  const router = useRouter();
+  // A retry after a lost response repeats the key and gets the same workout.
+  const [requestId] = useState(createTrainingDraftId);
+  const [state, setState] = useState<TrainingWorkoutStartState>({ status: "idle" });
+  const [pending, startTransition] = useTransition();
 
   if (scheduledStart) {
     return (
@@ -33,29 +39,39 @@ export function TrainingWorkoutStart({
     );
   }
 
+  function start() {
+    startTransition(async () => {
+      const formData = new FormData();
+      formData.set("sessionId", sessionId);
+      formData.set("requestId", requestId);
+      const result = await action(state, formData).catch(() => ({
+        status: "invalid" as const,
+        message: tTraining("saveUnconfirmed"),
+      }));
+      // The button stays busy until the workout opens.
+      startTransition(() => {
+        setState(result);
+        if (result.status === "started")
+          router.push(trainingExecutorStartHref(result.activityId, result.civilDate));
+      });
+    });
+  }
+
   return (
     <>
-      <Button
-        ref={trigger}
+      <PendingButton
         type="button"
         tone="start"
-        aria-haspopup="dialog"
-        onClick={() => setDialogOpen(true)}
+        pending={pending}
+        pendingLabel={t("starting")}
+        onClick={start}
       >
         <Play size={14} aria-hidden />
         {t("startWorkout")}
-      </Button>
-      {dialogOpen ? (
-        <TrainingWorkoutStartDialog
-          sessionId={sessionId}
-          sessionName={sessionName}
-          warmups={warmups}
-          suggestedWarmupId={suggestedWarmupId}
-          action={action}
-          restoreFocusRef={trigger}
-          onClose={() => setDialogOpen(false)}
-        />
-      ) : null}
+      </PendingButton>
+      {state.status === "idle" || state.status === "started" ? null : (
+        <TrainingActionFeedback state={state} pending={false} />
+      )}
     </>
   );
 }

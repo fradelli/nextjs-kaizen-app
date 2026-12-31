@@ -23,6 +23,7 @@ export function ConfirmDialog({
   confirmLabel,
   pendingLabel,
   cancelLabel,
+  alternative,
   tone = "general",
   pending = false,
   error,
@@ -42,10 +43,20 @@ export function ConfirmDialog({
       ) : null}
       {children}
       {error ? <ActionMessage tone="error">{error}</ActionMessage> : null}
-      <DialogFooter>
+      <DialogFooter className={alternative ? confirmDialogStyles.answers : undefined}>
         <Button ref={cancel} type="button" variant="outline" disabled={pending} onClick={onClose}>
           {cancelLabel}
         </Button>
+        {alternative ? (
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={pending}
+            onClick={alternative.onSelect}
+          >
+            {alternative.label}
+          </Button>
+        ) : null}
         {confirmLabel ? (
           <PendingButton
             type={form ? "submit" : "button"}

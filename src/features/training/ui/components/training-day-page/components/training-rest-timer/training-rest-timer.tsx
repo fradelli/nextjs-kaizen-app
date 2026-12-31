@@ -1,6 +1,4 @@
 "use client";
-import { useContext } from "react";
-import { TrainingWorkoutPortalContext } from "../../../training-workout-overlay/training-workout-overlay.context";
 import { createPortal } from "react-dom";
 import styles from "./training-rest-timer.module.css";
 import { useEffect, useState } from "react";
@@ -17,7 +15,6 @@ export function TrainingRestTimer({
   onSkip: () => void;
 }) {
   const t = useTranslations("training");
-  const portalContainer = useContext(TrainingWorkoutPortalContext);
   const [now, setNow] = useState(0);
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 250);
@@ -51,7 +48,7 @@ export function TrainingRestTimer({
             </Button>
           </div>
         </Card>,
-        portalContainer ?? document.body,
+        document.body,
       )}
     </>
   );

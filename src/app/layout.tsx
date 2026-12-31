@@ -5,6 +5,12 @@ import type { ReactNode } from "react";
 
 import { AppShell } from "@/components/shared/app-shell/app-shell";
 import { INSTALL_PROMPT_CAPTURE_SCRIPT } from "@/components/shared/app-shell/components/install-hint/install-hint.constants";
+import { ExercisePickerProvider } from "@/features/training/ui/components/exercise-picker-provider/exercise-picker-provider";
+import { searchCatalog } from "./programs/catalog-actions";
+import {
+  changeExercisePickerPreferences,
+  readExercisePickerPreferences,
+} from "./programs/exercise-picker-actions";
 import { fontVariables } from "./fonts";
 import "./globals.css";
 
@@ -24,10 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function RootLayout({
-  children,
-  workout,
-}: Readonly<{ children: ReactNode; workout?: ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   const locale = await getLocale();
   return (
     <html lang={locale} className={`${fontVariables} dark`}>
@@ -36,8 +39,13 @@ export default async function RootLayout({
       </head>
       <body>
         <NextIntlClientProvider>
-          <AppShell>{children}</AppShell>
-          {workout}
+          <ExercisePickerProvider
+            searchCatalog={searchCatalog}
+            readPreferences={readExercisePickerPreferences}
+            changePreferences={changeExercisePickerPreferences}
+          >
+            <AppShell>{children}</AppShell>
+          </ExercisePickerProvider>
         </NextIntlClientProvider>
       </body>
     </html>

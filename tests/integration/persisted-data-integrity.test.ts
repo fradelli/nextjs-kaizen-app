@@ -167,6 +167,41 @@ describe("integridade persistida em PostgreSQL real", () => {
       expect(wire).not.toContain("sourceDocument");
     }));
 
+  it("ignores the exercise catalog, which has its own files and version", () =>
+    withImportDatabase(async (client) => {
+      const canonical = await readPlanDefinitionsFromGit(process.cwd());
+      await importInto(client, canonical);
+      const before = await readPersistedDefinitionSnapshot(client);
+      const now = new Date();
+      const batch = await client.importBatch.create({
+        data: {
+          sourceKind: "exercise_catalog",
+          sourcePath: "data/catalogs/exercicios.json",
+          sourceSha256: "a".repeat(64),
+          sourceSchemaVersion: "catalog-4",
+          applicationCommit: "b".repeat(40),
+          sourceDocument: {},
+          startedAt: now,
+          finishedAt: now,
+          result: "completed",
+        },
+      });
+      await client.exerciseDefinition.create({
+        data: {
+          exerciseId: "catalog_exercise",
+          namePt: "Exercício do catálogo",
+          definition: { source: "catalog" },
+          measurementType: "repetitions",
+          loadApplicable: false,
+          loadUnit: null,
+          normalizationRule: { prescriptions: [] },
+          libraryImportBatchId: batch.id,
+          metadataImportBatchId: batch.id,
+        },
+      });
+      expect(await readPersistedDefinitionSnapshot(client)).toEqual(before);
+    }));
+
   it(
     "executa CLI de CI no schema preparado e encerra o client",
     () =>

@@ -11,7 +11,13 @@ export type TrainingPlanSet = Readonly<{
   /** Decimal kilograms, such as `"42.5"`; `null` leaves the load to the workout. */
   loadKg: string | null;
   restSeconds: number | null;
+  /** Time of a set measured by distance and time; absent or `null` for other measures. */
+  durationSeconds?: number | null;
 }>;
+
+/** How the sets of an exercise are measured; the target fields hold this measure. */
+export type TrainingPlanMeasure =
+  "reps" | "repsPerSide" | "seconds" | "distance" | "distanceTime" | "contacts";
 
 export type TrainingPlanExercise = Readonly<{
   id: string;
@@ -41,7 +47,11 @@ export type TrainingPlanComposition = Readonly<{
   workouts: readonly TrainingPlanWorkout[];
 }>;
 
-export type TrainingPlanExerciseRules = Readonly<{ loadApplicable: boolean }>;
+export type TrainingPlanExerciseRules = Readonly<{
+  loadApplicable: boolean;
+  /** Absent for a rule that predates measured sets; it then accepts no set duration. */
+  measure?: TrainingPlanMeasure;
+}>;
 
 export type TrainingPlanCompositionIssue = Readonly<{
   /** The workout, exercise item, or set the issue is about; `null` for the plan itself. */

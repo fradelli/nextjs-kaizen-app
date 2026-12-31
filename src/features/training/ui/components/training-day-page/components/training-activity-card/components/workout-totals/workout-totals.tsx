@@ -12,9 +12,12 @@ import {
 export function WorkoutTotals({
   exercises,
   draft,
+  planned = false,
 }: {
   exercises: TrainingDaySessionDto["exercises"];
-  draft: TrainingActivityExecutionDraft | null;
+  draft: Pick<TrainingActivityExecutionDraft, "exercises"> | null;
+  /** The draft holds the prescription, so the sets show as one number. */
+  planned?: boolean;
 }) {
   const t = useTranslations("training");
   let volume = 0,
@@ -40,9 +43,7 @@ export function WorkoutTotals({
       </div>
       <div>
         <p className="text-muted-foreground">{t("performedSets")}</p>
-        <p className="tabular-nums">
-          {performed}/{total}
-        </p>
+        <p className="tabular-nums">{planned ? total : `${performed}/${total}`}</p>
       </div>
     </>
   );

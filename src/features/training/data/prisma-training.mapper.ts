@@ -5,7 +5,7 @@ import {
   parseNormalizedTrainingDose,
   parseStringArray,
   readNullableStringProperty,
-  readStringArrayProperty,
+  readExerciseGuidance,
   toCivilDateString,
 } from "../domain/training-day.rules";
 import { compareTrainingSessionsInPlanOrder } from "../domain/training-plan-composition.rules";
@@ -107,8 +107,8 @@ function mapPrismaTrainingSession(
               measurementType: prescription.exercise.measurementType,
               loadApplicable: prescription.exercise.loadApplicable,
               loadUnit: prescription.exercise.loadUnit,
-              instructions: readStringArrayProperty(prescription.exercise.definition, "how_to"),
-              cues: readStringArrayProperty(prescription.exercise.definition, "cues"),
+              instructions: readExerciseGuidance(prescription.exercise.definition, "how_to"),
+              cues: readExerciseGuidance(prescription.exercise.definition, "cues"),
               risks: readNullableStringProperty(prescription.exercise.definition, "risks"),
             }),
           }),
@@ -142,6 +142,7 @@ function mapPrismaExerciseExecution(
           value: set.value,
           leftValue: set.leftValue,
           rightValue: set.rightValue,
+          durationSeconds: set.durationSeconds,
           directionValues: parseDirectionValues(set.directionValues),
           loadKg: decimalToString(set.loadKg),
           revision: set.revision,

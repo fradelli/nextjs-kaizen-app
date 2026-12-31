@@ -46,7 +46,7 @@ describe("TrainingPlanView", () => {
     );
 
     expect(screen.getByRole("heading", { level: 1, name: "Treino de força" })).toBeVisible();
-    expect(screen.getByText("Ativo")).toBeVisible();
+    expect(screen.getByText("Principal")).toBeVisible();
     expect(screen.queryByText(/Versão|1\.1\.0/)).toBeNull();
     expect(screen.getByText("2 treinos")).toBeVisible();
     expect(screen.getByRole("link", { name: "Programas" })).toHaveAttribute("href", "/programs");
@@ -65,7 +65,7 @@ describe("TrainingPlanView", () => {
     ]);
     expect(within(workouts[0]!).getByRole("link", { name: "Push Workout" })).toHaveAttribute(
       "href",
-      `/programs/${planId}/t1`,
+      `/programs/${planId}?workout=t1`,
     );
     const warmups = within(screen.getByRole("region", { name: "Aquecimentos" })).getAllByRole(
       "link",
@@ -94,7 +94,7 @@ describe("TrainingPlanView", () => {
     });
     expect(await screen.findByRole("link", { name: "Treino A" })).toHaveAttribute(
       "href",
-      `/programs/${planId}/t1`,
+      `/programs/${planId}?workout=t1`,
     );
     expect(planActions.rename).not.toHaveBeenCalled();
   });
@@ -145,16 +145,16 @@ describe("TrainingPlanView", () => {
       />,
     );
 
-    expect(screen.queryByText("Ativo")).toBeNull();
+    expect(screen.queryByText("Principal")).toBeNull();
     expect(screen.queryByText(/Versão|versão/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Mais ações do programa" }));
     expect(await screen.findAllByRole("menuitem")).toHaveLength(2);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Tornar ativo" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Definir como principal" }));
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByText("“Treino de força” deixa de ser o programa ativo."),
+      within(dialog).getByText("“Treino de força” deixa de ser o programa principal."),
     ).toBeVisible();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Tornar ativo" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Definir como principal" }));
 
     await waitFor(() => expect(navigation.refresh).toHaveBeenCalledOnce());
     expect(Object.fromEntries(vi.mocked(planActions.activate).mock.calls[0]![0])).toEqual({
@@ -172,7 +172,7 @@ describe("TrainingPlanView", () => {
     expect(items.map((item) => item.textContent)).toEqual(["Excluir"]);
     fireEvent.click(items[0]!);
     const dialog = await screen.findByRole("dialog", {
-      name: "O programa ativo não pode ser excluído",
+      name: "O programa principal não pode ser excluído",
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Fechar" }));
     await waitFor(() => expect(trigger).toHaveFocus());
@@ -220,9 +220,11 @@ describe("TrainingPlanView", () => {
     const trigger = screen.getByRole("button", { name: "Mais ações: Push Warmup" });
     fireEvent.click(trigger);
     fireEvent.click(await screen.findByRole("menuitem", { name: "Vincular a um treino" }));
-    const dialog = await screen.findByRole("dialog", { name: "O programa ativo não muda aqui" });
+    const dialog = await screen.findByRole("dialog", {
+      name: "O programa principal não muda aqui",
+    });
     expect(
-      within(dialog).getByText("Torne outro programa ativo antes de mudar este."),
+      within(dialog).getByText("Defina outro programa como principal antes de mudar este."),
     ).toBeVisible();
     fireEvent.click(within(dialog).getByRole("button", { name: "Fechar" }));
     await waitFor(() => expect(trigger).toHaveFocus());
@@ -269,7 +271,7 @@ describe("TrainingPlanView", () => {
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Vincular" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Torne outro programa ativo antes de mudar este.",
+      "Defina outro programa como principal antes de mudar este.",
     );
   });
 

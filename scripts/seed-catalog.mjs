@@ -4,6 +4,10 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
 
 import { sportModalities } from "../src/features/training/domain/sport-modalities.ts";
+import {
+  definitionMeasurementTypes,
+  readCatalogProfile,
+} from "../src/features/training/domain/catalog-profile.ts";
 
 async function readCatalog(name) {
   return JSON.parse(
@@ -16,7 +20,7 @@ const [equipment, exercises] = await Promise.all([
   readCatalog("exercicios"),
 ]);
 const digest = createHash("sha256")
-  .update(JSON.stringify([2, equipment, exercises, sportModalities]))
+  .update(JSON.stringify([4, equipment, exercises, sportModalities]))
   .digest("hex");
 const equipmentRows = equipment.itens.map(({ id, nome_pt_br, ...details }) => ({
   id,
@@ -43,9 +47,10 @@ const exerciseRows = exercises.itens.map((entry) => {
     }
   });
   const states = reports.map(([, report]) => report.estado);
+  const hasInferences = card.musculos.some((muscle) => muscle.origem === "completado_por_regra");
   const researchStatus = states.includes("indeterminado")
     ? "indeterminado"
-    : states.includes("parcial")
+    : states.includes("parcial") || hasInferences
       ? "parcial"
       : "revisado";
   return {
@@ -57,11 +62,35 @@ const exerciseRows = exercises.itens.map((entry) => {
     calisthenics: card.calistenia,
     anatomy: {
       ficha: card,
+      possui_inferencias: hasInferences,
       grupo_fonte: research.ficha_conciliada ? null : group,
       analises_por_grupo: research.analises_por_grupo,
     },
-    profile,
+    // Search reads the synonyms of every group record from the profile.
+    profile: {
+      ...profile,
+      sinonimos_pt_br: [
+        ...new Set(entry.registros_por_grupo.flatMap((record) => record.sinonimos_pt_br ?? [])),
+      ],
+    },
   };
+});
+// Plans refer to an exercise through an immutable `exercise_definition`. Each catalog package
+// gets its own import batch, apart from the plan-definition imports.
+const definitionRows = exerciseRows.flatMap((row) => {
+  const { measure, loadApplicable } = readCatalogProfile(row.profile);
+  if (!measure) return [];
+  return [
+    {
+      exerciseId: row.id,
+      namePt: row.namePt,
+      definition: { source: "catalog", name_en: row.nameEn, catalog_exercise_id: row.id },
+      measurementType: definitionMeasurementTypes[measure],
+      loadApplicable,
+      loadUnit: loadApplicable ? "kg" : null,
+      normalizationRule: { prescriptions: [] },
+    },
+  ];
 });
 const aliases = Object.entries(exercises.aliases_ids).map(([id, exerciseId]) => ({
   id,
@@ -83,11 +112,15 @@ const summary = {
   exercises: exerciseRows.length,
   requirements: requirements.length,
   aliases: aliases.length,
+  definitions: definitionRows.length,
 };
 const mode = process.argv[2];
 if (mode === "--check") console.log(summary);
 else if (mode === "--apply") {
   if (!process.env.DIRECT_URL) throw new Error("Informe DIRECT_URL para o banco de destino.");
+  const commit = process.env.APPLICATION_COMMIT ?? "";
+  if (!/^[0-9a-f]{40}$/.test(commit))
+    throw new Error("Informe APPLICATION_COMMIT com o commit completo da aplicação.");
   const db = new PrismaClient({
     adapter: new PrismaPg({ connectionString: process.env.DIRECT_URL }),
   });
@@ -120,6 +153,28 @@ else if (mode === "--apply") {
         }
         await tx.catalogRequirement.deleteMany({ where: { exerciseId: { in: [...exerciseIds] } } });
         await tx.catalogRequirement.createMany({ data: requirements });
+        const now = new Date();
+        const batch = await tx.importBatch.create({
+          data: {
+            sourceKind: "exercise_catalog",
+            sourcePath: "data/catalogs/exercicios.json",
+            sourceSha256: digest,
+            sourceSchemaVersion: "catalog-4",
+            applicationCommit: commit,
+            sourceDocument: { exercicios: exerciseRows.length, definicoes: definitionRows.length },
+            startedAt: now,
+            finishedAt: now,
+            result: "completed",
+          },
+          select: { id: true },
+        });
+        await tx.exerciseDefinition.createMany({
+          data: definitionRows.map((row) => ({
+            ...row,
+            libraryImportBatchId: batch.id,
+            metadataImportBatchId: batch.id,
+          })),
+        });
         await tx.catalogImport.create({
           data: {
             id: digest,

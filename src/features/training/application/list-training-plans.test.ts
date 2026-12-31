@@ -78,3 +78,16 @@ describe("listTrainingPlans", () => {
     expect(plans[0]).toMatchObject({ version: "1.0.0", active: true, name: null });
   });
 });
+
+it("pins the main program and orders the others by creation time instead of UUID", async () => {
+  const repository = repositoryWith([
+    { ...summary("z", "1"), createdAt: 2 },
+    { ...summary("m", "1", true), createdAt: 1 },
+    { ...summary("a", "1"), createdAt: 3 },
+  ]);
+  expect((await listTrainingPlans({ repository, resolveWorkspace })).map((p) => p.planId)).toEqual([
+    "m",
+    "a",
+    "z",
+  ]);
+});

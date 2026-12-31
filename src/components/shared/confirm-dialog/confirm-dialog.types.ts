@@ -11,6 +11,8 @@ export type ConfirmDialogProps = Readonly<{
   pendingLabel?: string;
   /** The safe answer: it keeps everything as it is. */
   cancelLabel: string;
+  /** A second way to go on, between the safe answer and the action, that loses something. */
+  alternative?: Readonly<{ label: string; onSelect: () => void }>;
   /** `danger` loses something and starts with the focus on the safe answer. */
   tone?: "general" | "start" | "danger";
   /** While the action runs, nothing closes the dialog. */

@@ -78,10 +78,10 @@ describe("PlanList", () => {
       "href",
       "/programs/v1",
     );
-    expect(within(first!).getByText("Ativo")).toBeVisible();
+    expect(within(first!).getByText("Principal")).toBeVisible();
     expect(within(first!).getByText("3 treinos")).toBeVisible();
     expect(within(second!).getByRole("link", { name: "Programa sem nome" })).toBeVisible();
-    expect(within(second!).queryByText("Ativo")).toBeNull();
+    expect(within(second!).queryByText("Principal")).toBeNull();
   });
 
   it("filters plans by name, ignoring case and accents", () => {
@@ -107,14 +107,14 @@ describe("PlanList", () => {
     expect(screen.getAllByRole("link", { name: "Novo programa" })).toHaveLength(1);
   });
 
-  it("holds Tornar ativo and Excluir in the menu; the active plan has only Excluir", async () => {
+  it("holds Definir como principal and Excluir in the menu; the active plan has only Excluir", async () => {
     setup();
     const { menu } = await openMenu("Programa sem nome");
     expect(
       within(menu)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["Tornar ativo", "Excluir"]);
+    ).toEqual(["Definir como principal", "Excluir"]);
     expect(within(menu).getByRole("menuitem", { name: "Excluir" })).not.toHaveAttribute(
       "aria-disabled",
     );
@@ -127,15 +127,15 @@ describe("PlanList", () => {
   it("activates after confirmation, naming the plan that stops being active", async () => {
     const { activate } = setup({ activationNote: "Nada muda no histórico." });
     const { menu } = await openMenu("Programa sem nome");
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Tornar ativo" }));
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Definir como principal" }));
     const dialog = await screen.findByRole("dialog", {
-      name: "Tornar “Programa sem nome” o programa ativo?",
+      name: "Tornar “Programa sem nome” o programa principal?",
     });
     expect(
-      within(dialog).getByText(/“Treino de força” deixa de ser o programa ativo/),
+      within(dialog).getByText(/“Treino de força” deixa de ser o programa principal/),
     ).toBeVisible();
     expect(within(dialog).getByText(/Nada muda no histórico/)).toBeVisible();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Tornar ativo" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Definir como principal" }));
     await waitFor(() => expect(activate).toHaveBeenCalledWith(unnamed));
   });
 
@@ -144,7 +144,7 @@ describe("PlanList", () => {
       activationBlock: () => ({ title: "Incompleto", description: "Falta uma refeição." }),
     });
     const { trigger, menu } = await openMenu("Programa sem nome");
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Tornar ativo" }));
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Definir como principal" }));
     const dialog = await screen.findByRole("dialog", { name: "Incompleto" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Fechar" }));
     await waitFor(() => expect(trigger).toHaveFocus());
@@ -199,10 +199,10 @@ describe("PlanList", () => {
     const { trigger, menu } = await openMenu("Treino de força");
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Excluir" }));
     const dialog = await screen.findByRole("dialog", {
-      name: "O programa ativo não pode ser excluído",
+      name: "O programa principal não pode ser excluído",
     });
     expect(
-      within(dialog).getByText("Torne outro programa ativo antes de excluir este."),
+      within(dialog).getByText("Defina outro programa como principal antes de excluir este."),
     ).toBeVisible();
     expect(
       within(dialog)

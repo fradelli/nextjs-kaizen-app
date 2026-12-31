@@ -12,6 +12,7 @@ import type { PlanCardProps } from "./plan-card.types";
 
 /** One plan of a list: its name, active badge, and summary; the "⋯" menu holds its actions. */
 export function PlanCard({
+  initiallyEditing,
   plan,
   icon,
   nameMaxLength,
@@ -28,6 +29,7 @@ export function PlanCard({
       href={plan.href}
       title={plan.name}
       editTitle={{
+        initiallyEditing,
         onSave: (value) => rename(plan, value),
         label: t("nameLabel"),
         editLabel: (value) => t("renamePlan", { name: value ?? t("unnamedPlan") }),

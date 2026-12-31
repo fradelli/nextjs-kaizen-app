@@ -16,7 +16,8 @@ export type TrainingExecutionStatus =
   "not_started" | "in_progress" | "completed" | "followed_different" | "skipped";
 export type TrainingItemStatus = "pending" | "completed" | "skipped";
 export type TrainingExerciseRole = "main" | "preparation" | "mobility";
-export type TrainingMeasurementType = "repetitions" | "seconds" | "contacts" | "per_side";
+export type TrainingMeasurementType =
+  "repetitions" | "seconds" | "contacts" | "per_side" | "distance" | "distance_time";
 export type TrainingActivityType =
   "structured_training" | "sport_practice" | "specific_training" | "mobility";
 export type TrainingActivityStatus =
@@ -87,6 +88,7 @@ export type TrainingPlanSnapshot = Readonly<{
 }>;
 
 export type TrainingPlanSummarySnapshot = Readonly<{
+  createdAt?: number;
   databaseId: string;
   planId: string;
   /** Name the workspace gave the plan, or `null` until it is renamed. */
@@ -107,6 +109,7 @@ export type TrainingSetExecutionSnapshot = Readonly<{
   value: number | null;
   leftValue: number | null;
   rightValue: number | null;
+  durationSeconds?: number | null;
   directionValues: Readonly<Record<string, number>> | null;
   loadKg: string | null;
   revision: number;

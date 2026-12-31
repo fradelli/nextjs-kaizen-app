@@ -197,6 +197,7 @@ describe("getTrainingDay", () => {
         comment: null,
         revision: 0,
         hasSession: false,
+        planVersionId: null,
         structured: null,
         preparations: [],
       },

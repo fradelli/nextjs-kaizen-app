@@ -173,15 +173,15 @@ describe("plans and workout start with PostgreSQL", () => {
       ).rejects.toThrow();
     }));
 
-  it("adds a workout to today at the nearest quarter hour with the chosen warm-up", () =>
+  it("adds a workout to today at the nearest quarter hour with its linked warm-up", () =>
     withImportDatabase(async (client) => {
       const fixture = await activePlanFixture(client);
       const repository = new PrismaTrainingRepository(client);
 
-      const automatic = await repository.startTrainingWorkout(startCommand(fixture));
-      expect(automatic).toMatchObject({ status: "started", civilDate: today, created: true });
+      const first = await repository.startTrainingWorkout(startCommand(fixture));
+      expect(first).toMatchObject({ status: "started", civilDate: today, created: true });
       const added = await client.trainingDayActivity.findUniqueOrThrow({
-        where: { id: automatic.status === "started" ? automatic.activityId : "" },
+        where: { id: first.status === "started" ? first.activityId : "" },
       });
       expect(added).toMatchObject({
         type: "structured_training",
@@ -198,37 +198,18 @@ describe("plans and workout start with PostgreSQL", () => {
         where: { id: added.id },
         data: completed(),
       });
-      const chosen = await repository.startTrainingWorkout(
-        startCommand(fixture, {
-          currentMinute: 10 * 60 + 7,
-          preparationSessionId: fixture.secondWarmup.sessionId,
-        }),
-      );
-      expect(chosen).toMatchObject({ status: "started", created: true });
-      await expect(
-        client.trainingDayActivity.findUniqueOrThrow({
-          where: { id: chosen.status === "started" ? chosen.activityId : "" },
-        }),
-      ).resolves.toMatchObject({
-        plannedStartMinute: 10 * 60,
-        preparationSessionDefinitionId: fixture.secondWarmup.id,
-      });
-      await client.trainingDayActivity.updateMany({
-        where: { workspaceId: fixture.workspace.id },
-        data: completed(),
-      });
-      const none = await repository.startTrainingWorkout(
-        startCommand(fixture, { currentMinute: 23 * 60 + 53, preparationSessionId: null }),
+      const late = await repository.startTrainingWorkout(
+        startCommand(fixture, { currentMinute: 23 * 60 + 53 }),
       );
       await expect(
         client.trainingDayActivity.findUniqueOrThrow({
-          where: { id: none.status === "started" ? none.activityId : "" },
+          where: { id: late.status === "started" ? late.activityId : "" },
         }),
       ).resolves.toMatchObject({
         civilDate: new Date(`${today}T00:00:00Z`),
         plannedStartMinute: 23 * 60 + 30,
         plannedEndMinute: 23 * 60 + 45,
-        preparationSessionDefinitionId: null,
+        preparationSessionDefinitionId: fixture.preparationSession.id,
       });
     }));
 
@@ -318,11 +299,6 @@ describe("plans and workout start with PostgreSQL", () => {
         await expect(
           repository.startTrainingWorkout(startCommand(fixture, { sessionId })),
         ).resolves.toMatchObject({ status: "invalid", field: "sessionId" });
-      await expect(
-        repository.startTrainingWorkout(
-          startCommand(fixture, { preparationSessionId: fixture.mainSession.sessionId }),
-        ),
-      ).resolves.toMatchObject({ status: "invalid", field: "preparationSessionId" });
       expect(await primaryActivities(client, fixture.workspace.id)).toHaveLength(0);
     }));
 });

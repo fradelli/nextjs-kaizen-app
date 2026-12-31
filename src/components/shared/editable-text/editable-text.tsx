@@ -16,6 +16,7 @@ type End = "keyboard" | "blur";
  * `value` arrives.
  */
 export function EditableText({
+  initiallyEditing = false,
   value,
   children,
   onSave,
@@ -25,11 +26,13 @@ export function EditableText({
   maxLength,
   textClassName,
 }: EditableTextProps) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(initiallyEditing);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   // The saved text, shown until the `value` it replaced changes.
   const [saved, setSaved] = useState<Readonly<{ from: string | null; to: string }> | null>(null);
+  // A new value ends it for good, so going back to an earlier name shows that name.
+  if (saved && saved.from !== value) setSaved(null);
   const current = saved && saved.from === value ? saved.to : value;
   const errorId = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -40,6 +43,7 @@ export function EditableText({
 
   useEffect(() => {
     if (editing) {
+      input.current?.scrollIntoView?.({ block: "nearest" });
       input.current?.focus();
       input.current?.select();
     } else if (restoreFocus.current) {

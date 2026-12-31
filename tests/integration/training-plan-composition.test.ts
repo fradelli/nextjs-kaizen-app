@@ -9,6 +9,8 @@ import {
 } from "@/features/training/application/save-training-plan";
 import { PrismaTrainingPlanCatalogRepository } from "@/features/training/data/prisma-training-plan-catalog-repository";
 import { PrismaTrainingPlanCompositionRepository } from "@/features/training/data/prisma-training-plan-composition-repository";
+import { readScheduledTrainingDay } from "@/features/training/data/ensure-scheduled-training-day";
+import { parseCivilDate } from "@/features/training/domain/training-day.rules";
 import type {
   TrainingPlanComposition,
   TrainingPlanSet,
@@ -249,6 +251,94 @@ describe("training plan creation and editing with PostgreSQL", () => {
       ).toEqual([false, true]);
     }));
 
+  it("moves only the workouts that have not started to the saved composition", () =>
+    withImportDatabase(async (client) => {
+      const fixture = await client.$transaction((tx) => createDatabaseFixture(tx));
+      const deps = dependencies(client, fixture.workspace.id);
+      const workspaceId = fixture.workspace.id;
+      const planId = randomUUID();
+      const created = await saveTrainingPlan(deps, {
+        planId,
+        expectedRevision: null,
+        idempotencyKey: randomUUID(),
+        composition: strengthOnSand(),
+      });
+      if (created.status !== "saved") throw new Error(created.status);
+      // Every day has the workout, so the schedule alone shows it today.
+      await client.trainingPlanVersion.update({
+        where: { workspaceId_id: { workspaceId, id: created.planVersionId } },
+        data: {
+          weeklyScheduleSha256: "b".repeat(64),
+          weeklySchedule: {
+            schema_version: "2.0.0",
+            entries: [
+              "sunday",
+              "monday",
+              "tuesday",
+              "wednesday",
+              "thursday",
+              "friday",
+              "saturday",
+            ].map((day) => ({
+              day,
+              type: "structured_training",
+              session_id: "forca-a",
+              start_time: "07:00",
+              end_time: "08:00",
+            })),
+          },
+        },
+      });
+      const now = new Date("2026-11-10T15:00:00Z");
+      const civilDate = parseCivilDate("2026-11-10");
+      await activateTrainingPlan(client, created.planVersionId, new Date("2026-09-13T12:00:00Z"));
+      const session = await client.trainingSessionDefinition.findFirstOrThrow({
+        where: { trainingPlanVersionId: created.planVersionId },
+      });
+      const activity = (status: "scheduled" | "completed") =>
+        client.trainingDayActivity.create({
+          data: {
+            workspaceId,
+            civilDate: fixture.date,
+            type: "structured_training",
+            source: "manual",
+            name: "Força A",
+            status,
+            ...(status === "completed"
+              ? { startedAt: fixture.date, completedAt: new Date("2026-09-13T00:45:00Z") }
+              : {}),
+            trainingPlanVersionId: created.planVersionId,
+            sessionDefinitionId: session.id,
+          },
+        });
+      const scheduled = await activity("scheduled");
+      const completed = await activity("completed");
+      const read = () =>
+        client.$transaction((tx) => readScheduledTrainingDay(tx, { workspaceId, civilDate }, now));
+      const projected = (await read())!.activities[0]!;
+
+      vi.useFakeTimers({ now, toFake: ["Date"] });
+      const edited = await saveTrainingPlan(deps, {
+        planId,
+        expectedRevision: 1,
+        idempotencyKey: randomUUID(),
+        composition: withSecondRest(75),
+        activity: { activityId: projected.id, civilDate },
+      }).finally(() => vi.useRealTimers());
+      expect(edited).toMatchObject({ status: "saved", revision: 2 });
+      if (edited.status !== "saved") return;
+      expect(edited.planVersionId).not.toBe(created.planVersionId);
+
+      const versionOf = async (id: string) =>
+        (await client.trainingDayActivity.findFirstOrThrow({ where: { id } }))
+          .trainingPlanVersionId;
+      expect(await versionOf(scheduled.id)).toBe(edited.planVersionId);
+      expect(await versionOf(projected.id)).toBe(edited.planVersionId);
+      expect(await versionOf(completed.id)).toBe(created.planVersionId);
+      // The occurrence that was edited is recorded, and the schedule does not show it twice.
+      expect((await read())?.activities ?? []).toEqual([]);
+    }));
+
   it("leaves no partial plan when the third set fails", () =>
     withImportDatabase(async (client) => {
       const fixture = await client.$transaction((tx) => createDatabaseFixture(tx));
@@ -314,7 +404,7 @@ describe("training plan creation and editing with PostgreSQL", () => {
       expect(restsOf(reopened?.composition)).toEqual([45, [60, 75][winner], 120]);
     }));
 
-  it("refuses a reused key, the active plan, and a plan of another workspace", () =>
+  it("refuses a reused key and another workspace but allows editing an idle active program", () =>
     withImportDatabase(async (client) => {
       const fixture = await client.$transaction((tx) => createDatabaseFixture(tx));
       const deps = dependencies(client, fixture.workspace.id);
@@ -384,7 +474,7 @@ describe("training plan creation and editing with PostgreSQL", () => {
           idempotencyKey: randomUUID(),
           composition: withSecondRest(75),
         }),
-      ).resolves.toEqual({ status: "active_plan" });
+      ).resolves.toMatchObject({ status: "saved", revision: 2 });
     }));
 
   it("edits an imported plan into a new composition and keeps the imported ones intact", () =>
@@ -467,3 +557,89 @@ describe("training plan creation and editing with PostgreSQL", () => {
       ]);
     }));
 });
+
+it("isolates a temporary rest from the next permanent change and the completion snapshot", () =>
+  withImportDatabase(async (client) => {
+    const { updateRun } = await import("@/features/training/data/workout-run-repository");
+    const { completeWorkoutRun } = await import("@/features/training/data/complete-workout-run");
+    const fixture = await client.$transaction((tx) => createDatabaseFixture(tx));
+    const workspaceId = fixture.workspace.id;
+    const deps = dependencies(client, workspaceId);
+    const created = await saveTrainingPlan(deps, {
+      planId: randomUUID(),
+      expectedRevision: null,
+      idempotencyKey: randomUUID(),
+      composition: strengthOnSand(),
+    });
+    if (created.status !== "saved") throw new Error(created.status);
+    const session = await client.trainingSessionDefinition.findFirstOrThrow({
+      where: { trainingPlanVersionId: created.planVersionId },
+    });
+    const activity = await client.trainingDayActivity.create({
+      data: {
+        workspaceId,
+        civilDate: fixture.date,
+        type: "structured_training",
+        source: "manual",
+        name: "Força A",
+        status: "scheduled",
+        trainingPlanVersionId: created.planVersionId,
+        sessionDefinitionId: session.id,
+      },
+    });
+    const input = {
+      activityId: activity.id,
+      civilDate: fixture.date.toISOString().slice(0, 10),
+      startedAt: new Date().toISOString(),
+    };
+    const start = await updateRun(client, workspaceId, { ...input, kind: "start" });
+    expect(start.status).toBe("ok");
+    const exercise = start.exercises![0]!;
+    const change = { kind: "editSet", exerciseId: exercise.id, setId: "set-2" };
+    const next = [
+      {
+        ...exercise,
+        sets: exercise.sets.map((set) => (set.id === "set-2" ? { ...set, restSeconds: 75 } : set)),
+      },
+    ];
+    const edit = {
+      ...input,
+      kind: "edit" as const,
+      steps: [{ next, change }],
+      revision: 0,
+      scope: "today" as const,
+    };
+    expect(await updateRun(client, workspaceId, edit)).toMatchObject({ status: "ok", revision: 1 });
+    expect(await updateRun(client, workspaceId, edit)).toMatchObject({ status: "conflict" });
+    const future = await updateRun(client, workspaceId, {
+      ...edit,
+      scope: "future",
+      revision: 1,
+      steps: [
+        {
+          change,
+          next: [
+            {
+              ...exercise,
+              sets: next[0]!.sets.map((set) =>
+                set.id === "set-2" ? { ...set, loadKg: "45" } : set,
+              ),
+            },
+          ],
+        },
+      ],
+    });
+    expect(future.status).toBe("ok");
+    const saved = await getTrainingPlanComposition(deps, { planVersionId: created.planVersionId });
+    expect(saved?.composition.workouts[0]?.exercises[0]?.sets[1]).toMatchObject({
+      restSeconds: 90,
+      loadKg: "45",
+    });
+    await client.$transaction((tx) => completeWorkoutRun(tx, workspaceId, activity.id));
+    const result = await client.trainingDayActivity.findUniqueOrThrow({
+      where: { id: activity.id },
+    });
+    expect(result.originalVersionId).toBe(created.planVersionId);
+    expect(result.trainingPlanVersionId).not.toBe(saved?.planVersionId);
+    expect(await client.workoutRun.count()).toBe(0);
+  }));

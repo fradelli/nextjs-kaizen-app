@@ -12,6 +12,7 @@ import type {
   TrainingActivityType,
   TrainingActivitySource,
 } from "../domain/training-day.types";
+import type { CatalogMuscle } from "../domain/catalog.types";
 import type { TrainingExercisePriorityLevel } from "../domain/training-exercise-priority";
 
 export type PublicTrainingExerciseDto = Readonly<{
@@ -69,6 +70,7 @@ export type TrainingSetDto = Readonly<{
   value: number | null;
   leftValue: number | null;
   rightValue: number | null;
+  durationSeconds?: number | null;
   directionValues: Readonly<Record<string, number>> | null;
   loadKg: string | null;
   revision: number | null;
@@ -77,6 +79,8 @@ export type TrainingSetDto = Readonly<{
 export type TrainingDayExerciseDto = PublicTrainingExerciseDto &
   Readonly<{
     history?: readonly TrainingExerciseHistory[];
+    /** The muscles of a catalog exercise, for the muscle map. */
+    muscles?: readonly CatalogMuscle[];
   }> &
   Readonly<{
     executionId: string | null;
@@ -135,6 +139,8 @@ export type TrainingActivityDto = Readonly<{
   revision: number;
   /** Whether a session of the plan guides the activity. Unknown in data cached by an older build. */
   hasSession?: boolean;
+  /** The version of the plan the activity follows; absent for an activity outside a plan. */
+  planVersionId?: string | null;
   structured: Readonly<{
     main: TrainingDaySessionDto;
     preparation: TrainingDaySessionDto | null;
@@ -236,14 +242,6 @@ export type TrainingPlanDetailDto = Readonly<{
   activePlan: Readonly<{ id: string; name: string | null }> | null;
   /** Main workouts first, then warm-ups, each group by session ID. */
   sessions: readonly PublicTrainingSessionDto[];
-}>;
-
-/** A plan workout shaped like the workout screen, for reading before it starts. */
-export type TrainingPlanWorkoutDto = Readonly<{
-  plan: TrainingPlanDetailDto;
-  workout: TrainingDaySessionDto;
-  /** The warm-up suggested for a main workout, or `null`. */
-  warmup: TrainingDaySessionDto | null;
 }>;
 
 /** Today's unfinished occurrence of a plan workout, keyed by session ID. */

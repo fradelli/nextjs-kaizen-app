@@ -1,3 +1,4 @@
+import type { CivilDate } from "../domain/training-day.types";
 import type {
   TrainingPlanComposition,
   TrainingPlanCompositionIssue,
@@ -13,6 +14,8 @@ export type SaveTrainingPlanCommand = Readonly<{
   /** One key per save attempt: repeating it repeats the first result. */
   idempotencyKey: string;
   composition: TrainingPlanComposition;
+  /** The scheduled workout the plan was edited from; it keeps its address after the save. */
+  activity?: Readonly<{ activityId: string; civilDate: CivilDate }>;
 }>;
 
 export type SaveTrainingPlanResult =
@@ -36,4 +39,8 @@ export type TrainingPlanCompositionSnapshot = Readonly<{
   revision: number;
   active: boolean;
   composition: TrainingPlanComposition;
+  /** Whether a workout in progress holds the active plan. */
+  runLocked?: boolean;
+  /** Where the workout in progress resumes; `null` without one. */
+  resumeHref?: string | null;
 }>;

@@ -8,6 +8,8 @@ import type { LinkCardProps } from "./link-card.types";
 /** A card that opens a page, such as a plan or a workout of a plan; the whole card is the link. */
 export function LinkCard({
   href,
+  onOpen,
+  handle,
   title,
   editTitle,
   titleExtras,
@@ -19,6 +21,7 @@ export function LinkCard({
     return (
       <Link
         href={href}
+        onClick={onOpen}
         className={text ? linkCardStyles.link : `${linkCardStyles.link} ${linkCardStyles.muted}`}
       >
         {text ?? editTitle?.placeholder}
@@ -29,6 +32,7 @@ export function LinkCard({
   return (
     <Card surface="solid" size="sm" className={linkCardStyles.root}>
       <div className={linkCardStyles.row}>
+        {handle}
         {marker}
         <div className={linkCardStyles.content}>
           <CardTitle className={linkCardStyles.heading}>

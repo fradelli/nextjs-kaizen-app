@@ -7,7 +7,6 @@ import {
   within,
 } from "../../../../../../../../tests/support/render-localized";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TrainingWorkoutOverlayContext } from "../../../training-workout-overlay/training-workout-overlay.context";
 import { trainingActivityDraftKey } from "../../../../hooks/use-training-activity-draft/use-training-activity-draft.utils";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -244,22 +243,6 @@ describe("TrainingActivityCard", () => {
     expect(second.get("executionDraft")).toBe(first.get("executionDraft"));
     expect(second.get("completionRequestedAt")).toBe(first.get("completionRequestedAt"));
     await waitFor(() => expect(localStorage.length).toBe(0));
-  });
-  it("volta pela navegação da sobreposição quando ela está ativa", () => {
-    const close = vi.fn();
-    render(
-      <TrainingWorkoutOverlayContext.Provider value={close}>
-        <TrainingInlineActivityCard
-          dedicated
-          civilDate="2026-09-17"
-          activity={createStructuredActivity({ status: "scheduled" })}
-          actions={actions}
-        />
-      </TrainingWorkoutOverlayContext.Provider>,
-    );
-    fireEvent.click(screen.getByRole("link", { name: "Voltar à página anterior" }));
-    expect(close).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("button", { name: /Excluir atividade/ })).not.toBeInTheDocument();
   });
   it("links the compact summary to the selected day without repeating the date", () => {
     const activity = createStructuredActivity({ status: "scheduled" });

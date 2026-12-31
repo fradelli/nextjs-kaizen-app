@@ -31,7 +31,12 @@ export const WorkoutMuscleAtlas = memo(function WorkoutMuscleAtlas({
   session,
   draft,
   completion = false,
-}: AtlasProps & { completion?: boolean }) {
+  planned = false,
+}: AtlasProps & {
+  completion?: boolean;
+  /** The draft holds the prescription, not what the person did. */
+  planned?: boolean;
+}) {
   const t = useTranslations("training.atlas");
   const format = useFormatter();
   const [expanded, setExpanded] = useState(false);
@@ -99,7 +104,7 @@ export const WorkoutMuscleAtlas = memo(function WorkoutMuscleAtlas({
             ))}
           </ul>
         ) : (
-          <p>{t(eligible ? "unknown" : "empty")}</p>
+          <p>{t(eligible ? "unknown" : planned ? "emptyPlanned" : "empty")}</p>
         )}
         {missing.length > 0 ? <p>{t("partial", { mapped, eligible })}</p> : null}
         {pending > 0 ? <p>{t("pending", { count: pending })}</p> : null}
@@ -124,7 +129,9 @@ export const WorkoutMuscleAtlas = memo(function WorkoutMuscleAtlas({
             ))}
           </ul>
           {missing.length > 0 ? <p>{t("missing", { names: missing.join(", ") })}</p> : null}
-          <p className="text-xs text-muted-foreground">{t("explanation")}</p>
+          <p className="text-xs text-muted-foreground">
+            {t(planned ? "explanationPlanned" : "explanation")}
+          </p>
         </CollapsibleContent>
       </Collapsible>
     </>
@@ -180,7 +187,7 @@ export const WorkoutMuscleAtlas = memo(function WorkoutMuscleAtlas({
         <span id={id} className="sr-only">
           {scores.length
             ? scores.map(({ muscle, score }) => t(muscle) + " · " + format.number(score)).join(", ")
-            : t(eligible ? "unknown" : "empty")}
+            : t(eligible ? "unknown" : planned ? "emptyPlanned" : "empty")}
         </span>
       </DialogTrigger>
       <DialogContent
@@ -191,7 +198,7 @@ export const WorkoutMuscleAtlas = memo(function WorkoutMuscleAtlas({
         <div
           className={`${styles.atlas} ${styles.detail} min-w-0 overflow-y-auto overscroll-contain text-sm`}
         >
-          <p className="text-xs text-muted-foreground">{t("unit")}</p>
+          <p className="text-xs text-muted-foreground">{t(planned ? "unitPlanned" : "unit")}</p>
           {content}
         </div>
       </DialogContent>

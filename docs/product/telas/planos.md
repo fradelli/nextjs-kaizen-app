@@ -2,31 +2,45 @@
 
 - **Tipo:** Produto.
 - **Área:** Autoria de programas.
-- **Tarefas relacionadas:** Vínculo formal não identificado; não inferir status de tarefa.
+- **Tarefas relacionadas:** KZ-E06-T31.
+
+O cartão abre o treino ao toque. Arrastar pela alça muda a ordem, com alternativa pelo teclado e sem botões de seta. O menu “⋯” reúne “Duplicar treino” e “Excluir treino”. Não mostrar botões separados de abrir ou reutilizar treino.
 
 Proposta de produto para implementação. Complementa o [modelo de treino](../../architecture/MODELO-DE-TREINO-PROPOSTO.md). A unidade de edição é o programa do workspace. A unidade de prescrição é a série de um exercício.
 
 ## 1. Entrar, escolher e administrar
 
-Entrada proposta: **Programas** na navegação principal, rota /programs. A lista abre mesmo sem programa ativo. Com lista vazia, apresenta “Criar programa”. Com dados, apresenta primeiro o ativo, depois os demais disponíveis; “Arquivados” abre a lista recolhida. Cada linha mostra nome, quantidade de treinos, estado e ação “Abrir”. Abrir ou criar um programa mantém o programa ativo atual.
+Entrada proposta: **Programas** na navegação principal, rota /programs. A lista abre mesmo sem programa principal. Com lista vazia, apresenta “Novo programa”. Com dados, exibe primeiro o principal e depois os demais do mais recente ao mais antigo; “Arquivados” abre a lista recolhida. Cada card mostra nome, quantidade de treinos e estado. O clique abre o programa. “Novo programa” cria e salva o card na lista com o primeiro nome livre entre “Programa 1”, “Programa 2” e assim por diante. O título fica selecionado para edição. Enter ou sair do campo confirma. Esc conserva o nome sugerido. O primeiro programa criado vira o principal automaticamente. Cada novo programa entra na segunda posição e preserva o principal.
 
 | Ação | Resultado esperado |
 |---|---|
 | Criar | Abrir editor com foco em “Nome do programa”. A primeira gravação cria um programa disponível e retorna seu endereço permanente. |
-| Abrir e editar | Abrir em leitura. “Editar” inicia uma cópia de trabalho baseada na revisão exibida. Cancelar volta à leitura; sair com mudanças pede confirmação. |
+| Abrir e editar | Abrir o programa já editável, numa cópia de trabalho baseada na revisão exibida, sem botão “Editar” (revisão de 29/12/2026). “Salvar programa” publica; sair com mudanças pede confirmação. Com treino em andamento ou pausado, só o executor edita (seção 3). |
 | Duplicar | Criar programa disponível com nome editável, mesma composição e vínculos independentes. Os vínculos podem apontar para a mesma revisão imutável. Agenda de ocorrências concretas, resultados e notas pessoais ficam no original. |
-| Tornar ativo | Exibir qual programa será substituído. Confirmar troca o ativo em uma transação por workspace. A agenda resolve o novo programa nas próximas datas; ocorrências iniciadas ou concluídas preservam sua origem. Datas com exceções manuais precisam ser reconciliadas antes da integração da agenda. |
-| Excluir | Pelo “⋯” do card na lista, para treino e alimentação, ou do topo da página do programa de treino, com confirmação (KZ-E06-T32). O programa some da lista, do endereço, da ativação e do renomear; as versões ficam, então treinos feitos, refeições registradas e a agenda continuam legíveis. O programa ativo não é excluído: um aviso pede para tornar outro programa ativo antes, e o servidor também recusa. Excluir e ativar bloqueiam o mesmo workspace, então nunca acontecem ao mesmo tempo. Importar de novo não traz de volta nem ativa um programa excluído. |
-| Excluir ou vincular um treino | O “⋯” do card do treino, na página do programa, tem “Excluir”; o do aquecimento também tem “Vincular a um treino”, com um seletor nativo dos treinos principais; o aquecimento vinculado passa a ser o sugerido, e os outros continuam na lista. Os dois salvam uma composição nova, então o programa ativo recusa, como qualquer edição, e o aviso pede para tornar outro programa ativo antes. |
-| Arquivar | Retirar da lista principal, manter consulta histórica. Para arquivar o ativo, oferecer escolher sucessor ou confirmar que ficará sem programa ativo. Restaurar retorna o programa à lista disponível. |
+| Definir como principal | Exibir qual programa será substituído. Confirmar troca o ativo em uma transação por workspace. A agenda resolve o novo programa nas próximas datas; ocorrências iniciadas ou concluídas preservam sua origem. Datas com exceções manuais precisam ser reconciliadas antes da integração da agenda. |
+| Excluir | Pelo “⋯” do card na lista, para treino e alimentação, ou do topo da página do programa de treino, com confirmação (KZ-E06-T32). O programa some da lista, do endereço, da ativação e do renomear; as versões ficam, então treinos feitos, refeições registradas e a agenda continuam legíveis. O programa principal não é excluído: um aviso pede para tornar outro programa principal antes, e o servidor também recusa. Excluir e ativar bloqueiam o mesmo workspace, então nunca acontecem ao mesmo tempo. Importar de novo não traz de volta nem ativa um programa excluído. |
+| Excluir ou vincular um treino | O “⋯” do card do treino, na página do programa, tem “Excluir”; o do aquecimento também tem “Vincular a um treino”, com um seletor nativo dos treinos principais; o aquecimento vinculado passa a ser o sugerido, e os outros continuam na lista. Os dois salvam uma composição nova, então o programa principal recusa, como qualquer edição, e o aviso pede para tornar outro programa principal antes. |
+| Arquivar | Retirar da lista principal, manter consulta histórica. Para arquivar o ativo, oferecer escolher sucessor ou confirmar que ficará sem programa principal. Restaurar retorna o programa à lista disponível. |
 
 A página precisa incluir os programas importados já disponíveis no workspace. Ao editar uma prescrição importada, a gravação cria uma revisão operacional. A importação de um mesmo commit preserva a escolha ativa e as revisões do usuário.
 
 ## 2. Montar o treino
 
-No editor, o nome do programa e a lista ordenada de treinos ficam no primeiro nível. “Adicionar treino” oferece criar um treino ou incluir uma sessão existente. O treino abre com nome e blocos. Um exercício avulso entra num bloco simples implícito. “Adicionar bloco” permite nomear e configurar preparação, alternância ou circuito. A interface mostra grupos explícitos quando ajudam a entender a ordem de execução.
+No editor, o nome do programa e a lista ordenada de treinos ficam no primeiro nível. “Adicionar treino” pede o nome do novo treino. O treino abre com nome e blocos. Um exercício avulso entra num bloco simples implícito. “Adicionar bloco” permite nomear e configurar preparação, alternância ou circuito. A interface mostra grupos explícitos quando ajudam a entender a ordem de execução.
 
-Dentro do bloco, “Adicionar exercício” abre busca no catálogo. Selecionar o exercício define as medidas pertinentes. “Adicionar série” insere uma linha editável. A linha anterior pode fornecer valores iniciais de prescrição. Cada linha mantém identidade própria ao mudar de posição. Ações de mover para cima/baixo também funcionam por teclado. Remover um exercício com séries mostra o que será removido.
+Fluxo da primeira entrega: “Novo programa” → renomear no card (opcional) → abrir o card → “Adicionar treino” → nome do treino → a tela do treino, vazia. O catálogo não abre sozinho; “Adicionar exercício” abre a busca (seção 5).
+
+**Uma só tela de treino (revisão do dono, 29/12/2026).** Criar, ver e executar um treino usam a mesma tela, com a estrutura do visualizador e do executor atuais: cabeçalho com nome, contagens e estado; controles “Iniciar treino”, “Pausar”/“Retomar”, “Finalizar treino” e “Descartar”; um cartão por exercício, com borda de estado, ações e linhas de série. Um único renderizador e os mesmos controles de edição servem aos três estados; não existe editor separado. Nos três estados é possível: “Adicionar exercício”, remover, substituir e reordenar exercícios; adicionar, remover e reordenar séries; editar tipo, dose, carga prevista e descanso prescritos. Carga e dose feitas, ✓ e o timer de descanso aparecem só na execução.
+
+| Estado | Mudança de prescrição ou composição |
+|---|---|
+| New workout | Opens in the edit: the removal of each set, the rest field, and the handles are there. "Iniciar treino" shows only after "Salvar". |
+| Saved workout, not started | Opens to read, with "Iniciar treino" and "Editar". Nothing changes and nothing is recorded there. "Editar" opens the edit, with "Salvar" and "Cancelar". Going back with changes asks to keep editing, discard, or save. "Iniciar treino" puts the workout on today's schedule and runs it, with no dialog and no question about the warm-up; the linked warm-up goes along. |
+| Workout on the schedule, not started | The same. "Salvar" changes the program, and this activity uses the new version. Completed workouts keep theirs. |
+| In progress or paused | Load, reps, ✓, and "Adicionar série" work directly. Every other change goes through "Editar" (section 3). |
+| Outro treino em andamento | Somente leitura, com o aviso de bloqueio e “Retomar”. |
+
+Na criação, visualização e execução, o botão “+ Adicionar exercício” aparece uma vez após o último exercício e rola junto com a lista. Quando o treino está vazio, aparece logo após a mensagem inicial. O catálogo abre em tela cheia. Equipamentos e grupos musculares abrem painéis inferiores sobre a lista. Não há menu lateral. Selecionar o exercício define as medidas pertinentes. “Adicionar série” insere uma linha editável. A linha anterior pode fornecer valores iniciais de prescrição. Cada linha mantém identidade própria ao mudar de posição. Ações de mover para cima/baixo também funcionam por teclado. Remover um exercício com séries mostra o que será removido.
 
 | Ordem | Tipo | Dose prescrita | Carga prevista | Descanso |
 |---|---|---|---|---|
@@ -38,24 +52,62 @@ Para drop set, “Adicionar etapa” cria outra dose e carga dentro da mesma lin
 
 ## 3. Editar com segurança
 
+Durante a criação ou enquanto houver alterações não salvas, ocultar “Iniciar treino”. Só oferecer o início depois que “Salvar programa” confirmar a gravação do treino com exercícios. Salvar não inicia a execução.
+
 - Antes de iniciar um treino, salvar o editor publica a composição inteira atomicamente. Se outra edição mudou a revisão, manter as entradas e oferecer conferir a nova versão.
 - Enquanto houver treino em andamento ou pausado, Programas permanece consultável. Desabilitar mutações com a mensagem “Finalize ou descarte o treino em andamento para editar o programa” e um atalho de retomada. Conferir o bloqueio também no servidor ao salvar, inclusive se a edição começou antes do treino.
-- No executor, toda alteração de prescrição pede “Somente neste treino” ou “Neste e nos próximos”. Cancelar preserva os valores anteriores. Informar carga e dose realizadas integra o registro da execução.
-- O histórico mostra prescrição inicial, composição adaptada e resultado. Renomear, arquivar e trocar o programa ativo preservam as referências usadas pelas ocorrências concluídas.
+- During a workout (owner decision, 2026-12-30), "Editar" at the top opens the whole workout for editing. Each set gets a removal at the end of its row, and the rest of each exercise becomes a number in seconds. Exercises can be added, replaced, duplicated, moved, and removed, and sets can be added, moved, and removed.
+- "Salvar" asks once whether the edit applies to "Somente neste treino" or "Neste e nos próximos". "Cancelar" drops only that edit. What was already recorded stays in both cases.
+- While editing, nothing can be recorded: load, reps, ✓, the exercise switch, and the note are locked, and "Finalizar treino" and "Descartar treino" are hidden.
+- "Finalizar treino" only ends the workout. It never asks about the program.
+- "Adicionar série" outside "Editar" adds a set to this workout only, without a question.
+- Removing a set that is already checked asks for confirmation.
+- The rest belongs to the exercise. Changing it changes every set of that exercise. No dialog edits a set or a rest.
+- "Substituir exercício" opens the catalog filtered by the main muscle group of the exercise. The person can remove the filter.
+- “Somente neste treino” muda apenas a composição da ocorrência, guardada à parte da prescrição do programa. “Neste e nos próximos” aplica a mesma edição hoje e publica só ela no programa, localizada por IDs estáveis; edições anteriores feitas só hoje não são levadas junto. O que foi publicado continua no programa se o treino for descartado.
+- Dependências ausentes seguem o [modelo de treino](../../architecture/MODELO-DE-TREINO-PROPOSTO.md#transações-rascunho-e-falhas), item 4. Se a operação depende de exercício ou série criados só hoje, a tela lista o que será incluído no futuro e pede confirmação conjunta. Para mover em relação a um vizinho ausente, pede uma posição válida na lista futura. Remover, substituir ou mover algo que já não existe no futuro vale só hoje, e a escolha informa isso. Remover medidas já digitadas avisa o descarte.
+- Carga e dose realizadas, ✓ e timer de descanso pertencem à execução e nunca perguntam o alcance. Informar carga e dose realizadas integra o registro da execução.
+- O histórico mostra prescrição inicial, composição adaptada e resultado. Renomear, arquivar e trocar o programa principal preservam as referências usadas pelas ocorrências concluídas.
 
 ## 4. Primeira entrega vertical
 
-**Cenário de aceite:** criar “Força na areia”, adicionar “Força A”, incluir agachamento e prescrever as três linhas da tabela. Salvar, sair para a lista, recarregar, abrir o programa por sua URL e conferir ordem, tipos, doses, cargas e descansos. Editar somente o descanso da segunda linha para 75 s. Reabrir e verificar 45/75/120 s. Repetir o envio de criação deve retornar o mesmo programa.
+**Cenário de aceite:** criar “Força na areia”, adicionar “Força A”, buscar “squat” e incluir agachamento, filtrar Halteres + Glúteos e adicionar dois exercícios em ordem sem duplicar, e prescrever as três linhas da tabela. Salvar, sair para a lista, recarregar, abrir o programa por sua URL e conferir ordem, tipos, doses, cargas e descansos. Editar somente o descanso da segunda linha para 75 s. Reabrir e verificar 45/75/120 s. Repetir o envio de criação deve retornar o mesmo programa.
 
 | Ordem | Trabalho | Verificação para avançar |
 |---|---|---|
-| 1 | Implementar programa do workspace, vínculo de treino e primeira revisão com bloco, exercício, série e etapa. Usar o catálogo existente e importar uma definição reproduzível. | Banco vazio reconstruído a partir do repositório permite selecionar agachamento. |
+| 1 | Implementar programa do workspace, vínculo de treino e primeira revisão com bloco, exercício, série e etapa. Importar o catálogo completo (1387/179/44) de forma reproduzível e mapear cada exercício para o executor. | Banco vazio reconstruído a partir do repositório tem as três contagens e permite selecionar agachamento; exercício sem mapeamento não é salvável. |
 | 2 | Implementar leitura da lista/detalhe e comando transacional de criação/edição com chave idempotente, revisão esperada e workspace resolvido no servidor. | Falha na terceira série não deixa programa parcialmente salvo. Duas edições concorrentes não se sobrescrevem. |
-| 3 | Implementar editor e navegação com as exportações Mira instaladas: Button e PendingButton para ações, Field/Input e NativeSelect para prescrição, Card e Accordion para agrupamento, Dialog para seleção e AlertDialog para descarte. Usar traduções pt/en, foco após inserção/erro e retorno ao acionador. | Completar o cenário de aceite em desktop e celular, também via teclado. |
+| 3 | Implementar editor e navegação com as exportações Mira instaladas: Button e PendingButton para ações, Field/Input e NativeSelect para prescrição, Card e Accordion para agrupamento e telas cheias para seleção, filtros, detalhes e confirmações, inclusive no desktop. Reaproveitar a tela do treino e o executor, sem editor separado. Usar traduções pt/en, foco após inserção/erro e retorno ao acionador. | Completar o cenário de aceite em desktop e celular, também via teclado. |
 | 4 | Conectar início, pausa e encerramento do executor ao bloqueio durável. O rascunho atual vive no navegador. Uma consulta isolada ao banco hoje não identifica todo treino ativo. | Abrir o editor numa aba e iniciar treino em outra impede o salvamento, inclusive por requisição direta. |
-| 5 | Integrar os comandos de duplicação, arquivo e ativação à agenda. Hoje o leitor procura PlanActivation por ambiente. Definir uma única resolução do programa ativo por workspace e adaptar o leitor antes de disponibilizar a ação. | Ativar B muda a prévia futura; consultar um treino concluído sob A continua exibindo A. |
+| 5 | Integrar os comandos de duplicação, arquivo e ativação à agenda. Hoje o leitor procura PlanActivation por ambiente. Definir uma única resolução do programa principal por workspace e adaptar o leitor antes de disponibilizar a ação. | Ativar B muda a prévia futura; consultar um treino concluído sob A continua exibindo A. |
 
 Não é necessário implementar a agenda inteira para testar a primeira jornada de criação e reabertura. O bloqueio efetivo é condição para liberar a edição em conjunto com o executor existente. O cenário de ativação exige a integração real com a agenda.
+
+## 5. Selecionar exercícios do catálogo
+
+A [biblioteca do Hevy](https://www.hevyapp.com/features/exercise-library/) é a referência principal para busca, filtros e seleção. As [listas de uso frequente do MyFitnessPal](https://support.myfitnesspal.com/hc/en-us/articles/360032624531-How-exercises-get-added-to-your-Most-Used-or-Frequent-list) orientam os atalhos. O visual segue o Kaizen.
+
+Na proposta de 29/12/2026, o editor usa o catálogo completo (1387 exercícios, 179 equipamentos, 44 músculos), substituindo o limite anterior de 64 definições. Pré-requisitos: importação reproduzível do catálogo com IDs estáveis, nomes e aliases PT/EN, equipamentos e músculos primários/secundários; e mapeamento de cada exercício para o contrato de medidas do executor. Exercício sem mapeamento confirmado não pode ser salvo num programa. O [wireframe](planos-wireframe.html) usa um subconjunto de demonstração rotulado.
+
+| Elemento | Comportamento |
+|---|---|
+| Abertura | Tela cheia dedicada, com foco na busca, em qualquer largura, como no Hevy. Logo abaixo da busca, mostrar “Todos os equipamentos” e “Todos os músculos” lado a lado. Manter “Mais filtros”, detalhes e ambientes em tela cheia. “Substituir” abre a mesma tela com escolha única e mantém as séries prescritas. “Duplicar com outro exercício” também tem escolha única: insere, logo após o original, uma cópia das séries e observações com o exercício escolhido. |
+| Busca | Nomes e aliases PT/EN, sem diferenciar acentos e maiúsculas (“elevação pélvica”, “elevacao pelvica”, “hip thrust”). |
+| Filtros | Ao tocar, abrir a lista correspondente de baixo para cima com fundo escurecido, título e marca de seleção à direita. Cada lista tem um campo de busca que filtra enquanto se digita, sem diferenciar acentos. Equipamentos abrem em categorias (Pesos livres, Barras e racks, Máquinas, Polias e puxadores, Bancos e apoios, Barra fixa, paralelas e suspensão, Elásticos, Cardio e condicionamento, Acessórios). Tocar na categoria mostra só os itens dela, com “Todos de…”. As máquinas ficam separadas por região do corpo. Grupos musculares ficam sob Tronco, Ombros e braços, Abdômen e lombar, Quadril e pernas. Uma categoria inteira escolhida aparece como um único chip. “Todos” limpa só essa categoria. “Sem equipamento” indica peso corporal. “Aplicar” confirma a multisseleção. Fechar sem aplicar preserva as escolhas anteriores e a busca. OU dentro do filtro, E entre filtros. Chips ativos removíveis e “Limpar”, que não apaga a seleção. |
+| Abas | Todos, Recentes, Frequentes e Favoritos (inspiração MyFitnessPal). Favoritar na linha ou no detalhe. |
+| Ambientes | Opcional. Ambiente salvo (por exemplo “Casa”) lista equipamentos; esconde exercícios cujo equipamento obrigatório falta. Uma alternativa só vale quando o ambiente possui todos os itens obrigatórios da configuração. Itens opcionais não bloqueiam. “Ver todos” mostra os incompatíveis com o que falta. |
+| Linha | Nome, grupo muscular, equipamento, favorito e botão de seleção. Sem miniaturas de exercícios. Já no treino: marcado “no treino” e não duplica. |
+| Mais filtros | Músculo é uma lista do design system com busca, agrupada por grupo muscular. Músculo, porção e papel devem corresponder ao mesmo registro muscular. Exibir somente porções cadastradas. |
+| Detalhes | Atlas muscular do Kaizen, músculos primários e secundários, equipamento obrigatório e alternativas, e marcação de dado inferido versus curado. |
+| Seleção | Uma única seleção ordenada sobrevive a trocas de busca, filtro e aba. Só dentro do catálogo, a barra de confirmação mostra a contagem e “Adicionar N”. Confirmar insere uma vez cada, na ordem de seleção, com foco no primeiro. Cancelar não altera o treino; com seleção, pede confirmação. |
+
+Nesta versão, os filtros usam texto e marca de seleção, sem imagens nem espaços reservados. A tarefa KZ-E06-T53 prevê o mascote com a região muscular em destaque e ilustrações dos equipamentos. Não inclui imagens de exercícios.
+
+O nome do treino fica no topo. Logo abaixo vêm os totais e o mapa muscular. Durante a execução, nada da tela anterior sai: coluna “Anterior”, interruptor de concluir o exercício, “Nota”, “Como executar”, “Histórico”, repetições, descanso, prioridade e timer continuam. The planned load and reps of each set are the grey text of its fields until the person records something.
+
+No treino, cada exercício mostra séries compactas (tipo, dose, carga, descanso), reordenação por arraste e teclado, duplicar treino pelo menu “⋯”. O programa mostra resumo muscular por ciclo, contando séries de músculo primário e secundário separadamente. Em cada série, contar o músculo uma vez pelo papel de maior participação, mesmo quando há duas porções. Distinguir estimativas de dados pesquisados.
+
+**Depois da primeira entrega:** superséries e circuitos, etapas de drop set, exercício personalizado, mídia de execução, cadência na agenda e menus “⋯” (KZ-E06-T32). Essas funções não bloqueiam a validação do seletor.
 
 ## Decisões propostas para esta página
 

@@ -10,9 +10,11 @@ import {
 export function resolveAppShellNavigationPathname(
   pathname: string,
   origins: readonly string[],
+  workoutOpen: boolean,
 ): string {
   const openedFromTraining =
-    /^\/programs\/[^/]+\/[^/]+$/.test(pathname) &&
+    workoutOpen &&
+    /^\/programs\/[^/]+$/.test(pathname) &&
     readTrainingWorkoutOrigin(origins.length === 1 ? origins[0] : origins) === "training";
   return openedFromTraining ? TRAINING_PAGE_HREF : pathname;
 }

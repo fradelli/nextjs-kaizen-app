@@ -19,6 +19,7 @@ export const trainingPlanLimits = Object.freeze({
   durationMinutes: 600,
   target: 100_000,
   restSeconds: 3600,
+  durationSeconds: 86_400,
 });
 
 const itemIdPattern = /^[A-Za-z0-9_.:-]{1,80}$/;
@@ -209,6 +210,8 @@ function normalizeExercise(exercise: TrainingPlanExercise): TrainingPlanExercise
           targetMaximum: set.targetMaximum,
           loadKg: normalizeLoad(set.loadKg),
           restSeconds: set.restSeconds,
+          // Only measured sets carry a time, so older compositions keep their shape.
+          ...(set.durationSeconds != null ? { durationSeconds: set.durationSeconds } : {}),
         }),
       ),
     ),
@@ -342,6 +345,14 @@ function validateSet(
     !isWholeNumberBetween(set.restSeconds, 0, trainingPlanLimits.restSeconds)
   )
     report(set.id, "restSeconds", "invalid");
+  // Distance with time needs the time of each set; every other measure takes none.
+  const duration = set.durationSeconds ?? null;
+  if (duration === null) {
+    if (rules?.measure === "distanceTime") report(set.id, "durationSeconds", "required");
+  } else if (!isWholeNumberBetween(duration, 1, trainingPlanLimits.durationSeconds))
+    report(set.id, "durationSeconds", "invalid");
+  else if (rules && rules.measure !== "distanceTime")
+    report(set.id, "durationSeconds", "not_applicable");
 }
 
 function isWholeNumberBetween(value: number, minimum: number, maximum: number): boolean {

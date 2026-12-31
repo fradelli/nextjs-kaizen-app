@@ -27,13 +27,19 @@ export async function deployRecoveryMigrations(
 export async function applyRecoveryCatalog(
   repositoryRoot: string,
   connectionString: string,
+  commit: string,
 ): Promise<void> {
   await runSanitizedCommand(
     process.execPath,
     ["--import", "tsx", "scripts/seed-catalog.mjs", "--apply"],
     {
       cwd: repositoryRoot,
-      environment: { ...process.env, APP_ENV: "local", DIRECT_URL: connectionString },
+      environment: {
+        ...process.env,
+        APP_ENV: "local",
+        APPLICATION_COMMIT: commit,
+        DIRECT_URL: connectionString,
+      },
       failureCode: "SOURCE_PREPARATION_FAILED",
     },
   );

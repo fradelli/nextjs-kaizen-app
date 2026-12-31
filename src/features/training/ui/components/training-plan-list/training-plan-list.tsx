@@ -11,7 +11,7 @@ import { useTrainingPlanActivation } from "@/features/training/ui/hooks/use-trai
 import type { TrainingPlanListProps } from "./training-plan-list.types";
 
 /** The training plans of the workspace. */
-export function TrainingPlanList({ plans, actions }: TrainingPlanListProps) {
+export function TrainingPlanList({ plans, actions, createPlan }: TrainingPlanListProps) {
   const t = useTranslations("plans");
   const saveName = useTrainingNameSaver(actions.rename);
   const activate = useTrainingPlanActivation(actions.activate);
@@ -33,7 +33,7 @@ export function TrainingPlanList({ plans, actions }: TrainingPlanListProps) {
         href: `/programs/${encodeURIComponent(plan.id)}`,
         summary: t("workoutCount", { count: plan.workoutCount }),
       }))}
-      // Creating training plans arrives with the editor of KZ-E06-T31.
+      createPlan={createPlan}
       nameMaxLength={trainingPlanNameMaxLength}
       rename={(plan, name) => saveName({ planVersionId: plan.planVersionId }, name)}
       activate={(plan) => activate(plan.planVersionId)}

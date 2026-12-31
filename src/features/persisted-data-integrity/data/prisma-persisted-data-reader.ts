@@ -30,8 +30,14 @@ export async function readPersistedDefinitionSnapshot(
       if (settings?.isolation !== "repeatable read" || settings.readOnly !== "on")
         throw new Error("Snapshot de integridade exige transação consistente somente leitura.");
       return {
-        batches: (await tx.importBatch.findMany()).map(mapPersistedImportBatch),
-        exercises: (await tx.exerciseDefinition.findMany()).map(mapPersistedExerciseDefinition),
+        batches: (await tx.importBatch.findMany({ where: planDefinitionBatch })).map(
+          mapPersistedImportBatch,
+        ),
+        exercises: (
+          await tx.exerciseDefinition.findMany({
+            where: { libraryBatch: planDefinitionBatch },
+          })
+        ).map(mapPersistedExerciseDefinition),
         // Compositions written in the app have no Git source to compare with.
         trainingPlans: (await tx.trainingPlanVersion.findMany({ where: importedPlan })).map(
           mapPersistedTrainingPlan,
@@ -66,4 +72,6 @@ export async function readPersistedDefinitionSnapshot(
   );
 }
 
+// The catalog has its own files and version; `pnpm data:check` validates them.
+const planDefinitionBatch = { sourceKind: { not: "exercise_catalog" } } as const;
 const importedPlan = { importBatchId: { not: null } } as const;

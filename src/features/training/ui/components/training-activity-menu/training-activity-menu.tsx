@@ -1,5 +1,5 @@
 "use client";
-import { MoreHorizontal } from "lucide-react";
+import { EllipsisVertical } from "lucide-react";
 import { useId, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { Card } from "@fradelli/ui/card";
@@ -39,7 +39,7 @@ export function TrainingActivityMenu({
           });
         }}
       >
-        <MoreHorizontal size={20} aria-hidden="true" />
+        <EllipsisVertical aria-hidden="true" />
       </Button>
       <Card
         surface="solid"

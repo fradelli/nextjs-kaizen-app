@@ -8,7 +8,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@fradelli/ui/dropdown-menu";
-import { Ellipsis } from "lucide-react";
+import { EllipsisVertical } from "lucide-react";
 
 import { moreActionsMenuStyles } from "./more-actions-menu.styles";
 import type { MoreActionsMenuProps } from "./more-actions-menu.types";
@@ -29,7 +29,7 @@ export function MoreActionsMenu({ label, items, triggerRef }: MoreActionsMenuPro
           />
         }
       >
-        <Ellipsis aria-hidden />
+        <EllipsisVertical aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className={moreActionsMenuStyles.content}>
         {items.map((item) => (

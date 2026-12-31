@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 export type EditableTextSave = (value: string) => Promise<string | null>;
 
 export type EditableTextProps = Readonly<{
+  /** Opens already editable, for something just created with a suggested name. */
+  initiallyEditing?: boolean;
   /** The text now; `null` when there is none yet. */
   value: string | null;
   /** How the text shows when it is not being edited; it receives the text to show. */

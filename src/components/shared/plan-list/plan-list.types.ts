@@ -27,6 +27,7 @@ export type PlanListProps = Readonly<{
   plans: readonly PlanListItem[];
   /** Where "Novo programa" goes; without it, creating is shown as unavailable. */
   newPlanHref?: string;
+  createPlan?: () => Promise<string | null>;
   nameMaxLength: number;
   /** Returns the message of a failure, or `null` when the name was saved. */
   rename: (plan: PlanListItem, name: string) => Promise<string | null>;

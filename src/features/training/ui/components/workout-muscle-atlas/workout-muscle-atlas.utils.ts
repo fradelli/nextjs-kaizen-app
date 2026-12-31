@@ -1,6 +1,13 @@
 import { trainingExerciseDraftKey } from "../../hooks/use-training-activity-draft/use-training-activity-draft.utils";
 import { isTrainingSetPerformed } from "../../hooks/use-training-exercise-draft/use-training-exercise-draft.utils";
-import { exerciseTargets, regions } from "./workout-muscle-atlas.constants";
+import type { CatalogMuscle } from "@/features/training/domain/catalog.types";
+import {
+  catalogMuscles,
+  deltoidPortions,
+  exerciseTargets,
+  regions,
+  type Targets,
+} from "./workout-muscle-atlas.constants";
 import type { AtlasProps, Muscle, MuscleScore } from "./workout-muscle-atlas.types";
 
 export function summarizeWorkout({ session, draft }: AtlasProps) {
@@ -24,7 +31,7 @@ export function summarizeWorkout({ session, draft }: AtlasProps) {
     )
       continue;
     seen.add(key);
-    const targets = exerciseTargets.get(exercise.exerciseId);
+    const targets = exerciseTargets.get(exercise.exerciseId) ?? catalogTargets(exercise.muscles);
     const sets = new Set<number>();
     for (const set of record.sets) {
       if (
@@ -58,6 +65,23 @@ export function summarizeWorkout({ session, draft }: AtlasProps) {
     (a, b) => b.score - a.score || order.indexOf(a.muscle) - order.indexOf(b.muscle),
   );
   return { scores, eligible, mapped, pending, missing: [...missing] };
+}
+
+/** The groups a catalog exercise works; none when the figure draws none of its main muscles. */
+export function catalogTargets(muscles: readonly CatalogMuscle[] = []): Targets | undefined {
+  const groups = (role: CatalogMuscle["role"]) => [
+    ...new Set(
+      muscles
+        .filter((muscle) => muscle.role === role)
+        .flatMap(
+          ({ name, portion }) =>
+            (name === "Deltoide" && portion ? deltoidPortions[portion] : catalogMuscles[name]) ??
+            [],
+        ),
+    ),
+  ];
+  const primary = groups("principal");
+  return primary.length ? { primary, secondary: groups("secundario") } : undefined;
 }
 
 export function atlasLevel(score: number) {

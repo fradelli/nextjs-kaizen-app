@@ -16,6 +16,35 @@ A migração `20261108010000_exercise_catalog` cria cinco tabelas. Grupos princi
 
 O importador usa uma transação e um bloqueio de catálogo. Cada pacote recebe hash de conteúdo incluindo a versão da projeção. Uma versão idêntica reconhecida como atual retorna sem regravar. Mantenha correções editoriais no JSON versionado. A verificação em PostgreSQL descartável aplicou a cadeia de migrações e duas cargas consecutivas; as contagens e os resumos dos exercícios e requisitos coincidiram.
 
+## Muscle names and completed muscles
+
+Since KZ-E06-T52, each muscle has one name and one group, and `porcao` holds a known portion, such as `cabeça longa`. An exercise can list two portions of one muscle; count the muscle once, by its highest role.
+
+An entry with `origem: "completado_por_regra"` did not come from the research and has no source. `regra` names the reason:
+
+| Rule | Adds |
+| --- | --- |
+| `vastos_atuam_juntos` | The missing vasti, with the highest role of the vasti listed |
+| `reto_femoral_em_joelho_e_quadril` | Rectus femoris as secondary in squats, lunges, leg presses, step-ups, lateral step-downs, thrusters, and jumps |
+| `posteriores_atuam_juntos` | Semitendinosus and semimembranosus, with the role of the biceps femoris |
+| `flexores_do_cotovelo_em_puxadas` | Brachialis and brachioradialis as secondary in pulls and rows |
+| `obliquos_atuam_juntos` | The missing oblique, with the role of the other |
+| `soleo_com_gastrocnemio` | Soleus in Olympic lifts and cycling, with the role of the gastrocnemius |
+| `deltoide_em_flexoes` | Deltoid as secondary in two push-up variants |
+
+The first pass added 748 entries across 394 exercises. Of those, 742 appear on the selected cards. Review removed 27 inferred entries. The catalog now contains 721 additions across 380 exercises and 715 on selected cards. The bodyweight, dumbbell and kettlebell lateral lunges each have two reports with the same two additions. Use the reconciled card when available, otherwise the first report.
+
+Apply these exceptions before adding muscles again. They limit what the catalog can infer from the movement description. They do not rule out muscle activity.
+
+- Do not infer primary internal oblique involvement from external oblique involvement in battle rope waves or slams. The [wave study](https://pubmed.ncbi.nlm.nih.gov/25853917/) measured the external oblique.
+- Skip inferred quadriceps in barbell rack pulls and multidirectional ankle jumps because knee excursion is unclear. Keep the secondary vasti in pogo jumps. Include lateral step-downs in the rectus femoris rule because [lateral stepping research](https://pubmed.ncbi.nlm.nih.gov/36459507/) measured it during descent.
+- Skip inferred hamstrings for both frog pumps and quadruped glute extensions without an explicit straight leg. Keep secondary roles in hip thrusts as estimates. [Hip thrust variations](https://pubmed.ncbi.nlm.nih.gov/30335717/) and [bridge knee angles](https://pubmed.ncbi.nlm.nih.gov/27799688/) can change recruitment.
+- Skip inferred elbow flexors in rear deltoid rows where the description does not establish resisted elbow flexion. Keep them in upright rows. [Elbow flexion research](https://pubmed.ncbi.nlm.nih.gov/29409427/) supports participation but cannot assign a role to every row.
+
+The studies guide editorial decisions. They do not supply individual source IDs. Keep inferred entries separate from research in displays and counts. Version 3 of the importer sets `anatomy.possui_inferencias` for selected cards with rule additions and limits their `researchStatus` to `parcial` or `indeterminado`. The original report states remain available in `anatomy.analises_por_grupo`.
+
+Read `ficha.referencias_com_escopo` alongside muscle references. Each entry preserves the original muscle, optional portion and source IDs by group when a merge changes specificity. A generic deltoid citation applies to the muscle as a whole. A long-head biceps femoris citation applies only to that head. Neither adds a muscle to the count.
+
 ## Estado e evidências
 
 Proposta técnica para aprovação. A preparação dos dados foi autorizada. Migração e carga no PostgreSQL dependem da revisão deste desenho. Entradas normativas: [arquitetura](../../architecture/TARGET-ARCHITECTURE.md), [equipamentos](../../../data/catalogs/equipamentos.json), [exercícios](../../../data/catalogs/exercicios.json) e [resultado da auditoria](../../../data/catalogs/revisao.json).

@@ -11,6 +11,8 @@ import { ActionMessage } from "@/components/shared/action-message/action-message
 import { ConfirmDialog } from "@/components/shared/confirm-dialog/confirm-dialog";
 import { useTrainingActivityCompletionDraft } from "@/features/training/ui/hooks/use-training-activity-completion-draft/use-training-activity-completion-draft";
 import { completionDraftKey } from "@/features/training/ui/lib/training-activity-completion-draft/training-activity-completion-draft";
+import { useWorkoutCatalog } from "@/features/training/ui/hooks/use-workout-catalog/use-workout-catalog";
+import { toWorkoutSession } from "@/features/training/ui/lib/workout-session/workout-session";
 import type { TrainingActionState } from "@/features/training/ui/training-action.types";
 import { TrainingActivityModal } from "../training-activity-modal/training-activity-modal";
 import { TrainingActivityCompletionForm } from "../training-activity-completion-form/training-activity-completion-form";
@@ -50,6 +52,12 @@ export function TrainingActivityCompletionDialog(props: TrainingActivityCompleti
     executionSignature: snapshot ? JSON.stringify(snapshot) : null,
     completionRequestedAt: props.completionRequestedAt,
   });
+  const runCatalog = useWorkoutCatalog(snapshot?.run?.exercises);
+  const structured = activity.structured?.main;
+  const main =
+    structured && snapshot?.run
+      ? toWorkoutSession(structured, snapshot.run.exercises, runCatalog.items, structured.exercises)
+      : structured;
   const busy = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const [needsReload, setNeedsReload] = useState(false);
@@ -223,12 +231,8 @@ export function TrainingActivityCompletionDialog(props: TrainingActivityCompleti
             />
           </>
         ) : null}
-        {mode === "complete" &&
-        snapshot &&
-        activity.structured &&
-        activity.type !== "mobility" &&
-        !changed ? (
-          <WorkoutMuscleAtlas completion session={activity.structured.main} draft={snapshot} />
+        {mode === "complete" && snapshot && main && activity.type !== "mobility" && !changed ? (
+          <WorkoutMuscleAtlas completion session={main} draft={snapshot} />
         ) : null}
         <TrainingActivityCompletionForm
           id={id}

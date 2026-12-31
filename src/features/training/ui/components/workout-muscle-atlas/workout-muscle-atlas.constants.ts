@@ -19,7 +19,7 @@ export const regions = {
   serratus: ["serratil-anterior"],
 } as const;
 type Muscle = keyof typeof regions;
-type Targets = { primary: readonly Muscle[]; secondary: readonly Muscle[] };
+export type Targets = { primary: readonly Muscle[]; secondary: readonly Muscle[] };
 function targets(primary: Muscle[], secondary: Muscle[] = []): Targets {
   return { primary, secondary };
 }
@@ -31,6 +31,45 @@ const row = targets(["lats", "upperBack"], ["rearShoulders", "biceps", "elbowFle
 const dip = targets(["triceps", "chest"], ["frontShoulders"]);
 const bridge = targets(["glutes"], ["hamstrings"]);
 const lunge = targets(["quadriceps", "glutes"], ["hamstrings"]);
+
+/**
+ * The groups of each catalog muscle. A muscle named as a whole covers all its drawn portions; a
+ * muscle the figure does not draw is absent.
+ */
+export const catalogMuscles: Readonly<Record<string, readonly Muscle[]>> = {
+  "Reto femoral": ["quadriceps"],
+  "Vasto intermédio": ["quadriceps"],
+  "Vasto lateral": ["quadriceps"],
+  "Vasto medial": ["quadriceps"],
+  "Glúteo máximo": ["glutes"],
+  "Bíceps femoral": ["hamstrings"],
+  Semimembranoso: ["hamstrings"],
+  Semitendinoso: ["hamstrings"],
+  Gastrocnêmio: ["calves"],
+  Sóleo: ["calves"],
+  "Peitoral maior": ["chest"],
+  "Tríceps braquial": ["triceps"],
+  "Bíceps braquial": ["biceps"],
+  Braquial: ["elbowFlexors"],
+  Braquiorradial: ["elbowFlexors"],
+  Deltoide: ["frontShoulders", "sideShoulders", "rearShoulders"],
+  "Grande dorsal": ["lats"],
+  Trapézio: ["upperBack"],
+  "Reto abdominal": ["abs"],
+  "Oblíquo externo do abdômen": ["obliques"],
+  "Oblíquo interno do abdômen": ["obliques"],
+  "Adutor curto": ["adductors"],
+  "Adutor longo": ["adductors"],
+  "Adutor magno": ["adductors"],
+  Grácil: ["adductors"],
+  "Serrátil anterior": ["serratus"],
+};
+
+export const deltoidPortions: Readonly<Record<string, readonly Muscle[]>> = {
+  anterior: ["frontShoulders"],
+  lateral: ["sideShoulders"],
+  posterior: ["rearShoulders"],
+};
 
 // Explicit prescription IDs only. Unresolved movements stay outside the estimate.
 export const exerciseTargets = new Map<string, Targets>(

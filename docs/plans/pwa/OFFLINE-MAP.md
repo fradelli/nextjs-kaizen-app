@@ -69,8 +69,6 @@ Keys and conflict rules of a `write offline` route are the ones of its actions, 
 | `src/app/page.tsx` (`/`) | — | — | `read offline` | It only redirects, and the manifest starts here. Offline, the service worker answers with the `/workout` shell. |
 | `src/app/workout/page.tsx` (`/workout`) | Calendar days, activities, reservations, lists, first tasks, tags | Workout and schedule actions | `write offline` | Keep the last snapshot on the device and draw the page from it. |
 | `src/app/workout/activity/[occurrenceKey]/page.tsx` | The day and the workout with its prescription | Workout actions | `write offline` | Keep the workouts of today and tomorrow on the device before they are opened. |
-| `src/app/@workout/(.)workout/activity/[occurrenceKey]/page.tsx` | Same as the workout page | Workout actions | `write offline` | Same as the workout page; the overlay opens from the device data. |
-| `src/app/@workout/page.tsx`, `src/app/@workout/default.tsx`, `src/app/@workout/[...catchAll]/page.tsx` | — | — | `read offline` | None; they render nothing. |
 | `src/app/nutrition/page.tsx` (`/nutrition`) | Messages | — | `read offline` | Shell only; it is a placeholder until KZ-E07-T02. |
 | `src/app/foundations/page.tsx` (`/foundations`) | — | — | `online-only` | None; it is a showcase. |
 | `src/app/workout/calendar-day/route.ts` | One calendar day | — | `read offline` | The response is `no-store`; the app stores the day itself instead of the HTTP cache. |

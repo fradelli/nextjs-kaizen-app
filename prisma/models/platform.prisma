@@ -23,6 +23,8 @@ enum LogicalEnvironment {
 }
 
 model Workspace {
+  workoutRun                 WorkoutRun?
+  pickerPreferences          TrainingPickerPreferences?
   agendaMutationReceipts     AgendaMutationReceipt[]
   agendaAgendaTag            AgendaTag[]
   agendaTodoList             TodoList[]

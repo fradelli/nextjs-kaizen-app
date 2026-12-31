@@ -7,9 +7,13 @@ export function hasUnfinishedTrainingExercises(
   draft?: TrainingActivityExecutionDraft | null,
 ): boolean {
   if (!draft) return false;
+  const run = draft.run;
+  // The run may have other exercises than the program; its records say what is done.
+  if (run?.exercises.some((item) => !draft.exercises[`main:${item.exerciseId}`]?.completed))
+    return true;
   const sessions = [
     activity.structured?.preparation ?? activity.preparationSession,
-    activity.structured?.main,
+    run ? undefined : activity.structured?.main,
   ];
   return sessions.some((session) =>
     session?.exercises.some((exercise) => {
