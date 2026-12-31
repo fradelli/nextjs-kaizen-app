@@ -36,6 +36,7 @@
 
 ### Fixed
 
+- The check of persisted definitions and the backup validation accept a database with the exercise catalog.
 - A workout with an exercise from the full catalog opens for execution. Its definition has no instructions or cues, which the app refused as invalid.
 
 ### Removed

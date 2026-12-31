@@ -48,7 +48,7 @@ try {
         await deployRecoveryMigrations(repositoryRoot, configuration.source.connectionString);
         sourceClient = createRecoveryPrismaClient(configuration.source.connectionString);
         const commit = await importCanonicalRecoverySource(sourceClient, repositoryRoot);
-        await applyRecoveryCatalog(repositoryRoot, configuration.source.connectionString);
+        await applyRecoveryCatalog(repositoryRoot, configuration.source.connectionString, commit);
         await createRecoveryCanary(sourceClient);
         return { commit };
       } catch (error) {

@@ -182,6 +182,9 @@ export async function createRecoveryCanary(client: PrismaClient): Promise<void> 
         confirmed: true,
       },
     });
+    await transaction.trainingPickerPreferences.create({
+      data: { workspaceId, value: { favorites: [exercise.exerciseId] } },
+    });
     // No longer written by the app; kept for the previous builds.
     await transaction.planActivation.create({
       data: {
@@ -200,6 +203,16 @@ export async function createRecoveryCanary(client: PrismaClient): Promise<void> 
   });
   await createNutritionPlanCanary(client, workspaceId);
   await createScheduleCanary(client, workspaceId);
+  // Last, because a running workout blocks changes to the plans.
+  await client.workoutRun.create({
+    data: {
+      workspaceId,
+      activityId: randomUUID(),
+      civilDate: "2026-09-15",
+      startedAt,
+      intervals: [],
+    },
+  });
 }
 
 async function createTrainingPlanCanary(
