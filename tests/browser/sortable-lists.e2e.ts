@@ -292,6 +292,11 @@ test("keyboard: a running workout moves sets and exercises, and Enter opens the 
   for (let step = 0; step < 5; step++) await page.keyboard.press("ArrowDown");
   // The card is taller than the screen allows for all of them, so the page follows it.
   await expect(grip).toBeInViewport();
+  // Quick keys end where slow ones do: the whole card, at the bottom of the screen.
+  const last = exercises(page).last();
+  await still(exercises(page));
+  const bottom = await last.evaluate((row) => row.getBoundingClientRect().bottom - innerHeight);
+  expect(Math.abs(bottom)).toBeLessThan(2);
   await page.keyboard.press("Space");
   await expect.poll(() => orderOf(exercises(page))).toEqual(numbered(2, 3, 4, 5, 6, 1));
   await expect(grip).toBeFocused();

@@ -122,6 +122,7 @@ beforeEach(() => {
   actions.start.mockResolvedValue(started);
   actions.run.mockResolvedValue({ status: "ok" });
   actions.control.mockResolvedValue({ status: "saved", revision: 1 });
+  actions.saveExercise.mockResolvedValue({ status: "saved", revision: 2 });
   HTMLDialogElement.prototype.showModal = function () {
     this.setAttribute("open", "");
   };
@@ -438,8 +439,10 @@ it("keeps the cards when the workout ends, and corrects an exercise on them", as
   click("Corrigir exercício");
   const form = card!.querySelector("form")!;
   fireEvent.change(within(form).getByLabelText("Série 1 Repetições"), { target: { value: "9" } });
+  router.refresh.mockClear();
   click("Salvar correção");
   await waitFor(() => expect(actions.saveExercise).toHaveBeenCalledOnce());
+  await waitFor(() => expect(router.refresh).toHaveBeenCalledOnce());
 });
 
 it("keeps the prescription, the switch, and the note of the workout", async () => {
