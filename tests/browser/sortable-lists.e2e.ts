@@ -359,7 +359,10 @@ test.describe("touch", () => {
   test("holding moves a set and an exercise of a running workout", async ({ page }) => {
     await editRunningWorkout(page);
     const finger = await touch(page);
-    await sets(page).nth(2).scrollIntoViewIfNeeded();
+    // In the middle, because the page scrolls by itself near its edges.
+    await sets(page)
+      .nth(2)
+      .evaluate((row) => row.scrollIntoView({ block: "center" }));
     await finger.hold(await centerOf(handle(sets(page).first())));
     await expect(page.locator('li[data-held="pointer"]')).toHaveCount(1);
     await finger.move(await placeOf(sets(page).nth(1), "below"));
