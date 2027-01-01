@@ -340,7 +340,8 @@ it("discards on the server a start that was still on its way", async () => {
   let answer!: (result: WorkoutStartResult) => void;
   actions.start.mockReturnValue(new Promise((resolve) => (answer = resolve)));
   await start();
-  click("Descartar treino");
+  click(/^Mais ações/);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Descartar treino" }));
   fireEvent.click(
     within(screen.getByRole("dialog")).getByRole("button", { name: "Descartar treino" }),
   );

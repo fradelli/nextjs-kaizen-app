@@ -1,14 +1,15 @@
 "use client";
 
 import { Badge } from "@fradelli/ui/badge";
-import { Button } from "@fradelli/ui/button";
+import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { type MouseEvent, useState } from "react";
+import { type MouseEvent, useRef, useState } from "react";
 
 import { ActionMessage } from "@/components/shared/action-message/action-message";
 import { BackButton } from "@/components/shared/back-button/back-button";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog/confirm-dialog";
+import { MoreActionsMenu } from "@/components/shared/more-actions-menu/more-actions-menu";
 import type { TrainingActivityDto } from "@/features/training/application/training-dto";
 import { isTrainingExecutionDateEditable } from "@/features/training/domain/training-edit-window";
 import { ProgramEditorNotices } from "@/features/training/ui/components/program-editor/components/program-editor-notices/program-editor-notices";
@@ -78,6 +79,7 @@ export function WorkoutContainer({
   const [editRequested, setEditRequested] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [discarding, setDiscarding] = useState(false);
+  const menuRef = useRef<HTMLButtonElement>(null);
   const [announced, setAnnounced] = useState(false);
   // What the workout ended with, until the page brings what the server recorded.
   const [ended, setEnded] = useState<TrainingActivityExecutionDraft | null>(null);
@@ -260,9 +262,21 @@ export function WorkoutContainer({
           finish={controls}
           discard={
             run && dateEditable ? (
-              <Button type="button" variant="outline" onClick={() => setDiscarding(true)}>
-                {t("discard")}
-              </Button>
+              <MoreActionsMenu
+                label={tEditor("moreActions", {
+                  name: workout.name || tEditor("untitledWorkout"),
+                })}
+                triggerRef={menuRef}
+                items={[
+                  {
+                    key: "discard",
+                    label: t("discard"),
+                    icon: <Trash2 aria-hidden />,
+                    destructive: true,
+                    onSelect: () => setDiscarding(true),
+                  },
+                ]}
+              />
             ) : null
           }
         />
@@ -436,6 +450,7 @@ export function WorkoutContainer({
           confirmLabel={t("discard")}
           cancelLabel={t("cancel")}
           tone="danger"
+          restoreFocusRef={menuRef}
           onConfirm={() => void discard()}
           onClose={() => setDiscarding(false)}
         />

@@ -139,7 +139,9 @@ for (const origin of origins) {
     // The press itself must not scroll, so the button is pressed in place.
     await startButton(page).evaluate((button: HTMLElement) => button.click());
     await expect(finishButton(page)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Descartar treino" })).toBeVisible();
+    await expect(
+      page.locator("[data-workout-screen] header").getByRole("button", { name: /^Mais ações/ }),
+    ).toBeVisible();
     await expect(startButton(page)).toHaveCount(0);
     await expect.poll(async () => (await runs()).length).toBe(1);
     await page.waitForLoadState("networkidle");
@@ -343,7 +345,11 @@ for (const origin of origins) {
     await markScreen(page);
     await startButton(page).click();
     await expect.poll(async () => (await runs()).length).toBe(1);
-    await page.getByRole("button", { name: "Descartar treino" }).click();
+    await page
+      .locator("[data-workout-screen] header")
+      .getByRole("button", { name: /^Mais ações/ })
+      .click();
+    await page.getByRole("menuitem", { name: "Descartar treino" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Descartar treino" }).click();
     await expect(startButton(page)).toBeEnabled();
     await expect.poll(async () => (await runs()).length).toBe(0);

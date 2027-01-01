@@ -32,6 +32,7 @@ export function WorkoutScreen({
       ref={ref}
       tabIndex={ref ? -1 : undefined}
       aria-labelledby={titleId}
+      data-workout-screen
       className={styles.root}
     >
       <header className={styles.header}>

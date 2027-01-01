@@ -54,6 +54,11 @@
   }
 }
 
+/* The sticky top of a workout stays where it is when the page scrolls. */
+.content:has([data-workout-screen]) {
+  padding-top: 0;
+}
+
 .shell:has([data-training-agenda]) {
   height: 100dvh;
   min-height: 0;

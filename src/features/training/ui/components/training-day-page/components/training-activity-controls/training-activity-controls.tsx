@@ -108,9 +108,14 @@ export function TrainingActivityControls({
       ) : showStart && !editable ? (
         <Popover.Root>
           <Popover.Trigger asChild>
-            <Button type="button" size="sm" variant="outline" tone="start" aria-disabled="true">
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              aria-disabled="true"
+              aria-label={t("startTraining")}
+            >
               <Play aria-hidden="true" />
-              {t("startTraining")}
             </Button>
           </Popover.Trigger>
           <Popover.Content align="end" className="max-w-48">
@@ -126,14 +131,13 @@ export function TrainingActivityControls({
                   ? t("pauseActivity")
                   : status === "paused"
                     ? t("resumeActivity")
-                    : t("startActivity")
+                    : t(showStart ? "startTraining" : "startActivity")
               }
             >
               <Button
                 type="button"
-                tone={showStart ? "start" : undefined}
                 variant={showStart ? "default" : "ghost"}
-                size={showStart ? "default" : "icon"}
+                size="icon"
                 className={loading ? "invisible" : undefined}
                 disabled={!editable || !ready || loading || (!draft && status !== "scheduled")}
                 aria-label={
@@ -153,28 +157,32 @@ export function TrainingActivityControls({
                 {status === "in_progress" ? (
                   <Pause size={20} aria-hidden="true" focusable="false" />
                 ) : (
-                  <Play size={20} aria-hidden="true" focusable="false" />
+                  <Play size={showStart ? undefined : 20} aria-hidden="true" focusable="false" />
                 )}
-                {showStart ? t("startTraining") : null}
               </Button>
             </ControlTooltip>
           )}
           {draft ? (
-            <ControlTooltip label={t("finishActivity")}>
+            <ControlTooltip
+              label={t(
+                activity.type === "structured_training" ? "finishTraining" : "finishActivity",
+              )}
+            >
               <Button
                 ref={trigger}
                 type="button"
                 variant={showLabel ? "default" : "ghost"}
-                size={showLabel ? "default" : "icon"}
-                tone="start"
+                size="icon"
+                tone={showLabel ? undefined : "start"}
                 aria-label={t("finishNamedActivity", { name: activity.name })}
                 aria-busy={preparing || undefined}
                 onClick={openCompletion}
               >
-                <CircleCheck size={20} aria-hidden="true" focusable="false" />
-                {showLabel
-                  ? t(activity.type === "structured_training" ? "finishTraining" : "finishActivity")
-                  : null}
+                <CircleCheck
+                  size={showLabel ? undefined : 20}
+                  aria-hidden="true"
+                  focusable="false"
+                />
               </Button>
             </ControlTooltip>
           ) : null}
