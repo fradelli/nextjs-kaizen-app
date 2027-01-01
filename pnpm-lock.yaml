@@ -24,8 +24,8 @@ importers:
         specifier: 0.5.4
         version: 0.5.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fradelli/ui':
-        specifier: 0.14.1
-        version: 0.14.1(@dnd-kit/dom@0.5.4)(@dnd-kit/react@0.5.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        specifier: 0.15.0
+        version: 0.15.0(@dnd-kit/dom@0.5.4)(@dnd-kit/react@0.5.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@hookform/resolvers':
         specifier: 5.9.2
         version: 5.9.2(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(effect@3.22.1)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.4.2(typescript@6.0.3))(zod@4.6.7)
@@ -572,8 +572,8 @@ packages:
   '@formatjs/intl-localematcher@0.10.4':
     resolution: {integrity: sha512-G8uaHxciSKWiKRuBsB/kXd1401ZFXn9OB6N6wXH831b5ffJAnTUOH0dNOvPbMojAntwzvIohGoB8Av+D/yiB+A==}
 
-  '@fradelli/ui@0.14.1':
-    resolution: {integrity: sha512-1VPod3mFohl4RhAepMcJhlY6P4QTUdRftQmwwEqYN7i2606Kzg8F9izXhgmQYshbjHIpofXGhQfGqSzPyr9CTA==}
+  '@fradelli/ui@0.15.0':
+    resolution: {integrity: sha512-eydcVYDsBs8BGy/BHDUHyS+Wf5WyNfqCVk8zEzz06xPD8JXU+WJpDznS3Zn09efzKjGr+HAeqOsw2qyIqghwcw==}
     engines: {node: '>=24.20.0 <25'}
     peerDependencies:
       '@dnd-kit/dom': '>=0.5.4 <0.6'
@@ -4390,7 +4390,7 @@ snapshots:
     dependencies:
       '@formatjs/fast-memoize': 3.1.8
 
-  '@fradelli/ui@0.14.1(@dnd-kit/dom@0.5.4)(@dnd-kit/react@0.5.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@fradelli/ui@0.15.0(@dnd-kit/dom@0.5.4)(@dnd-kit/react@0.5.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       '@base-ui/react': 1.9.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@phosphor-icons/react': 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

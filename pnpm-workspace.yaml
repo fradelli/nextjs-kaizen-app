@@ -7,8 +7,8 @@ allowBuilds:
   "@swc/core": false
 
 minimumReleaseAgeExclude:
-  # KZ-E10-T15: published from our own repository on 2026-12-31 at 01:54 UTC; the owner allowed it before the 24-hour minimum age. It can go after 2027-01-01 01:54 UTC, or with the next update.
-  - "@fradelli/ui@0.14.1"
+  # KZ-E10-T17: owner-approved exception for this release only. Remove on the next update.
+  - "@fradelli/ui@0.15.0"
 
 overrides:
   # GHSA-7589-6fvf-x4pw: @prisma/config 7.10.1 pins effect 3.20.0; 3.22.1 is the first patched release.

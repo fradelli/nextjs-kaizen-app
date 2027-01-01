@@ -27,6 +27,8 @@
 
 ### Changed
 
+- Icon buttons now reserve a 44 px target on touch devices with @fradelli/ui 0.15.0.
+
 - Every drag uses the gestures and the look of the design system (KZ-E10-T15). The held item leaves a dashed outline, a copy with its name follows the pointer, and the other items make room.
 - A workout card moves from any place but its pencil and its menu. In the edit of a workout, an exercise moves from any place of its card outside its fields, buttons, and sets.
 - The app uses `@fradelli/ui` 0.14.1. Dialogs, menus, and tooltips open and close with a short motion, and controls keep their dark look when the operating system uses a light theme.
