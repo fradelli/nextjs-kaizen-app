@@ -78,7 +78,8 @@ describe("NutritionPlanList", () => {
       "/programs/nutrition/v1",
     );
     expect(screen.getByRole("link", { name: "Programa sem nome" })).toBeVisible();
-    expect(screen.getAllByText("1 tipo de dia · 2 refeições")).toHaveLength(2);
+    expect(screen.getAllByText("1 tipo de dia")).toHaveLength(2);
+    expect(screen.getAllByText("2 refeições")).toHaveLength(2);
     expect(screen.getByRole("searchbox", { name: "Buscar programa" })).toBeVisible();
   });
 

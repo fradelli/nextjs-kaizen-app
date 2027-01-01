@@ -19,6 +19,7 @@ import type { ActiveTrainingPlanProps } from "./active-training-plan.types";
 export function ActiveTrainingPlan({ plan }: ActiveTrainingPlanProps) {
   const t = useTranslations("trainingPage");
   const tPlans = useTranslations("plans");
+  const tCard = useTranslations("itemCard");
 
   if (!plan) {
     return (
@@ -53,7 +54,7 @@ export function ActiveTrainingPlan({ plan }: ActiveTrainingPlanProps) {
         name={formatTrainingDisplayText(session.name)}
         href={trainingPlanWorkoutHref(planVersionId, session.sessionId, "training")}
         marker={marker}
-        summary={{
+        facts={{
           exercises: session.exercises.length,
           plannedMinutes: session.targetDurationMinutes,
         }}
@@ -70,7 +71,7 @@ export function ActiveTrainingPlan({ plan }: ActiveTrainingPlanProps) {
           </PageTitle>
         }
         description={
-          mainWorkouts.length ? tPlans("workoutCount", { count: mainWorkouts.length }) : null
+          mainWorkouts.length ? tCard("facts.workouts", { count: mainWorkouts.length }) : null
         }
         actions={
           <Button asChild>

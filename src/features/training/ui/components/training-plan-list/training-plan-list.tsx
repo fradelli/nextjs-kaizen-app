@@ -29,7 +29,7 @@ export function TrainingPlanList({ plans, actions, createPlan }: TrainingPlanLis
         name: plan.name,
         active: plan.active,
         href: `/programs/${encodeURIComponent(plan.id)}`,
-        summary: t("workoutCount", { count: plan.workoutCount }),
+        facts: { workouts: plan.workoutCount },
       }))}
       createPlan={createPlan}
       nameMaxLength={trainingPlanNameMaxLength}

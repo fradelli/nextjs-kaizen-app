@@ -28,6 +28,7 @@
 
 ### Changed
 
+- The cards of programs and workouts show their counts with the same icons, and "Nenhum treino" instead of "0 treinos". While a workout runs, the card of a workout keeps its handle, pencil, and menu, unavailable (KZ-E06-T65).
 - Every main action is light, as the current page in the navigation, instead of purple or green (KZ-E10-T17). Back is a transparent arrow.
 - The top of a workout shows only icons. While it runs, "Editar" and "Descartar treino" are in the "⋯" menu, and the space above the buttons is smaller.
 - Closing "Finalizar atividade" without saving leaves the workout paused, and its sets wait for "Continuar treino". The dialog of the time shows only the duration and the start.

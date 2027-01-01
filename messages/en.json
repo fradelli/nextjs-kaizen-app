@@ -547,7 +547,6 @@
   "plans": {
     "title": "Programs",
     "listLabel": "Training programs",
-    "workoutCount": "{count, plural, one {# workout} other {# workouts}}",
     "active": "Main",
     "available": "Available",
     "backToTraining": "Back to Workouts",
@@ -780,7 +779,6 @@
     "emptyDescription": "Set up the day types, meals, and options you usually follow.",
     "unnamedPlan": "Unnamed program",
     "active": "Main",
-    "summary": "{dayTypes, plural, one {# day type} other {# day types}} · {meals, plural, one {# meal} other {# meals}}",
     "edit": "Edit",
     "incompleteTitle": "This program is not complete yet",
     "incompleteDescription": "To activate it, it needs at least one day type with a meal that has an option.",
@@ -875,9 +873,14 @@
     "activeDescription": "Set another program as main before deleting this one."
   },
   "itemCard": {
-    "exerciseCount": "{count, plural, =0 {No exercises} one {# exercise} other {# exercises}}",
+    "facts": {
+      "workouts": "{count, plural, =0 {No workouts} one {# workout} other {# workouts}}",
+      "exercises": "{count, plural, =0 {No exercises} one {# exercise} other {# exercises}}",
+      "dayTypes": "{count, plural, =0 {No day types} one {# day type} other {# day types}}",
+      "meals": "{count, plural, =0 {No meals} one {# meal} other {# meals}}",
+      "plannedMinutes": "~ {count} min"
+    },
     "plannedDurationLabel": "Planned duration:",
-    "plannedDuration": "~ {minutes} min",
     "rename": "Rename {name}",
     "moreActions": "More actions: {name}",
     "activate": "Set as main",

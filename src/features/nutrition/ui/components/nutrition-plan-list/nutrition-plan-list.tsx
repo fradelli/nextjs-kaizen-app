@@ -62,7 +62,7 @@ export function NutritionPlanList({ plans, actions }: NutritionPlanListProps) {
         name: plan.name || null,
         active: plan.active,
         href: `/programs/nutrition/${encodeURIComponent(plan.planVersionId)}`,
-        summary: t("summary", { dayTypes: plan.dayTypeCount, meals: plan.mealCount }),
+        facts: { dayTypes: plan.dayTypeCount, meals: plan.mealCount },
       }))}
       newPlanHref="/programs/nutrition/new"
       nameMaxLength={nutritionPlanLimits.name}

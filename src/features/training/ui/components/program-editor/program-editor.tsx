@@ -51,6 +51,7 @@ export function ProgramEditor({
 }: ProgramEditorProps) {
   const t = useTranslations("programEditor");
   const tPlans = useTranslations("plans");
+  const tCard = useTranslations("itemCard");
   const router = useRouter();
   const [openId, setOpenId] = useState<string | null>(initialWorkoutId);
   // The workout just added, whose suggested name opens selected, as a new program in the list.
@@ -209,7 +210,7 @@ export function ProgramEditor({
           />
         }
         titleExtras={snapshot?.active ? <Badge variant="success">{tPlans("active")}</Badge> : null}
-        description={tPlans("workoutCount", { count: composition.workouts.length })}
+        description={tCard("facts.workouts", { count: composition.workouts.length })}
       />
       <ProgramEditorNotices program={program} />
       <section className={programEditorStyles.section} aria-labelledby="program-editor-workouts">
@@ -267,36 +268,29 @@ export function ProgramEditor({
                         }
                       : "warmup"
                   }
-                  summary={{ exercises: workout.exercises.length }}
-                  order={{ index, fixed: locked }}
-                  rename={
-                    locked
-                      ? undefined
-                      : {
-                          label: t("workoutName"),
-                          maxLength: trainingPlanNameMaxLength,
-                          onSave: async (name) => {
-                            if (!name) return t("nameRequired");
-                            updateWorkout(workout.id, { name });
-                            return null;
-                          },
-                        }
-                  }
-                  actions={
-                    locked
-                      ? undefined
-                      : {
-                          duplicate: () =>
-                            setWorkouts((workouts) =>
-                              workouts.toSpliced(
-                                index + 1,
-                                0,
-                                copyWorkout(workout, t("copyName", { name: workout.name })),
-                              ),
-                            ),
-                          delete: () => setDeleting(workout),
-                        }
-                  }
+                  facts={{ exercises: workout.exercises.length }}
+                  locked={locked}
+                  order={{ index }}
+                  rename={{
+                    label: t("workoutName"),
+                    maxLength: trainingPlanNameMaxLength,
+                    onSave: async (name) => {
+                      if (!name) return t("nameRequired");
+                      updateWorkout(workout.id, { name });
+                      return null;
+                    },
+                  }}
+                  actions={{
+                    duplicate: () =>
+                      setWorkouts((workouts) =>
+                        workouts.toSpliced(
+                          index + 1,
+                          0,
+                          copyWorkout(workout, t("copyName", { name: workout.name })),
+                        ),
+                      ),
+                    delete: () => setDeleting(workout),
+                  }}
                 />
               ))}
             </ol>

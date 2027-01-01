@@ -153,7 +153,7 @@ export function PlanList({
               href={plan.href}
               marker={domain}
               badge={plan.active ? t("active") : undefined}
-              summary={plan.summary}
+              facts={plan.facts}
               rename={{
                 initiallyEditing: created === plan.planId,
                 label: t("nameLabel"),

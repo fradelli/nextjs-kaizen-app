@@ -24,7 +24,7 @@ const strength: PlanListItem = {
   name: "Treino de força",
   active: true,
   href: "/programs/v1",
-  summary: "3 treinos",
+  facts: { workouts: 3 },
 };
 const unnamed: PlanListItem = {
   ...strength,
@@ -33,7 +33,7 @@ const unnamed: PlanListItem = {
   name: null,
   active: false,
   href: "/programs/v2",
-  summary: "1 treino",
+  facts: { workouts: 1 },
 };
 
 function setup(overrides: Partial<PlanListProps> = {}) {

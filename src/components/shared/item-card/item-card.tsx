@@ -2,7 +2,18 @@
 
 import { Badge } from "@fradelli/ui/badge";
 import { Card, CardDescription, CardTitle } from "@fradelli/ui/card";
-import { CircleCheck, Clock, Copy, Dumbbell, Flame, Layers, Salad, Trash2 } from "lucide-react";
+import {
+  CalendarDays,
+  CircleCheck,
+  Clock,
+  Copy,
+  Dumbbell,
+  Flame,
+  Layers,
+  Salad,
+  Trash2,
+  Utensils,
+} from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useRef } from "react";
@@ -14,7 +25,7 @@ import type { MenuItem } from "@/components/shared/menu-items/menu-items.types";
 import { MoreActionsMenu } from "@/components/shared/more-actions-menu/more-actions-menu";
 import { SortableRow } from "@/components/shared/sortable-row/sortable-row";
 import { itemCardStyles } from "./item-card.styles";
-import type { ItemCardAction, ItemCardProps } from "./item-card.types";
+import type { ItemCardAction, ItemCardFacts, ItemCardProps } from "./item-card.types";
 
 const markerIcons = { training: <Dumbbell />, nutrition: <Salad />, warmup: <Flame /> };
 
@@ -25,6 +36,16 @@ const actionIcons = {
   duplicate: <Copy aria-hidden />,
   delete: <Trash2 aria-hidden />,
 };
+
+// The order of the facts under the name.
+const factIcons = {
+  workouts: <Dumbbell aria-hidden />,
+  exercises: <Layers aria-hidden />,
+  dayTypes: <CalendarDays aria-hidden />,
+  meals: <Utensils aria-hidden />,
+  plannedMinutes: <Clock aria-hidden />,
+} satisfies Record<keyof ItemCardFacts, ReactNode>;
+const factKeys = Object.keys(factIcons) as (keyof ItemCardFacts)[];
 
 /**
  * One program or workout of a list: the list item with its drag handle, marker, name with a
@@ -40,7 +61,8 @@ export function ItemCard({
   onOpen,
   marker,
   badge,
-  summary,
+  facts,
+  locked = false,
   rename,
   order,
   actions,
@@ -85,6 +107,7 @@ export function ItemCard({
               {rename ? (
                 <EditableText
                   {...rename}
+                  disabled={locked}
                   value={name || null}
                   editLabel={(text) => t("rename", { name: text || unnamed })}
                   placeholder={unnamed}
@@ -101,29 +124,21 @@ export function ItemCard({
               ) : null}
             </CardTitle>
             <CardDescription>
-              {typeof summary === "string" ? (
-                summary
-              ) : (
-                <MetaList
-                  items={[
-                    {
-                      key: "exercises",
-                      icon: <Layers aria-hidden />,
-                      value: t("exerciseCount", { count: summary.exercises }),
-                    },
-                    ...(summary.plannedMinutes === undefined
-                      ? []
-                      : [
-                          {
-                            key: "duration",
-                            icon: <Clock aria-hidden />,
-                            srLabel: t("plannedDurationLabel"),
-                            value: t("plannedDuration", { minutes: summary.plannedMinutes }),
-                          },
-                        ]),
-                  ]}
-                />
-              )}
+              <MetaList
+                items={factKeys.flatMap((key) => {
+                  const count = facts[key];
+                  return count === undefined
+                    ? []
+                    : [
+                        {
+                          key,
+                          icon: factIcons[key],
+                          srLabel: key === "plannedMinutes" ? t("plannedDurationLabel") : undefined,
+                          value: t(`facts.${key}`, { count }),
+                        },
+                      ];
+                })}
+              />
             </CardDescription>
           </div>
           {items.length ? (
@@ -131,6 +146,7 @@ export function ItemCard({
               label={t("moreActions", { name: shownName })}
               triggerRef={menuRef}
               items={items}
+              disabled={locked}
             />
           ) : null}
         </div>
@@ -139,7 +155,7 @@ export function ItemCard({
   }
 
   return order ? (
-    <SortableRow id={id} index={order.index} name={shownName} fixed={order.fixed}>
+    <SortableRow id={id} index={order.index} name={shownName} disabled={locked}>
       {renderCard}
     </SortableRow>
   ) : (
