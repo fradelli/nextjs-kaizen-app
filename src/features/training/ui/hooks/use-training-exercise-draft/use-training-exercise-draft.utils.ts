@@ -14,6 +14,7 @@ export function createTrainingSetDrafts(
     value: displayValue(set.value),
     leftValue: displayValue(set.leftValue),
     rightValue: displayValue(set.rightValue),
+    durationSeconds: displayValue(set.durationSeconds ?? null),
     directionValues: Object.fromEntries(
       Object.entries(set.directionValues ?? {}).map(([direction, value]) => [
         direction,
@@ -51,6 +52,7 @@ export function serializeTrainingSetDrafts(drafts: readonly TrainingSetDraft[]):
       value: integerOrZero(set.value),
       leftValue: nullableInteger(set.leftValue),
       rightValue: nullableInteger(set.rightValue),
+      durationSeconds: nullableInteger(set.durationSeconds ?? ""),
       directionValues: Object.fromEntries(
         Object.entries(set.directionValues).map(([direction, value]) => [
           direction,

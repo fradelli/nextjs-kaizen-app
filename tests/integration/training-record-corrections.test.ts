@@ -107,6 +107,103 @@ describe("corrections of a completed workout with PostgreSQL", () => {
       expect(await client.trainingActivityExerciseExecution.count()).toBe(0);
     }));
 
+  it("keeps, changes, adds, and clears the time of a distance-and-time set", () =>
+    withImportDatabase(async (client) => {
+      const { fixture, exercise } = await setupCompletedWorkout(client);
+      const base = await client.exerciseDefinition.findFirstOrThrow({
+        where: { exerciseId: "test_total" },
+      });
+      const dose = {
+        source_text: "400 m",
+        minimum: 400,
+        maximum: 400,
+        unit: "distance_time",
+        scope: "total",
+        qualifier: null,
+      };
+      const definition = await client.exerciseDefinition.create({
+        data: {
+          exerciseId: "test_run",
+          libraryImportBatchId: base.libraryImportBatchId,
+          metadataImportBatchId: base.metadataImportBatchId,
+          namePt: "Corrida sintética",
+          definition: { how_to: ["Corra."], cues: ["Respire."], risks: null },
+          measurementType: "distance_time",
+          loadApplicable: false,
+          normalizationRule: { prescriptions: [dose] },
+        },
+      });
+      await client.trainingExerciseDefinition.create({
+        data: {
+          workspaceId: fixture.workspace.id,
+          trainingPlanVersionId: fixture.trainingPlan.id,
+          sessionDefinitionId: fixture.mainSession.id,
+          exerciseDefinitionId: definition.id,
+          ordinal: 9,
+          sets: 2,
+          prescribedText: dose.source_text,
+          normalizedDose: dose,
+        },
+      });
+      const repository = new PrismaTrainingRepository(client);
+      const set = { ...exercise.sets[0]!, value: 400, loadKg: null };
+      const run = { ...exercise, exerciseId: "test_run" };
+      const save = (expectedRevision: number | null, sets: typeof run.sets) =>
+        repository.saveTrainingActivityExercise({ ...run, expectedRevision, sets });
+      const readSets = () =>
+        client.trainingActivitySetExecution.findMany({
+          orderBy: { setNumber: "asc" },
+          select: { setNumber: true, durationSeconds: true, confirmed: true },
+        });
+
+      await expect(
+        save(null, [
+          { ...set, setNumber: 1, durationSeconds: 90 },
+          { ...set, setNumber: 2, durationSeconds: 95 },
+        ]),
+      ).resolves.toEqual({ status: "saved", revision: 0 });
+      // One time changes, one stays, and one comes with a new set.
+      await expect(
+        save(0, [
+          { ...set, setNumber: 1, durationSeconds: 120 },
+          { ...set, setNumber: 2, durationSeconds: 95 },
+          { ...set, setNumber: 3, durationSeconds: 100 },
+        ]),
+      ).resolves.toEqual({ status: "saved", revision: 1 });
+      await expect(readSets()).resolves.toEqual([
+        { setNumber: 1, durationSeconds: 120, confirmed: true },
+        { setNumber: 2, durationSeconds: 95, confirmed: true },
+        { setNumber: 3, durationSeconds: 100, confirmed: true },
+      ]);
+
+      for (const durationSeconds of [0, 1.5, 86401])
+        await expect(
+          save(1, [
+            { ...set, setNumber: 1, confirmed: false, durationSeconds },
+            { ...set, setNumber: 2, durationSeconds: 95 },
+          ]),
+        ).resolves.toMatchObject({ status: "invalid", field: "sets" });
+      await expect(
+        repository.saveTrainingActivityExercise({
+          ...exercise,
+          sets: exercise.sets.map((item) => ({ ...item, durationSeconds: 60 })),
+        }),
+      ).resolves.toMatchObject({ status: "invalid", field: "sets" });
+
+      await expect(
+        save(1, [
+          { ...set, setNumber: 1, confirmed: false, durationSeconds: null },
+          { ...set, setNumber: 2, durationSeconds: 95 },
+          { ...set, setNumber: 3, durationSeconds: 100 },
+        ]),
+      ).resolves.toEqual({ status: "saved", revision: 2 });
+      expect((await readSets())[0]).toEqual({
+        setNumber: 1,
+        durationSeconds: null,
+        confirmed: false,
+      });
+    }));
+
   it("keeps one of two simultaneous corrections and reports a conflict for the other", () =>
     withImportDatabase(async (client, { createConnection }) => {
       const { exercise } = await setupCompletedWorkout(client);
