@@ -1,7 +1,6 @@
 "use client";
 
 import { Badge } from "@fradelli/ui/badge";
-import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type MouseEvent, useRef, useState } from "react";
@@ -9,7 +8,6 @@ import { type MouseEvent, useRef, useState } from "react";
 import { ActionMessage } from "@/components/shared/action-message/action-message";
 import { BackButton } from "@/components/shared/back-button/back-button";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog/confirm-dialog";
-import { MoreActionsMenu } from "@/components/shared/more-actions-menu/more-actions-menu";
 import type { TrainingActivityDto } from "@/features/training/application/training-dto";
 import { isTrainingExecutionDateEditable } from "@/features/training/domain/training-edit-window";
 import { ProgramEditorNotices } from "@/features/training/ui/components/program-editor/components/program-editor-notices/program-editor-notices";
@@ -106,6 +104,8 @@ export function WorkoutContainer({
   const draft = recorded || ended ? null : execution.draft;
   const run = draft?.run;
   const pendingStart = Boolean(draft?.start);
+  // The sets wait until the workout goes on.
+  const paused = draft?.status === "paused";
   const date = (draft ?? ended)?.civilDate ?? civilDate;
   const dateEditable = isTrainingExecutionDateEditable(date);
 
@@ -139,7 +139,7 @@ export function WorkoutContainer({
     session,
     edit,
     execution,
-    disabled: !run || !dateEditable,
+    disabled: !run || !dateEditable || paused,
     onCatalog: catalog.add,
   });
   const performed = done?.draft ?? draft ?? ended ?? plannedExecution(session, workout.exercises);
@@ -258,26 +258,18 @@ export function WorkoutContainer({
         <WorkoutEditActions
           edit={moment === "completed" ? null : run ? edit : planEdit}
           pending={!run && program?.pending}
-          disabled={run ? pendingStart || !dateEditable : program?.locked}
+          disabled={run ? pendingStart || !dateEditable || paused : program?.locked}
           finish={controls}
-          discard={
-            run && dateEditable ? (
-              <MoreActionsMenu
-                label={tEditor("moreActions", {
-                  name: workout.name || tEditor("untitledWorkout"),
-                })}
-                triggerRef={menuRef}
-                items={[
-                  {
-                    key: "discard",
-                    label: t("discard"),
-                    icon: <Trash2 aria-hidden />,
-                    destructive: true,
-                    onSelect: () => setDiscarding(true),
-                  },
-                ]}
-              />
-            ) : null
+          menu={
+            run && dateEditable
+              ? {
+                  label: tEditor("moreActions", {
+                    name: workout.name || tEditor("untitledWorkout"),
+                  }),
+                  triggerRef: menuRef,
+                  onDiscard: () => setDiscarding(true),
+                }
+              : null
           }
         />
       }
@@ -299,9 +291,11 @@ export function WorkoutContainer({
       description={
         waiting
           ? t("startWaiting")
-          : `${workout.targetDurationMinutes} ${tTraining("minutes")}${
-              workout.intensity ? ` · ${workout.intensity.replaceAll("_", " ")}` : ""
-            }`
+          : paused
+            ? t("paused")
+            : `${workout.targetDurationMinutes} ${tTraining("minutes")}${
+                workout.intensity ? ` · ${workout.intensity.replaceAll("_", " ")}` : ""
+              }`
       }
       badge={
         <Badge variant={workout.role === "main" ? "secondary" : "info"}>
@@ -310,12 +304,7 @@ export function WorkoutContainer({
       }
       metrics={
         <>
-          <TrainingActivityTimer
-            activity={shown}
-            draft={draft}
-            onPause={execution.pause}
-            onResume={execution.resume}
-          />
+          <TrainingActivityTimer activity={shown} draft={draft} />
           <WorkoutTotals planned={beforeStart} exercises={session.exercises} draft={performed} />
           <WorkoutMuscleAtlas planned={beforeStart} session={session} draft={performed} />
         </>
@@ -334,6 +323,7 @@ export function WorkoutContainer({
                     ? actions.saveExercise
                     : undefined,
                 executionDraft: draft?.exercises[key],
+                disabled: paused,
                 onExecutionDraftChange:
                   draft && dateEditable
                     ? (value) => execution.updateExercise(key, value)
@@ -345,7 +335,13 @@ export function WorkoutContainer({
       }
     >
       <p role="status" className="sr-only">
-        {waiting ? t("startWaiting") : announced && run ? t("started") : null}
+        {waiting
+          ? t("startWaiting")
+          : paused
+            ? t("paused")
+            : announced && run
+              ? t("started")
+              : null}
       </p>
       {program && beforeStart && (execution.ready || !own) ? (
         <ProgramEditorNotices program={program} hideResume={own} />
@@ -382,7 +378,9 @@ export function WorkoutContainer({
         record={beforeStart ? undefined : (done?.record ?? changes.record)}
         readOnly={moment === "reading" || moment === "completed"}
         disabled={
-          run ? pendingStart || changes.saving || !dateEditable : (program?.locked ?? false)
+          run
+            ? pendingStart || changes.saving || !dateEditable || paused
+            : (program?.locked ?? false)
         }
         footer={
           done && main
@@ -411,7 +409,7 @@ export function WorkoutContainer({
               }
         }
       />
-      {run?.rest ? (
+      {run?.rest && !paused ? (
         <TrainingRestTimer
           endsAt={run.rest.endsAt}
           onAdjust={(seconds) =>

@@ -62,14 +62,20 @@ async function editRunningWorkout(page: Page) {
   await page.goto(`/programs/${program.planVersionId}?workout=${program.workoutId}`);
   await page.getByRole("button", { name: "Iniciar treino" }).click();
   await expect.poll(() => db.workoutRun.count({ where: { workspaceId } })).toBe(1);
-  await page.getByRole("button", { name: "Editar", exact: true }).click();
+  await page
+    .locator("[data-workout-screen] header")
+    .getByRole("button", { name: /^Mais ações/ })
+    .click();
+  await page.getByRole("menuitem", { name: "Editar" }).click();
   await expect(handle(exercises(page).first())).toBeVisible();
 }
 
 async function saveWorkout(page: Page) {
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await page.getByRole("button", { name: "Somente neste treino" }).click();
-  await expect(page.getByRole("button", { name: "Editar", exact: true })).toBeEnabled();
+  await expect(
+    page.locator("[data-workout-screen] header").getByRole("button", { name: /^Mais ações/ }),
+  ).toBeEnabled();
   await page.reload();
   await expect(exercises(page)).toHaveCount(6);
 }

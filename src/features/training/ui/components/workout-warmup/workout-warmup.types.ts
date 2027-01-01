@@ -8,6 +8,11 @@ export type WorkoutWarmupProps = Readonly<{
     exercise: TrainingDaySessionDto["exercises"][number],
   ) => Pick<
     TrainingExerciseProps,
-    "activityId" | "civilDate" | "saveExerciseAction" | "executionDraft" | "onExecutionDraftChange"
+    | "activityId"
+    | "civilDate"
+    | "disabled"
+    | "saveExerciseAction"
+    | "executionDraft"
+    | "onExecutionDraftChange"
   >;
 }>;

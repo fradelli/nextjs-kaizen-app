@@ -153,6 +153,12 @@ const key = runSetKey("i1", "s1");
 const stored = (id = activityId): TrainingActivityExecutionDraft | null =>
   JSON.parse(window.localStorage.getItem(trainingActivityDraftKey(date, id)) ?? "null");
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+/** Editing a running workout is in its menu. */
+const editItem = () => {
+  click(/^Mais ações/);
+  return screen.getByRole("menuitem", { name: "Editar" });
+};
+const openEdit = () => fireEvent.click(editItem());
 const startButton = () => screen.getByRole("button", { name: "Iniciar treino" });
 const WAITING = "Salvo só neste aparelho.";
 const restField = "Descanso entre séries, em segundos";
@@ -239,12 +245,13 @@ it("starts on the same screen before the server answers", async () => {
   expect(screen.getByText("Agachamento").closest("li")).toBe(card);
   // Records work at once; what the server decides waits for it.
   expect(screen.getByRole("switch")).toBeEnabled();
-  expect(screen.getByRole("button", { name: "Editar" })).toBeDisabled();
+  const edit = editItem();
+  expect(edit).toHaveAttribute("aria-disabled", "true");
   expect(screen.getByRole("button", { name: "Adicionar série" })).toBeDisabled();
   expect(stored()).toMatchObject({ start: {}, startedAt: "2026-09-17T15:00:00.000Z" });
 
   answer(started);
-  await waitFor(() => expect(screen.getByRole("button", { name: "Editar" })).toBeEnabled());
+  await waitFor(() => expect(edit).not.toHaveAttribute("aria-disabled", "true"));
   expect(stored()!.start).toBeUndefined();
   expect(screen.getByText("Agachamento").closest("li")).toBe(card);
 });
@@ -464,7 +471,7 @@ it("shows only the header of a finished exercise until the workout is edited", a
   expect(screen.queryByText("Anterior")).toBeNull();
   expect(screen.queryByRole("button", { name: "Adicionar série" })).toBeNull();
   expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true");
-  click("Editar");
+  openEdit();
   expect(screen.getByText("Anterior")).toBeTruthy();
 });
 
@@ -492,7 +499,7 @@ it("shows what changes the workout only while it is edited, and locks the record
   // A row that cannot move must not read as a disabled control.
   expect(load().closest("[aria-disabled=true], [role=button]")).toBeNull();
   expect(screen.queryByRole("button", { name: /^Mover/ })).toBeNull();
-  click("Editar");
+  openEdit();
   expect(screen.queryByRole("button", { name: /^Finalizar/ })).toBeNull();
   expect(screen.getByRole("button", { name: "Remover Série 1" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Adicionar exercício" })).toBeTruthy();
@@ -518,7 +525,7 @@ const screenParts = () => [
 it("keeps the title, the cards, and the fields when an edit of the workout opens and closes", async () => {
   await openRunning();
   const parts = screenParts();
-  click("Editar");
+  openEdit();
   expect(screen.getByRole("button", { name: /^Mover/ })).toBeTruthy();
   screenParts().forEach((part, index) => expect(part).toBe(parts[index]));
   click("Cancelar");
@@ -540,7 +547,7 @@ it("keeps the title when the server records the start and the name can change", 
 
 it("asks once, on save, where all the changes apply", async () => {
   await openRunning();
-  click("Editar");
+  openEdit();
   for (const value of ["60", "75"]) {
     fireEvent.change(screen.getByLabelText(restField), { target: { value } });
     fireEvent.blur(screen.getByLabelText(restField));
@@ -560,7 +567,7 @@ it("asks once, on save, where all the changes apply", async () => {
 it("keeps the changes on the screen when saving fails", async () => {
   await openRunning();
   actions.run.mockResolvedValue({ status: "invalid" });
-  click("Editar");
+  openEdit();
   click("Remover Série 1");
   click("Salvar");
   fireEvent.click(await screen.findByRole("button", { name: "Somente neste treino" }));
@@ -571,15 +578,15 @@ it("keeps the changes on the screen when saving fails", async () => {
 
 it("closes an edit without changes, without a question", async () => {
   await openRunning();
-  click("Editar");
+  openEdit();
   click("Salvar");
-  expect(screen.getByRole("button", { name: "Editar" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Mais ações/ })).toHaveFocus();
   expect(actions.run).not.toHaveBeenCalled();
 });
 
 it("warns before removing a checked set", async () => {
   await openRunning({ confirmed: true });
-  click("Editar");
+  openEdit();
   click("Remover Série 1");
   const dialog = screen.getByRole("dialog");
   expect(screen.getByLabelText(/^Série 1 Carga/)).toBeTruthy();
@@ -590,7 +597,7 @@ it("warns before removing a checked set", async () => {
 const goBack = () => fireEvent.click(screen.getByRole("link", { name: "Voltar" }));
 async function changeRestAndGoBack() {
   await openRunning();
-  click("Editar");
+  openEdit();
   const rest = screen.getByLabelText(restField);
   fireEvent.change(rest, { target: { value: "30" } });
   fireEvent.blur(rest);
@@ -600,7 +607,7 @@ async function changeRestAndGoBack() {
 it("goes back at once, without a question, while the workout runs", async () => {
   await openRunning();
   goBack();
-  click("Editar");
+  openEdit();
   goBack();
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(stored()!.status).toBe("in_progress");
@@ -629,4 +636,61 @@ it("stays in the edit when its save fails on the way back", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Somente neste treino" }));
   await waitFor(() => expect(screen.getByRole("dialog")).toBeTruthy());
   expect(router.push).not.toHaveBeenCalled();
+});
+
+it("pauses only after the start, and records nothing until the workout goes on", async () => {
+  render(container());
+  await waitFor(() => expect(startButton()).toBeEnabled());
+  expect(screen.queryByRole("button", { name: "Pausar treino" })).toBeNull();
+  cleanup();
+
+  await openRunning();
+  const load = screen.getByLabelText(/^Série 1 Carga/);
+  const card = load.closest("li");
+  fireEvent.change(load, { target: { value: "42" } });
+  const pause = screen.getByRole("button", { name: "Pausar treino" });
+  pause.focus();
+  fireEvent.click(pause);
+
+  const resume = screen.getByRole("button", { name: "Continuar treino" });
+  expect(resume).toHaveFocus();
+  expect(stored()!.status).toBe("paused");
+  expect(actions.run).toHaveBeenCalledWith(expect.objectContaining({ kind: "pause" }));
+  expect(load.closest("li")).toBe(card);
+  expect(load).toBeDisabled();
+  expect(load).toHaveValue(42);
+  expect(screen.getByRole("checkbox")).toHaveAttribute("aria-disabled", "true");
+  expect(screen.getByRole("switch")).toHaveAttribute("aria-disabled", "true");
+  expect(screen.getByRole("button", { name: "Adicionar série" })).toBeDisabled();
+  expect(editItem()).toHaveAttribute("aria-disabled", "true");
+
+  fireEvent.click(resume);
+  expect(stored()!.status).toBe("in_progress");
+  expect(load).toBeEnabled();
+  expect(stored()!.run!.sets[key]!.loadKg).toBe("42");
+});
+
+it("stays paused when the finish is closed without saving", async () => {
+  await openRunning();
+  click(/^Finalizar atividade/);
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.click(within(dialog).getAllByRole("button", { name: /Fechar|Cancelar|Voltar/ })[0]!);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(stored()!.status).toBe("paused");
+  expect(screen.getByLabelText(/^Série 1 Carga/)).toBeDisabled();
+  click("Continuar treino");
+  expect(stored()!.status).toBe("in_progress");
+});
+
+it("stops the rest with the workout and goes on with the time that was left", async () => {
+  await openRunning();
+  fireEvent.click(screen.getByRole("checkbox"));
+  const before = stored()!.run!.rest!.endsAt;
+  click("Pausar treino");
+  expect(screen.queryByRole("region", { name: "Descanso" })).toBeNull();
+  vi.setSystemTime(Date.now() + 60_000);
+  click("Continuar treino");
+  const gained = stored()!.run!.rest!.endsAt - before;
+  expect(gained).toBeGreaterThanOrEqual(60_000);
+  expect(gained).toBeLessThan(62_000);
 });

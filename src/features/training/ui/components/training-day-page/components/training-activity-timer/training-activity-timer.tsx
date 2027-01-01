@@ -9,12 +9,7 @@ import { useTrainingActivityTimer } from "@/features/training/ui/hooks/use-train
 import type { TrainingActivityTimerProps } from "./training-activity-timer.types";
 import { trainingActivityDraftTimerInput } from "@/features/training/ui/hooks/use-training-activity-draft/use-training-activity-draft.utils";
 
-export function TrainingActivityTimer({
-  activity,
-  draft,
-  onPause,
-  onResume,
-}: TrainingActivityTimerProps) {
+export function TrainingActivityTimer({ activity, draft }: TrainingActivityTimerProps) {
   const [open, setOpen] = useState(false);
   const formatter = useFormatter();
   const startedAt = draft?.startedAt ?? activity.startedAt;
@@ -52,15 +47,6 @@ export function TrainingActivityTimer({
                 : "—"}
             </time>
           </div>
-          {draft ? (
-            <Button
-              type="button"
-              tone="start"
-              onClick={draft.status === "paused" ? onResume : onPause}
-            >
-              {t(draft.status === "paused" ? "resumeActivity" : "pauseActivity")}
-            </Button>
-          ) : null}
         </DialogContent>
       </Dialog>
     </>
