@@ -523,6 +523,8 @@ export class PrismaTrainingRepository
             value: setInput.value,
             leftValue: setInput.leftValue,
             rightValue: setInput.rightValue,
+            // A page opened before this field existed sends no time, and the saved one stays.
+            durationSeconds: setInput.durationSeconds,
             directionValues: setInput.directionValues
               ? (setInput.directionValues as Prisma.InputJsonValue)
               : Prisma.DbNull,
@@ -993,10 +995,7 @@ async function completeTrainingActivityFromDraft(
     const sets = [];
     for (const set of exercise.sets) {
       const durationSeconds = set.durationSeconds ? parseDraftInteger(set.durationSeconds) : null;
-      if (
-        set.durationSeconds &&
-        (!durationSeconds || durationSeconds > 86400 || dose.unit !== "distance_time")
-      )
+      if (set.durationSeconds && !isSetDurationAllowed(durationSeconds, dose))
         return invalid("Revise o tempo da série.");
       const value = parseDraftInteger(set.value);
       const leftValue = parseDraftInteger(set.leftValue);
@@ -1672,6 +1671,13 @@ function validateCompleteExerciseSetInput(
   if (input.role !== "main") {
     return input.sets.length ? invalid("Aquecimento não aceita séries.", "sets") : null;
   }
+  if (
+    input.sets.some(
+      ({ durationSeconds }) =>
+        durationSeconds != null && !isSetDurationAllowed(durationSeconds, dose),
+    )
+  )
+    return invalid("Revise o tempo da série.", "sets");
   if (input.sets.every((set) => typeof set.confirmed === "boolean")) {
     if (
       input.sets.length > 100 ||
@@ -1706,10 +1712,24 @@ function validateCompleteExerciseSetInput(
   return null;
 }
 
+/** A set has a time only in a distance-and-time exercise, from one second to one day. */
+function isSetDurationAllowed(
+  durationSeconds: number | null,
+  dose: NormalizedTrainingDose,
+): boolean {
+  return (
+    dose.unit === "distance_time" &&
+    durationSeconds !== null &&
+    Number.isInteger(durationSeconds) &&
+    durationSeconds > 0 &&
+    durationSeconds <= 86400
+  );
+}
+
 function isSetResultPerformed(
   set: Pick<
     SaveTrainingActivityExerciseCommand["sets"][number],
-    "value" | "leftValue" | "rightValue" | "directionValues" | "loadKg"
+    "value" | "leftValue" | "rightValue" | "durationSeconds" | "directionValues" | "loadKg"
   >,
   dose: NormalizedTrainingDose,
 ): boolean {

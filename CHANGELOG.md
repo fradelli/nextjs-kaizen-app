@@ -64,6 +64,7 @@
 
 ### Fixed
 
+- Correcting a completed workout keeps the time of a distance-and-time set, shows it in its field, and saves a new one (KZ-E06-T68). Before, the field came empty and the time typed was lost.
 - A swipe that starts on a handle scrolls the page instead of being blocked (KZ-E10-T15).
 - Saving a workout right after dropping an exercise or a set keeps the last move.
 - In the form of a scheduled task, a conflict keeps what was typed, and a date with a five-digit year no longer breaks the screen (KZ-E12-T36).
