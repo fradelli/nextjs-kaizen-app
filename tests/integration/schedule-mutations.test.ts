@@ -7,7 +7,7 @@ import { withAgendaDatabase } from "./fixtures/agenda-database.fixture";
 import { saved, setupSchedule } from "./fixtures/schedule-workspace.fixture";
 
 describe("schedule transactional operations", () => {
-  it("reuses Inbox and archives a deleted group while preserving its tasks and history", () =>
+  it("reuses Inbox and archives a deleted group while preserving its tasks", () =>
     withAgendaDatabase(async (db) => {
       const { repo, workspaceId, task } = await setupSchedule(db);
       const first = saved(
@@ -48,9 +48,12 @@ describe("schedule transactional operations", () => {
       expect(
         (await db.todoList.findUniqueOrThrow({ where: { id: todo.listId } })).archivedAt,
       ).not.toBeNull();
-      expect(await db.todoRevision.count({ where: { entityId: task.id } })).toBeGreaterThan(1);
+      expect(await db.todo.findUniqueOrThrow({ where: { id: task.id } })).toMatchObject({
+        revision: todo.revision + 1,
+        archivedAt: null,
+      });
     }));
-  it("archives tasks when deleting a group without deleting history rows", () =>
+  it("archives tasks when deleting a group without deleting their rows", () =>
     withAgendaDatabase(async (db) => {
       const { repo, task } = await setupSchedule(db);
       const todo = await db.todo.findUniqueOrThrow({ where: { id: task.id } });
@@ -63,10 +66,9 @@ describe("schedule transactional operations", () => {
           policy: "remove",
         }),
       );
-      expect(
-        (await db.todo.findUniqueOrThrow({ where: { id: task.id } })).archivedAt,
-      ).not.toBeNull();
-      expect(await db.todoRevision.count({ where: { entityId: task.id } })).toBe(2);
+      const archived = await db.todo.findUniqueOrThrow({ where: { id: task.id } });
+      expect(archived.archivedAt).not.toBeNull();
+      expect(archived.revision).toBe(todo.revision + 1);
     }));
   it("creates a dateless-time activity, edits it and preserves one identity across dates", () =>
     withAgendaDatabase(async (db) => {
@@ -103,7 +105,9 @@ describe("schedule transactional operations", () => {
         }),
       );
       expect(edited.id).toBe(activity.id);
-      expect(await db.agendaActivityRevision.count({ where: { entityId: activity.id } })).toBe(2);
+      expect(
+        (await db.agendaActivity.findUniqueOrThrow({ where: { id: activity.id } })).revision,
+      ).toBe(1);
       expect(
         await repo.execute({
           operationId: randomUUID(),
@@ -383,7 +387,6 @@ describe("schedule transactional operations", () => {
       const row = await db.todoReservation.findUniqueOrThrow({ where: { id: reservation.id } });
       expect(row.parentActivityId).toBe(parent.id);
       expect(row.revision).toBe(0);
-      expect(await db.todoReservationRevision.count({ where: { entityId: row.id } })).toBe(1);
       expect(await db.agendaMutationReceipt.count({ where: { operationId } })).toBe(0);
     }));
 
@@ -402,7 +405,7 @@ describe("schedule transactional operations", () => {
         }),
       ).toEqual({ status: "missing", code: "todo_missing" });
     }));
-  it("keeps an external reservation and its task when removing the parent, with persistent history", () =>
+  it("keeps an external reservation and its task when removing the parent", () =>
     withAgendaDatabase(async (db) => {
       const { repo, task, parent, workspaceId } = await setupSchedule(db);
       const reservation = saved(
@@ -457,14 +460,14 @@ describe("schedule transactional operations", () => {
       expect(row.parentActivityId).toBeNull();
       expect(row.removedAt).toBeNull();
       expect(row.colorKey).toBe("purple");
-      expect(await db.todoReservationRevision.count({ where: { entityId: row.id } })).toBe(3);
+      expect(row.revision).toBe(2);
       expect(await db.todo.count()).toBe(1);
       expect(
         (await db.agendaActivity.findUniqueOrThrow({ where: { id: parent.id } })).removedAt,
       ).not.toBeNull();
     }));
 
-  it("moves only future reservations on list change and preserves running and ended placements", () =>
+  it("moves and recolors only future reservations on list change", () =>
     withAgendaDatabase(async (db) => {
       const { repo, task, parent, setNow } = await setupSchedule(db);
       for (const [index, start] of ["12:00", "12:30", "13:00"].entries()) {
@@ -485,7 +488,7 @@ describe("schedule transactional operations", () => {
           operationId: randomUUID(),
           kind: "create_list",
           name: "Pessoal",
-          colorKey: null,
+          colorKey: "blue",
         }),
       );
       setNow("2026-11-17T12:45:00Z");
@@ -500,8 +503,8 @@ describe("schedule transactional operations", () => {
       );
       const rows = await db.todoReservation.findMany({ orderBy: { startsAt: "asc" } });
       expect(rows.map((row) => row.parentActivityId)).toEqual([parent.id, parent.id, null]);
-      expect(rows[0].placementVersionId).toBe(rows[1].placementVersionId);
-      expect(rows[2].placementVersionId).not.toBe(rows[1].placementVersionId);
+      expect(rows.map((row) => row.colorKey)).toEqual([null, null, "blue"]);
+      expect(rows.map((row) => row.revision)).toEqual([0, 0, 1]);
       saved(
         await repo.execute({
           operationId: randomUUID(),

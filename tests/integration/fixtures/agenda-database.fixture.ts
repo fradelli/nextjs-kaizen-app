@@ -10,6 +10,7 @@ export function withAgendaDatabase(run: (db: PrismaClient) => Promise<void>) {
       "20261117040000_agenda_default_tags",
       "20261117050000_agenda_activity_color",
       "20261118010000_agenda_inbox",
+      "20270101020000_release_reservation_placement",
     ]) {
       const sql = readFileSync("prisma/migrations/" + migration + "/migration.sql", "utf8");
       for (const statement of sql.split(";").filter((part) => part.trim())) {

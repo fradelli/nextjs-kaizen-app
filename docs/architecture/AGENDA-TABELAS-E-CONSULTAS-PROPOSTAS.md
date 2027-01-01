@@ -4,6 +4,8 @@
 - **Área:** Agenda.
 - **Tarefas relacionadas:** Vínculo formal não identificado; não inferir status de tarefa.
 
+> **Decision of 2027-01-01 (owner, [KZ-E12-T43](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E12-code-health/T43-remove-schedule-history-tables.md)):** the schedule does not keep its old history. This replaces every part of this proposal about `todo_placement_version`, `placement_version_id`, the `_revision` tables, versions of tags and lists, and the daily capture of past days. The app no longer uses the four tables that exist, and a later migration drops them. The `revision` column of each row stays, and a reservation that already started still keeps its color when its task changes list.
+
 Proposta técnica de 17/11/2026 para revisão. Baseada nas [regras aprovadas](../product/telas/agenda-regras-de-produto.md) e no [mapa de refatoração](../history/implementation/MAPA-DE-REFATORACAO-DA-AGENDA.md). Esta entrega especifica o desenho físico. A implementação deve validar as constraints com PostgreSQL e medir os planos de consulta.
 
 O banco local foi iniciado e consultado em modo de leitura. Sua última migration aplicada é 20261115230000_sport_catalog. A migration 20261117010000_workout_plan_prescriptions está no checkout e ainda não consta aplicada. Coordenar a chave de integração com esse trabalho antes da migration da agenda.

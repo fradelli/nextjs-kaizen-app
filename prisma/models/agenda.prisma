@@ -116,13 +116,13 @@ model TodoReservation {
   updatedAt          DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   workspace          Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
   todoId             String                    @map("todo_id") @db.Uuid
-  placementVersionId String                    @map("placement_version_id") @db.Uuid
+  placementVersionId String?                   @map("placement_version_id") @db.Uuid
   parentActivityId   String?                   @map("parent_activity_id") @db.Uuid
   startsAt           DateTime                  @map("starts_at") @db.Timestamptz(6)
   endsAt             DateTime                  @map("ends_at") @db.Timestamptz(6)
   removedAt          DateTime?                 @map("removed_at") @db.Timestamptz(6)
   todo               Todo                      @relation(fields: [workspaceId, todoId], references: [workspaceId, id], onDelete: Restrict)
-  placement          TodoPlacementVersion      @relation(fields: [workspaceId, todoId, placementVersionId], references: [workspaceId, todoId, id], onDelete: Restrict)
+  placement          TodoPlacementVersion?     @relation(fields: [workspaceId, todoId, placementVersionId], references: [workspaceId, todoId, id], onDelete: Restrict)
   parent             AgendaActivity?           @relation(fields: [workspaceId, parentActivityId], references: [workspaceId, id], onDelete: Restrict)
 
   @@unique([workspaceId, id])

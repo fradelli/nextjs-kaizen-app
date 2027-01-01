@@ -1,6 +1,5 @@
 import "server-only";
 import type { ScheduleCommandOf, ScheduleSaved } from "../application/schedule-command";
-import { recordActivityRows } from "./schedule-history";
 import {
   ensureContainedItemsFit,
   ensureNoLinkedItems,
@@ -65,7 +64,6 @@ async function saveInterval(
     where: { workspaceId_id: { workspaceId, id: activity.id } },
     data: { ...data, revision: { increment: 1 } },
   });
-  await recordActivityRows(tx, workspaceId, [updated]);
   await touchBlocks(context, [activity.parentActivityId, data.parentActivityId], affected);
   affected.addInterval(activity);
   affected.addInterval(data);

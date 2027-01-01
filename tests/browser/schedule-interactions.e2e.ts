@@ -28,9 +28,6 @@ test.beforeAll(async () => {
     await db.todoList.create({ data: { workspaceId, name: "Browser study", sortOrder: 1 } })
   ).id;
   taskId = (await db.todo.create({ data: { workspaceId, listId, title: "Browser task" } })).id;
-  await db.todoPlacementVersion.create({
-    data: { workspaceId, todoId: taskId, listId, effectiveFrom: new Date("2026-11-01T00:00:00Z") },
-  });
   activityId = (
     await db.agendaActivity.create({
       data: {
@@ -204,14 +201,6 @@ test("the preview shows the final place, beside or inside, before the drop", asy
   const { id: todoId } = await db.todo.create({
     data: { workspaceId, listId: otherListId, title: "Preview task" },
   });
-  await db.todoPlacementVersion.create({
-    data: {
-      workspaceId,
-      todoId,
-      listId: otherListId,
-      effectiveFrom: new Date("2026-11-01T00:00:00Z"),
-    },
-  });
   await openSchedule(page, "2026-12-03");
   const card = (id: string) => activityCard(page, id);
   const preview = previewCard(page);
@@ -369,15 +358,10 @@ test("keyboard moves, extends, enters a block, leaves it, and Enter opens the ed
 test("moving a parent keeps or shifts its reservation as chosen", async ({ page }) => {
   const at = (time: string) => instant("2026-12-02", time);
   const parent = await createActivity("Browser parent", "2026-12-02", "12:00", "14:00");
-  const placement = await db.todoPlacementVersion.findFirstOrThrow({
-    where: { workspaceId, todoId: taskId },
-    orderBy: { effectiveFrom: "desc" },
-  });
   const child = await db.todoReservation.create({
     data: {
       workspaceId,
       todoId: taskId,
-      placementVersionId: placement.id,
       parentActivityId: parent.id,
       startsAt: at("12:30"),
       endsAt: at("13:00"),
@@ -474,16 +458,11 @@ test("one reservation moves and resizes alone, inside its block or out of it, an
   const date = "2026-12-03";
   const at = (day: string, time: string) => instant(day, time).toISOString();
   const block = await createActivity("Browser reservations", date, "12:00", "15:00");
-  const placement = await db.todoPlacementVersion.findFirstOrThrow({
-    where: { workspaceId, todoId: taskId },
-    orderBy: { effectiveFrom: "desc" },
-  });
   const reserve = (start: string, end: string) =>
     db.todoReservation.create({
       data: {
         workspaceId,
         todoId: taskId,
-        placementVersionId: placement.id,
         parentActivityId: block.id,
         startsAt: instant(date, start),
         endsAt: instant(date, end),

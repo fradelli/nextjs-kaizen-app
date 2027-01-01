@@ -1,6 +1,5 @@
 import "server-only";
 import type { ScheduleCommandOf, ScheduleSaved } from "../application/schedule-command";
-import { recordTodoRows } from "./schedule-history";
 import { moveTodosToList } from "./schedule-todo-placement-writer";
 import {
   activeList,
@@ -15,7 +14,7 @@ export async function createTodo(
   context: WriteContext,
   command: ScheduleCommandOf<"create_todo">,
 ): Promise<ScheduleSaved> {
-  const { tx, workspaceId, now } = context;
+  const { tx, workspaceId } = context;
   const list = command.listId
     ? await activeList(context, command.listId)
     : await inboxList(context);
@@ -27,16 +26,6 @@ export async function createTodo(
       estimatedMinutes: command.estimatedMinutes,
     },
   });
-  await tx.todoPlacementVersion.create({
-    data: {
-      workspaceId,
-      todoId: todo.id,
-      listId: list.id,
-      colorKey: list.colorKey,
-      effectiveFrom: now,
-    },
-  });
-  await recordTodoRows(tx, workspaceId, [todo]);
   return new AffectedDates().saved(todo);
 }
 
@@ -90,7 +79,6 @@ async function saveTodo(
     where: { workspaceId_id: { workspaceId, id } },
     data: { ...data, revision: { increment: 1 } },
   });
-  await recordTodoRows(tx, workspaceId, [updated]);
   const reservations = await tx.todoReservation.findMany({
     where: { workspaceId, todoId: id, removedAt: null },
   });
