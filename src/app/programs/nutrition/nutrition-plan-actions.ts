@@ -8,6 +8,7 @@ import { z } from "zod";
 import {
   activateNutritionPlan,
   deleteNutritionPlan,
+  orderNutritionPlans,
   renameNutritionPlan,
   saveNutritionPlan,
 } from "@/features/nutrition/application/manage-nutrition-plans";
@@ -19,6 +20,7 @@ import type {
 } from "@/features/nutrition/application/nutrition-plan.types";
 import { PrismaNutritionPlanRepository } from "@/features/nutrition/data/prisma-nutrition-plan-repository";
 import { getDatabaseClient } from "@/lib/db/client";
+import { planOrderLimit } from "@/features/plans/domain/plan-order.rules";
 import { assertSameOriginRequest, InvalidRequestOriginError } from "@/lib/security/request-origin";
 import { resolveFixedWorkspace } from "@/lib/security/workspace";
 
@@ -62,6 +64,10 @@ const saveSchema = z.strictObject({
   }),
 });
 const activateSchema = z.strictObject({ planVersionId: z.uuid() });
+const orderSchema = z.strictObject({
+  planIds: z.array(z.string().min(1).max(200)).max(planOrderLimit),
+  activate: z.uuid().nullable(),
+});
 const renameSchema = activateSchema.extend({ name: z.string().max(400) });
 
 /**
@@ -119,6 +125,21 @@ export async function activateNutritionPlanAction(
   if (result.status === "saved") {
     revalidatePath("/programs", "layout");
     revalidatePath("/nutrition");
+  }
+  return result;
+}
+
+/** Save the order of the plans; the one left at the top can become the main one with it. */
+export async function orderNutritionPlansAction(
+  input: unknown,
+): Promise<ActivateNutritionPlanResult> {
+  if (!(await isSameOrigin())) return { status: "invalid" };
+  const parsed = orderSchema.safeParse(input);
+  if (!parsed.success) return { status: "invalid" };
+  const result = await orderNutritionPlans(dependencies(), parsed.data);
+  if (result.status === "saved") {
+    revalidatePath("/programs", "layout");
+    if (parsed.data.activate) revalidatePath("/nutrition");
   }
   return result;
 }

@@ -18,6 +18,7 @@ function setup() {
     saveNutritionPlan: vi.fn().mockResolvedValue({ status: "saved" }),
     findNutritionPlanComposition: vi.fn().mockResolvedValue(null),
     activateNutritionPlan: vi.fn().mockResolvedValue({ status: "saved" }),
+    orderNutritionPlans: vi.fn().mockResolvedValue({ status: "saved" }),
     deleteNutritionPlan: vi.fn().mockResolvedValue({ status: "saved" }),
   };
   return { repository, resolveWorkspace: () => ({ workspaceId: "workspace" }) };

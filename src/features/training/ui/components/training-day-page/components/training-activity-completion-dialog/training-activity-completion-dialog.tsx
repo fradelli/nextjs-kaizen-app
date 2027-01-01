@@ -249,7 +249,6 @@ export function TrainingActivityCompletionDialog(props: TrainingActivityCompleti
           description={t("unfinishedExercises")}
           confirmLabel={t("finish")}
           cancelLabel={t("back")}
-          tone="start"
           pending={locked}
           restoreFocusRef={confirmationTrigger}
           onConfirm={() => {

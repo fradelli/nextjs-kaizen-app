@@ -97,9 +97,7 @@ export function NutritionAddFoodDialog({
             <Button type="button" variant="outline" onClick={() => change(false)}>
               {t("cancel")}
             </Button>
-            <Button type="submit" tone="general">
-              {t("add")}
-            </Button>
+            <Button type="submit">{t("add")}</Button>
           </div>
         </form>
       </DialogContent>

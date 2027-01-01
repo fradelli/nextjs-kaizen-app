@@ -178,14 +178,7 @@ export function TrainingInlineActivityCard({
     );
   }
 
-  const timer = (
-    <TrainingActivityTimer
-      activity={activity}
-      draft={activeDraft}
-      onPause={execution.pause}
-      onResume={execution.resume}
-    />
-  );
+  const timer = <TrainingActivityTimer activity={activity} draft={activeDraft} />;
   const resting = Object.entries(activeDraft?.exercises ?? {}).find(([, item]) => item.rest);
   const controls = (
     <TrainingActivityControls

@@ -14,6 +14,18 @@ type Origin = "program" | "schedule";
 type Marked = HTMLElement & { workoutMark?: number };
 let program: SeededProgram;
 const origins: Origin[] = ["program", "schedule"];
+const workoutMenu = (page: Page) =>
+  page.locator("[data-workout-screen] header").getByRole("button", { name: /^Mais ações/ });
+/** Opens the menu of a running workout, reads whether it can be edited, and closes it. */
+async function canEdit(page: Page) {
+  await workoutMenu(page).click();
+  const disabled = await page
+    .getByRole("menuitem", { name: "Editar" })
+    .getAttribute("aria-disabled");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  return disabled !== "true";
+}
 const startButton = (page: Page) => page.getByRole("button", { name: "Iniciar treino" });
 const finishButton = (page: Page) => page.getByRole("button", { name: /Finalizar atividade/ });
 const waiting = (page: Page) =>
@@ -139,7 +151,9 @@ for (const origin of origins) {
     // The press itself must not scroll, so the button is pressed in place.
     await startButton(page).evaluate((button: HTMLElement) => button.click());
     await expect(finishButton(page)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Descartar treino" })).toBeVisible();
+    await expect(
+      page.locator("[data-workout-screen] header").getByRole("button", { name: /^Mais ações/ }),
+    ).toBeVisible();
     await expect(startButton(page)).toHaveCount(0);
     await expect.poll(async () => (await runs()).length).toBe(1);
     await page.waitForLoadState("networkidle");
@@ -161,8 +175,8 @@ for (const origin of origins) {
     const url = page.url();
     const edit = page.getByRole("button", { name: "Editar", exact: true });
     const field = await exercises(page).first().getByLabel("Série 1 Carga (kg)").elementHandle();
-    const openAndClose = async () => {
-      await edit.click();
+    const openAndClose = async (open: () => Promise<void>) => {
+      await open();
       await expect(page.getByRole("button", { name: /^Mover/ }).first()).toBeVisible();
       expect(await readMarks(page)).toEqual(kept);
       await page.getByRole("button", { name: "Cancelar", exact: true }).click();
@@ -170,12 +184,17 @@ for (const origin of origins) {
       expect(await readMarks(page)).toEqual(kept);
       expect(page.url()).toBe(url);
     };
-    await openAndClose();
+    await openAndClose(() => edit.click());
     expect(await field!.evaluate((input) => input.isConnected)).toBe(true);
     await startButton(page).click();
     await expect.poll(async () => (await runs()).length).toBe(1);
-    await expect(edit).toBeEnabled();
-    await openAndClose();
+    await expect.poll(() => canEdit(page)).toBe(true);
+    await openAndClose(async () => {
+      await workoutMenu(page).click();
+      await page.getByRole("menuitem", { name: "Editar" }).click();
+      await expect(page.getByRole("button", { name: "Salvar", exact: true })).toBeFocused();
+    });
+    await expect(workoutMenu(page)).toBeFocused();
   });
 
   test(`${origin}: a slow server moves nothing on the screen`, async ({ page }) => {
@@ -208,7 +227,7 @@ for (const origin of origins) {
     answer();
     await expect(waiting(page)).toHaveCount(0);
     await expect.poll(async () => (await runs()).length).toBe(1);
-    await expect(page.getByRole("button", { name: "Editar", exact: true })).toBeEnabled();
+    await expect.poll(() => canEdit(page)).toBe(true);
     expect(await top()).toBe(before);
     expect(await headerHeight()).toBe(height);
     expect(await readMarks(page)).toEqual(kept);
@@ -250,7 +269,7 @@ for (const origin of origins) {
     await expect(finishButton(page)).toBeVisible();
     await recordFirstSet(page);
     await expect(waiting(page)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Editar", exact: true })).toBeDisabled();
+    expect(await canEdit(page)).toBe(false);
     expect(await runs()).toHaveLength(0);
     const address = page.url();
     await page.goto("/programs");
@@ -338,12 +357,41 @@ for (const origin of origins) {
     expect(await runs()).toHaveLength(0);
   });
 
+  test(`${origin}: pausing keeps the screen and blocks the sets until the workout goes on`, async ({
+    page,
+  }) => {
+    await openWorkout(page, origin);
+    // The narrow header has the least room for the line of the pause.
+    await page.setViewportSize({ width: 375, height: 800 });
+    await expect(page.getByRole("button", { name: "Pausar treino" })).toHaveCount(0);
+    await startButton(page).click();
+    await expect.poll(async () => (await runs()).length).toBe(1);
+    await markScreen(page);
+    const load = exercises(page).first().getByLabel("Série 1 Carga (kg)");
+    await load.fill("42");
+    const top = async () => (await exercises(page).first().boundingBox())!.y;
+    const before = await top();
+    await page.getByRole("button", { name: "Pausar treino" }).click();
+    await expect(load).toBeDisabled();
+    expect(await top()).toBe(before);
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Continuar treino" })).toBeEnabled();
+    await expect(load).toBeDisabled();
+    await page.getByRole("button", { name: "Continuar treino" }).click();
+    await expect(load).toBeEnabled();
+    await expect(load).toHaveValue("42");
+  });
+
   test(`${origin}: discarding brings the start back on the same screen`, async ({ page }) => {
     await openWorkout(page, origin);
     await markScreen(page);
     await startButton(page).click();
     await expect.poll(async () => (await runs()).length).toBe(1);
-    await page.getByRole("button", { name: "Descartar treino" }).click();
+    await page
+      .locator("[data-workout-screen] header")
+      .getByRole("button", { name: /^Mais ações/ })
+      .click();
+    await page.getByRole("menuitem", { name: "Descartar treino" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Descartar treino" }).click();
     await expect(startButton(page)).toBeEnabled();
     await expect.poll(async () => (await runs()).length).toBe(0);

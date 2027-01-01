@@ -18,7 +18,7 @@ export function WorkoutScopeDialog({ pending, onChoose, onClose }: WorkoutScopeD
       onClose={onClose}
     >
       <div className="grid gap-2">
-        <Button type="button" tone="general" disabled={pending} onClick={() => onChoose("today")}>
+        <Button type="button" disabled={pending} onClick={() => onChoose("today")}>
           {t("scopeToday")}
         </Button>
         <Button
