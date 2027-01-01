@@ -19,7 +19,7 @@ const program: ItemCardProps = {
   unnamed: "Programa sem nome",
   href: "/programs/1",
   marker: "training",
-  summary: "3 treinos",
+  facts: { workouts: 3 },
 };
 const rename = { label: "Nome do programa", onSave: vi.fn(async () => null) };
 
@@ -57,8 +57,8 @@ describe("ItemCard", () => {
       expect(screen.getByRole("link").contains(button)).toBe(false);
   });
 
-  it("gives each fact of a workout the same icon and text in every list", () => {
-    const { container, rerender } = render(<ItemCard {...program} summary={{ exercises: 1 }} />);
+  it("gives each fact the same icon and text in every list", () => {
+    const { container, rerender } = render(<ItemCard {...program} facts={{ exercises: 1 }} />);
     const icons = () =>
       [...container.querySelectorAll('[data-slot="card-description"] svg')].map((icon) =>
         icon.getAttribute("class"),
@@ -66,7 +66,18 @@ describe("ItemCard", () => {
     expect(screen.getByRole("listitem")).toHaveTextContent(/^Força1 exercício$/);
     expect(icons()).toEqual([expect.stringContaining("lucide-layers")]);
 
-    rerender(<ItemCard {...program} summary={{ exercises: 0, plannedMinutes: 40 }} />);
+    rerender(<ItemCard {...program} facts={{ workouts: 0 }} />);
+    expect(screen.getByRole("listitem")).toHaveTextContent(/^ForçaNenhum treino$/);
+    expect(icons()).toEqual([expect.stringContaining("lucide-dumbbell")]);
+
+    rerender(<ItemCard {...program} facts={{ dayTypes: 1, meals: 2 }} />);
+    expect(screen.getByRole("listitem")).toHaveTextContent(/^Força1 tipo de dia·2 refeições$/);
+    expect(icons()).toEqual([
+      expect.stringContaining("lucide-calendar-days"),
+      expect.stringContaining("lucide-utensils"),
+    ]);
+
+    rerender(<ItemCard {...program} facts={{ exercises: 0, plannedMinutes: 40 }} />);
     expect(screen.getByRole("listitem")).toHaveTextContent(
       /^ForçaNenhum exercício·Duração planejada:~ 40 min$/,
     );
@@ -102,11 +113,17 @@ describe("ItemCard", () => {
     expect(activate.mock.calls[0]![0].current).toBe(trigger);
   });
 
-  it("moves with Alt and the arrows, and has no handle while it is fixed", () => {
+  it("moves with Alt and the arrows, and keeps its controls unavailable while it is locked", () => {
     const onMove = vi.fn();
-    const card = (fixed: boolean) => (
+    const card = (locked: boolean) => (
       <SortableList count={2} onMove={onMove}>
-        <ItemCard {...program} order={{ index: 1, fixed }} />
+        <ItemCard
+          {...program}
+          locked={locked}
+          rename={rename}
+          order={{ index: 1 }}
+          actions={{ delete: vi.fn() }}
+        />
       </SortableList>
     );
     const { rerender } = render(card(false));
@@ -117,7 +134,8 @@ describe("ItemCard", () => {
     expect(onMove).toHaveBeenCalledWith(1, 0);
     const link = screen.getByRole("link");
     rerender(card(true));
-    expect(screen.queryByRole("button", { name: "Mover Força" })).toBeNull();
+    const controls = ["Mover Força", "Renomear Força", "Mais ações: Força"];
+    for (const name of controls) expect(screen.getByRole("button", { name })).toBeDisabled();
     expect(screen.getByRole("link")).toBe(link);
   });
 

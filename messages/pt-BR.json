@@ -547,7 +547,6 @@
   "plans": {
     "title": "Programas",
     "listLabel": "Programas de treino",
-    "workoutCount": "{count, plural, one {# treino} other {# treinos}}",
     "active": "Principal",
     "available": "Disponível",
     "backToTraining": "Voltar aos Treinos",
@@ -780,7 +779,6 @@
     "emptyDescription": "Monte os tipos de dia, as refeições e as opções que você costuma seguir.",
     "unnamedPlan": "Programa sem nome",
     "active": "Principal",
-    "summary": "{dayTypes, plural, one {# tipo de dia} other {# tipos de dia}} · {meals, plural, one {# refeição} other {# refeições}}",
     "edit": "Editar",
     "incompleteTitle": "Este programa ainda está incompleto",
     "incompleteDescription": "Para definir como principal, ele precisa de pelo menos um tipo de dia com uma refeição que tenha uma opção.",
@@ -875,9 +873,14 @@
     "activeDescription": "Defina outro programa como principal antes de excluir este."
   },
   "itemCard": {
-    "exerciseCount": "{count, plural, =0 {Nenhum exercício} one {# exercício} other {# exercícios}}",
+    "facts": {
+      "workouts": "{count, plural, =0 {Nenhum treino} one {# treino} other {# treinos}}",
+      "exercises": "{count, plural, =0 {Nenhum exercício} one {# exercício} other {# exercícios}}",
+      "dayTypes": "{count, plural, =0 {Nenhum tipo de dia} one {# tipo de dia} other {# tipos de dia}}",
+      "meals": "{count, plural, =0 {Nenhuma refeição} one {# refeição} other {# refeições}}",
+      "plannedMinutes": "~ {count} min"
+    },
     "plannedDurationLabel": "Duração planejada:",
-    "plannedDuration": "~ {minutes} min",
     "rename": "Renomear {name}",
     "moreActions": "Mais ações: {name}",
     "activate": "Definir como principal",

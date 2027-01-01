@@ -5,6 +5,7 @@ import {
   deleteTrainingPlan,
   renameTrainingPlan,
   renameTrainingWorkout,
+  orderTrainingPlans,
 } from "./manage-training-plans";
 
 const planVersionId = "8f0c2a61-6b1e-4c3d-9a57-2f4b1d0e9c11";
@@ -17,10 +18,29 @@ function dependencies() {
       renameTrainingWorkout: vi.fn(async () => ({ status: "saved" as const })),
       activateTrainingPlanVersion: vi.fn(async () => ({ status: "saved" as const })),
       deleteTrainingPlan: vi.fn(async () => ({ status: "saved" as const })),
+      orderTrainingPlans: vi.fn(async () => ({ status: "saved" as const })),
     },
     resolveWorkspace: () => ({ workspaceId }),
   };
 }
+
+describe("orderTrainingPlans", () => {
+  it("saves the order in the server workspace, and refuses a repeated plan or a malformed ID", async () => {
+    const deps = dependencies();
+    const input = { planIds: ["b", "a"], activate: planVersionId };
+    await expect(orderTrainingPlans(deps, input)).resolves.toEqual({ status: "saved" });
+    expect(deps.repository.orderTrainingPlans).toHaveBeenCalledExactlyOnceWith({
+      workspaceId,
+      ...input,
+    });
+    for (const wrong of [
+      { planIds: ["a", "a"], activate: null },
+      { planIds: ["a"], activate: "x" },
+    ])
+      await expect(orderTrainingPlans(deps, wrong)).resolves.toMatchObject({ status: "invalid" });
+    expect(deps.repository.orderTrainingPlans).toHaveBeenCalledOnce();
+  });
+});
 
 describe("renameTrainingPlan", () => {
   it("saves the trimmed name with single spaces in the server workspace", async () => {
