@@ -123,15 +123,10 @@ export class PrismaNutritionPlanRepository implements NutritionPlanRepository {
         });
         if (result.status !== "saved" && result.status !== "unchanged") return result;
       }
-      await transaction.nutritionPlan.updateMany({
-        where: { workspaceId, position: { not: null } },
-        data: { position: null },
-      });
-      for (const [position, planId] of planIds.entries())
-        await transaction.nutritionPlan.updateMany({
-          where: { workspaceId, planId },
-          data: { position },
-        });
+      // One statement for the whole list: a program that is not in it goes back to never ordered.
+      await transaction.$executeRaw`
+        UPDATE nutrition_plan SET position = array_position(${[...planIds]}::text[], plan_id) - 1
+        WHERE workspace_id = ${workspaceId}::uuid`;
       return { status: "saved" };
     });
   }

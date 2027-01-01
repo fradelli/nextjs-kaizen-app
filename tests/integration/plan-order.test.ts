@@ -124,6 +124,23 @@ describe.each([
       expect(await plans.list()).toEqual(["A*", "D", "B", "C"]);
     }));
 
+  it("keeps one whole order when two saves arrive together", () =>
+    withImportDatabase(async (client) => {
+      const { id: workspaceId } = await client.workspace.create({ data: {} });
+      const plans = open(client, workspaceId);
+      const a = await plans.create("A");
+      const b = await plans.create("B");
+      const c = await plans.create("C");
+      for (let round = 0; round < 5; round++) {
+        const saved = await Promise.all([
+          plans.order([a.planId, b.planId, c.planId], a.versionId),
+          plans.order([c.planId, b.planId, a.planId], c.versionId),
+        ]);
+        expect(saved).toEqual([{ status: "saved" }, { status: "saved" }]);
+        expect(["A*,B,C", "C*,B,A"]).toContain((await plans.list()).join());
+      }
+    }));
+
   it("ignores the programs of another workspace", () =>
     withImportDatabase(async (client) => {
       const { id: workspaceId } = await client.workspace.create({ data: {} });
