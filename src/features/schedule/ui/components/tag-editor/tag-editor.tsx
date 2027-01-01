@@ -87,7 +87,7 @@ export function TagEditor({
           <Button type="button" variant="ghost" disabled={pending} onClick={close}>
             {t("cancel")}
           </Button>
-          <Button type="submit" tone="general" disabled={pending}>
+          <Button type="submit" disabled={pending}>
             {t(tag ? "save" : "newTag")}
           </Button>
         </FormActions>

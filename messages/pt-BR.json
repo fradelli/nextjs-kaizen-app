@@ -213,6 +213,8 @@
     "comment": "Nota",
     "correctFeedback": "Corrigir avaliação",
     "pauseActivity": "Pausar atividade",
+    "pauseTraining": "Pausar treino",
+    "resumeTraining": "Continuar treino",
     "resumeActivity": "Retomar atividade",
     "executionDateUnavailable": "Esta data está fora do período de execução.",
     "startTraining": "Iniciar treino",
@@ -443,6 +445,7 @@
     "openPlans": "Abrir Programas"
   },
   "workoutRun": {
+    "paused": "Pausado. Continue para registrar.",
     "saving": "Salvando…",
     "scopeQuestion": "O que você já registrou neste treino não muda.",
     "scopeToday": "Somente neste treino",

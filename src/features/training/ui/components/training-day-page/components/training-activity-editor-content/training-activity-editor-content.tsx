@@ -129,7 +129,6 @@ export function TrainingActivityEditorContent({
           <PendingButton
             type="submit"
             form={formId}
-            tone={activity ? undefined : "general"}
             pending={busyKind === "save"}
             pendingLabel={t("saving")}
             disabled={lock || blocked}

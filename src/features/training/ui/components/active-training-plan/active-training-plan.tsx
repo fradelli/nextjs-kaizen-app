@@ -73,7 +73,7 @@ export function ActiveTrainingPlan({ plan }: ActiveTrainingPlanProps) {
           mainWorkouts.length ? tPlans("workoutCount", { count: mainWorkouts.length }) : null
         }
         actions={
-          <Button asChild tone="general">
+          <Button asChild>
             <Link href="/programs">{t("changePlan")}</Link>
           </Button>
         }

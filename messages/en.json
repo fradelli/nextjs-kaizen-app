@@ -213,6 +213,8 @@
     "comment": "Note",
     "correctFeedback": "Correct feedback",
     "pauseActivity": "Pause activity",
+    "pauseTraining": "Pause workout",
+    "resumeTraining": "Continue workout",
     "resumeActivity": "Resume activity",
     "executionDateUnavailable": "This date is outside the workout execution window.",
     "startTraining": "Start workout",
@@ -443,6 +445,7 @@
     "openPlans": "Open Programs"
   },
   "workoutRun": {
+    "paused": "Paused. Continue to record.",
     "saving": "Saving…",
     "scopeQuestion": "What you already recorded in this workout does not change.",
     "scopeToday": "This workout only",

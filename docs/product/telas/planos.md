@@ -30,20 +30,22 @@ No editor, o nome do programa e a lista ordenada de treinos ficam no primeiro n�
 
 Fluxo da primeira entrega: “Novo programa” → renomear no card (opcional) → abrir o card → “Adicionar treino” → nome do treino → a tela do treino, vazia. O catálogo não abre sozinho; “Adicionar exercício” abre a busca (seção 5).
 
-**Uma só tela de treino (revisão do dono, 29/12/2026).** Criar, ver e executar um treino usam a mesma tela, com a estrutura do visualizador e do executor atuais: cabeçalho com nome, contagens e estado; controles “Iniciar treino”, “Pausar”/“Retomar”, “Finalizar treino” e “Descartar”; um cartão por exercício, com borda de estado, ações e linhas de série. Um único renderizador e os mesmos controles de edição servem aos três estados; não existe editor separado. Nos três estados é possível: “Adicionar exercício”, remover, substituir e reordenar exercícios; adicionar, remover e reordenar séries; editar tipo, dose, carga prevista e descanso prescritos. Carga e dose feitas, ✓ e o timer de descanso aparecem só na execução.
+**Uma só tela de treino (revisão do dono, 29/12/2026).** Criar, ver e executar um treino usam a mesma tela, com a estrutura do visualizador e do executor atuais: cabeçalho com nome, contagens e estado; controles “Iniciar treino”, “Pausar treino”/“Continuar treino”, “Finalizar treino” e “Descartar treino”; um cartão por exercício, com borda de estado, ações e linhas de série. Um único renderizador e os mesmos controles de edição servem aos três estados; não existe editor separado. Nos três estados é possível: “Adicionar exercício”, remover, substituir e reordenar exercícios; adicionar, remover e reordenar séries; editar tipo, dose, carga prevista e descanso prescritos. Carga e dose feitas, ✓ e o timer de descanso aparecem só na execução.
 
 | Estado | Mudança de prescrição ou composição |
 |---|---|
 | New workout | Opens in the edit: the removal of each set, the rest field, and the handles are there. "Iniciar treino" shows only after "Salvar". |
 | Saved workout, not started | Opens to read, with "Iniciar treino" and "Editar". Nothing changes and nothing is recorded there. "Editar" opens the edit, with "Salvar" and "Cancelar". Going back with changes asks to keep editing, discard, or save. "Iniciar treino" runs it on the same screen and puts it on today's schedule, with no dialog and no question about the warm-up; the linked warm-up goes along. |
 | Workout on the schedule, not started | The same. "Salvar" changes the program, and this activity uses the new version. Completed workouts keep theirs. |
-| In progress or paused | Load, reps, ✓, and "Adicionar série" work directly. Every other change goes through "Editar" (section 3). |
+| In progress | Load, reps, ✓, and "Adicionar série" work directly. Every other change goes through "Editar" (section 3), in the "⋯" menu. |
+| Paused | Nothing records or changes: the sets, the ✓, the notes, the warm-up, "Adicionar série", and "Editar" wait for "Continuar treino". What was typed stays. Finishing and discarding work. |
 | Completed | The same cards, read only, with what was recorded. "Corrigir avaliação" and "Corrigir exercício" change the record. |
 | Outro treino em andamento | Somente leitura, com o aviso de bloqueio e “Retomar”. |
 
 **One mounted screen (owner decision, 2026-12-30).** Starting, editing, and finishing a workout do not open another page, from its program or from the schedule. The address, the scroll, the title, the exercise cards, and an open warm-up stay; only what belongs to the moment changes.
 
-- "Iniciar treino" starts the clock at once, before the server answers. "Finalizar treino" and "Descartar treino" take its place, and the keyboard focus moves to "Finalizar treino".
+- "Iniciar treino" starts the clock at once, before the server answers. "Pausar treino", "Finalizar treino", and the "⋯" menu take its place, and the keyboard focus moves to "Finalizar treino".
+- "Pausar treino" stops the clock and the rest, and becomes "Continuar treino" in the same place. The rest goes on with the time that was left. Closing "Finalizar atividade" without saving leaves the workout paused (owner decision, 2027-01-01).
 - When the server does not answer, a line in the header says that the workout is saved on this device. Load, reps, ✓, and the note work. "Editar" and "Adicionar série" wait for the server.
 - The start goes to the server again when the connection returns, when the app opens or returns to the front, every 15 seconds while the screen is open, and before the workout is finished. It keeps the time the person pressed the button. Sending it twice records one workout.
 - When the server refuses the start, the screen says why. Nothing is added to the schedule, and no record is removed before the person resumes the other workout, tries again, or discards this one.
@@ -67,9 +69,9 @@ Durante a criação ou enquanto houver alterações não salvas, ocultar “Inic
 
 - Antes de iniciar um treino, salvar o editor publica a composição inteira atomicamente. Se outra edição mudou a revisão, manter as entradas e oferecer conferir a nova versão.
 - Enquanto houver treino em andamento ou pausado, Programas permanece consultável. Desabilitar mutações com a mensagem “Finalize ou descarte o treino em andamento para editar o programa” e um atalho de retomada. Conferir o bloqueio também no servidor ao salvar, inclusive se a edição começou antes do treino.
-- During a workout (owner decision, 2026-12-30), "Editar" at the top opens the whole workout for editing. Each set gets a removal at the end of its row, and the rest of each exercise becomes a number in seconds. Exercises can be added, replaced, duplicated, moved, and removed, and sets can be added, moved, and removed.
+- During a workout (owner decision, 2026-12-30), "Editar" in the "⋯" menu opens the whole workout for editing. Each set gets a removal at the end of its row, and the rest of each exercise becomes a number in seconds. Exercises can be added, replaced, duplicated, moved, and removed, and sets can be added, moved, and removed.
 - "Salvar" asks once whether the edit applies to "Somente neste treino" or "Neste e nos próximos". "Cancelar" drops only that edit. What was already recorded stays in both cases.
-- While editing, nothing can be recorded: load, reps, ✓, the exercise switch, and the note are locked, and "Finalizar treino" and "Descartar treino" are hidden.
+- While editing, nothing can be recorded: load, reps, ✓, the exercise switch, and the note are locked, and "Pausar treino", "Finalizar treino", and "Descartar treino" are hidden.
 - "Finalizar treino" only ends the workout. It never asks about the program.
 - "Adicionar série" outside "Editar" adds a set to this workout only, without a question.
 - Removing a set that is already checked asks for confirmation.

@@ -171,7 +171,6 @@ export function ProgramEditor({
       <div className={programEditorStyles.tools}>
         <PendingButton
           type="button"
-          tone="general"
           pending={program.pending}
           pendingLabel={t("saving")}
           disabled={locked || (saved && !dirty)}
@@ -221,7 +220,6 @@ export function ProgramEditor({
             <Button
               ref={addRef}
               type="button"
-              tone="general"
               disabled={locked}
               onClick={() => {
                 const workout = newWorkout(

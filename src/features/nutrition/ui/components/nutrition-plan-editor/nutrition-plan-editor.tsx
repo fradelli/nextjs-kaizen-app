@@ -240,7 +240,6 @@ export function NutritionPlanEditor({ plan, save }: NutritionPlanEditorProps) {
                 ) : null}
                 <Button
                   type="button"
-                  tone="general"
                   onClick={() => {
                     const latest = conflictRevision.current;
                     setRevision(latest);
@@ -378,7 +377,7 @@ export function NutritionPlanEditor({ plan, save }: NutritionPlanEditorProps) {
           >
             {t("cancel")}
           </Button>
-          <PendingButton type="submit" tone="start" pending={pending} pendingLabel={t("saving")}>
+          <PendingButton type="submit" pending={pending} pendingLabel={t("saving")}>
             {t("save")}
           </PendingButton>
         </div>

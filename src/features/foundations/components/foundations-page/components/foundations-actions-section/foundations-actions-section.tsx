@@ -14,9 +14,8 @@ export function FoundationsActionsSection() {
         </p>
       </div>
       <div className={foundationsActionsSectionStyles.actions}>
-        <Button tone="general">Adicionar ou voltar</Button>
+        <Button>Ação principal</Button>
         <Button tone="neutral">Hoje</Button>
-        <Button tone="start">Iniciar treino</Button>
         <Button tone="navigation">Seção ativa</Button>
         <Button variant="secondary">Ação secundária</Button>
         <Button variant="outline">Ação contornada</Button>

@@ -370,7 +370,7 @@ describe("TrainingActivityCard", () => {
     expect(
       screen.getByRole("switch", { name: "Reabrir exercício para edição" }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Pausar atividade" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pausar treino" }));
     expect(screen.getByText(/Pausado/)).toBeInTheDocument();
     expect(screen.queryByText("Salvo.")).not.toBeInTheDocument();
     expect(action).not.toHaveBeenCalled();
@@ -605,7 +605,7 @@ describe("TrainingActivityCard", () => {
     const { rerender } = renderCard(paused);
     expect(screen.getByLabelText("Tempo ativo")).toHaveTextContent("00:02:05");
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Retomar atividade" })).toBeEnabled(),
+      expect(screen.getByRole("button", { name: "Continuar treino" })).toBeEnabled(),
     );
     fireEvent.click(screen.getByRole("button", { expanded: true }));
     fireEvent.click(screen.getByRole("button", { expanded: false }));

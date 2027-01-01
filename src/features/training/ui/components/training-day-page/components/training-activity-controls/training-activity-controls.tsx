@@ -57,6 +57,20 @@ export function TrainingActivityControls({
   const status = draft?.status ?? activity.status;
   const editable = isTrainingExecutionDateEditable(civilDate);
   const toggle = status === "in_progress" ? onPause : status === "paused" ? onResume : onStart;
+  const structured = activity.type === "structured_training";
+  const toggleLabel = t(
+    status === "in_progress"
+      ? structured
+        ? "pauseTraining"
+        : "pauseActivity"
+      : status === "paused"
+        ? structured
+          ? "resumeTraining"
+          : "resumeActivity"
+        : structured
+          ? "startTraining"
+          : "startActivity",
+  );
   const showStart = showLabel && activity.type === "structured_training" && status === "scheduled";
   if (activity.status === "skipped" || (!editable && !showStart && !direct)) return null;
   async function openCompletion() {
@@ -108,9 +122,14 @@ export function TrainingActivityControls({
       ) : showStart && !editable ? (
         <Popover.Root>
           <Popover.Trigger asChild>
-            <Button type="button" size="sm" variant="outline" tone="start" aria-disabled="true">
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              aria-disabled="true"
+              aria-label={t("startTraining")}
+            >
               <Play aria-hidden="true" />
-              {t("startTraining")}
             </Button>
           </Popover.Trigger>
           <Popover.Content align="end" className="max-w-48">
@@ -119,62 +138,49 @@ export function TrainingActivityControls({
         </Popover.Root>
       ) : (
         <>
-          {toggle && (!showLabel || status === "scheduled") && (
-            <ControlTooltip
-              label={
-                status === "in_progress"
-                  ? t("pauseActivity")
-                  : status === "paused"
-                    ? t("resumeActivity")
-                    : t("startActivity")
-              }
-            >
+          {toggle && (
+            <ControlTooltip label={toggleLabel}>
               <Button
                 type="button"
-                tone={showStart ? "start" : undefined}
-                variant={showStart ? "default" : "ghost"}
-                size={showStart ? "default" : "icon"}
+                // One light button at a time: the action that carries the workout on.
+                variant={showLabel && status !== "in_progress" ? "default" : "ghost"}
+                size="icon"
                 className={loading ? "invisible" : undefined}
                 disabled={!editable || !ready || loading || (!draft && status !== "scheduled")}
-                aria-label={
-                  status === "in_progress"
-                    ? t("pauseActivity")
-                    : status === "paused"
-                      ? t("resumeActivity")
-                      : activity.type === "structured_training"
-                        ? t("startTraining")
-                        : t("startActivity")
-                }
+                aria-label={toggleLabel}
                 onClick={() => {
                   startPressed.current = showStart;
                   toggle();
                 }}
               >
                 {status === "in_progress" ? (
-                  <Pause size={20} aria-hidden="true" focusable="false" />
+                  <Pause size={showLabel ? undefined : 20} aria-hidden="true" focusable="false" />
                 ) : (
-                  <Play size={20} aria-hidden="true" focusable="false" />
+                  <Play size={showLabel ? undefined : 20} aria-hidden="true" focusable="false" />
                 )}
-                {showStart ? t("startTraining") : null}
               </Button>
             </ControlTooltip>
           )}
           {draft ? (
-            <ControlTooltip label={t("finishActivity")}>
+            <ControlTooltip
+              label={t(
+                activity.type === "structured_training" ? "finishTraining" : "finishActivity",
+              )}
+            >
               <Button
                 ref={trigger}
                 type="button"
-                variant={showLabel ? "default" : "ghost"}
-                size={showLabel ? "default" : "icon"}
-                tone="start"
+                variant={showLabel && status === "in_progress" ? "default" : "ghost"}
+                size="icon"
                 aria-label={t("finishNamedActivity", { name: activity.name })}
                 aria-busy={preparing || undefined}
                 onClick={openCompletion}
               >
-                <CircleCheck size={20} aria-hidden="true" focusable="false" />
-                {showLabel
-                  ? t(activity.type === "structured_training" ? "finishTraining" : "finishActivity")
-                  : null}
+                <CircleCheck
+                  size={showLabel ? undefined : 20}
+                  aria-hidden="true"
+                  focusable="false"
+                />
               </Button>
             </ControlTooltip>
           ) : null}

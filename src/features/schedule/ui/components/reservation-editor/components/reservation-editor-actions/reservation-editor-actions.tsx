@@ -42,7 +42,7 @@ export function ReservationEditorActions({
         >
           {t("unschedule")}
         </Button>
-        <Button type="submit" tone="general" disabled={pending || !online || isUnchanged(intent)}>
+        <Button type="submit" disabled={pending || !online || isUnchanged(intent)}>
           {t(pending ? "saving" : "save")}
         </Button>
       </FormActions>

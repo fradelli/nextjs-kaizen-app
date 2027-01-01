@@ -5,6 +5,7 @@ import { Pencil } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
+import { ControlTooltip } from "@/components/shared/control-tooltip/control-tooltip";
 import { BackButton } from "@/components/shared/back-button/back-button";
 import { PageHeader, PageTitle } from "@/components/shared/page-header/page-header";
 import { PageLayout } from "@/components/shared/page-layout/page-layout";
@@ -35,11 +36,15 @@ export function NutritionPlanView({ plan }: NutritionPlanViewProps) {
         titleExtras={plan.active ? <Badge variant="success">{t("active")}</Badge> : null}
         description={plan.imported ? t("imported") : t("written")}
         actions={
-          <Button tone="general" asChild>
-            <Link href={`/programs/nutrition/${encodeURIComponent(plan.planVersionId)}/edit`}>
-              <Pencil aria-hidden />
-              {t("edit")}
-            </Link>
+          <Button variant="ghost" size="icon" asChild>
+            <ControlTooltip label={t("edit")}>
+              <Link
+                href={`/programs/nutrition/${encodeURIComponent(plan.planVersionId)}/edit`}
+                aria-label={t("edit")}
+              >
+                <Pencil aria-hidden />
+              </Link>
+            </ControlTooltip>
           </Button>
         }
       />

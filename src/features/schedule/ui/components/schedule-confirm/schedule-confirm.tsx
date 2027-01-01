@@ -41,7 +41,7 @@ export function ScheduleConfirm<Policy extends string>({
       description={description}
       confirmLabel={action}
       cancelLabel={t("cancel")}
-      tone={danger ? "danger" : "general"}
+      tone={danger ? "danger" : undefined}
       pending={busy}
       onConfirm={() => confirm(policy)}
       onClose={close}

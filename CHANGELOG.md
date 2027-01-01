@@ -22,11 +22,15 @@
 
 - The menus of a workout, an exercise, and a set have "Mover para cima" and "Mover para baixo" (KZ-E10-T15).
 - Space on a handle, or on the number of a set, picks the item up; the arrows move it, Space, Enter, or Tab drops it, and Escape cancels. A screen reader hears each new place, such as "Série 2, posição 3 de 4".
+- "Pausar treino", beside "Finalizar treino", stops the clock and the rest of a running workout. While it is paused, nothing records, and "Continuar treino" goes on from there (KZ-E06-T67).
 - "Iniciar treino" works while the server does not answer. The workout and its sets stay on the device, and the start is sent again until the server records it, once and with the original time (KZ-E06-T54).
 - A refused start says why and removes no record before the person chooses to resume the other workout, try again, or discard this one.
 
 ### Changed
 
+- Every main action is light, as the current page in the navigation, instead of purple or green (KZ-E10-T17). Back is a transparent arrow.
+- The top of a workout shows only icons. While it runs, "Editar" and "Descartar treino" are in the "⋯" menu, and the space above the buttons is smaller.
+- Closing "Finalizar atividade" without saving leaves the workout paused, and its sets wait for "Continuar treino". The dialog of the time shows only the duration and the start.
 - Icon buttons now reserve a 44 px target on touch devices with @fradelli/ui 0.15.0.
 
 - Every drag uses the gestures and the look of the design system (KZ-E10-T15). The held item leaves a dashed outline, a copy with its name follows the pointer, and the other items make room.

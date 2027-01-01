@@ -462,7 +462,8 @@ export function useTrainingActivityDraft({
 
   function updateRun(update: (run: TrainingRunDraft) => TrainingRunDraft) {
     const current = currentDraft.current;
-    if (terminal || !canRecord() || !current?.run) return;
+    // A paused workout records nothing until it goes on.
+    if (terminal || !canRecord() || !current?.run || current.status === "paused") return;
     publishDraft({ ...current, run: update(current.run) });
   }
 
@@ -568,10 +569,24 @@ export function useTrainingActivityDraft({
       const current = currentDraft.current;
       if (terminal || !canRecord() || current?.status !== "paused") return;
       if (!pauseOtherActivity()) return;
+      const now = new Date();
+      const pausedAt = current.intervals.at(-1)?.endedAt;
+      const run = current.run;
       publishDraft({
         ...current,
         status: "in_progress",
-        intervals: [...current.intervals, { startedAt: new Date().toISOString(), endedAt: null }],
+        intervals: [...current.intervals, { startedAt: now.toISOString(), endedAt: null }],
+        // The rest stopped with the workout, so it goes on with the time that was left.
+        run:
+          run?.rest && pausedAt
+            ? {
+                ...run,
+                rest: {
+                  ...run.rest,
+                  endsAt: run.rest.endsAt + now.getTime() - Date.parse(pausedAt),
+                },
+              }
+            : run,
       });
       void callRun("resume");
     },
