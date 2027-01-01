@@ -63,6 +63,16 @@ export type NutritionPlanListItem = Readonly<{
   mealCount: number;
   /** Whether the plan has a day type with a meal that has an option, so it can be activated. */
   activatable: boolean;
+  createdAt?: number;
+  /** Missing while the person never ordered the plan. */
+  position?: number;
+}>;
+
+export type OrderNutritionPlansInput = Readonly<{
+  /** Every plan of the list, from the top. */
+  planIds: readonly string[];
+  /** The version that becomes the main plan in the same save, or `null`. */
+  activate: string | null;
 }>;
 
 export interface NutritionPlanRepository {
@@ -73,6 +83,9 @@ export interface NutritionPlanRepository {
   ): Promise<NutritionPlanCompositionSnapshot | null>;
   activateNutritionPlan(
     input: Readonly<{ workspaceId: string; planVersionId: string }>,
+  ): Promise<ActivateNutritionPlanResult>;
+  orderNutritionPlans(
+    input: OrderNutritionPlansInput & Readonly<{ workspaceId: string }>,
   ): Promise<ActivateNutritionPlanResult>;
   deleteNutritionPlan(
     input: Readonly<{ workspaceId: string; planVersionId: string }>,

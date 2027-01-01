@@ -44,6 +44,10 @@ function activate() {
   return vi.fn<TrainingPlanManagementAction>(async () => ({ status: "saved" }));
 }
 
+function order() {
+  return vi.fn(async () => ({ status: "saved" as const }));
+}
+
 function cards() {
   return within(screen.getByRole("list", { name: "Programas de treino" })).getAllByRole("listitem");
 }
@@ -54,11 +58,38 @@ function editName(card: HTMLElement) {
 }
 
 describe("TrainingPlanList", () => {
+  it("makes the program moved to the top the main one, with the order of the list", async () => {
+    const orderAction = order();
+    render(
+      <TrainingPlanList
+        plans={[strength, unnamed]}
+        actions={{
+          rename: rename(),
+          activate: activate(),
+          remove: activate(),
+          order: orderAction,
+        }}
+      />,
+    );
+    fireEvent.keyDown(screen.getByRole("button", { name: "Mover Programa sem nome" }), {
+      key: "ArrowUp",
+      altKey: true,
+    });
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Definir como principal" }));
+    await waitFor(() =>
+      expect(orderAction).toHaveBeenCalledExactlyOnceWith({
+        planIds: [unnamed.planId, strength.planId],
+        activate: unnamed.id,
+      }),
+    );
+  });
+
   it("shows each plan by name with its workout count, the active one marked, and no version", () => {
     render(
       <TrainingPlanList
         plans={[strength, unnamed]}
-        actions={{ rename: rename(), activate: activate(), remove: activate() }}
+        actions={{ rename: rename(), activate: activate(), remove: activate(), order: order() }}
       />,
     );
 
@@ -83,7 +114,7 @@ describe("TrainingPlanList", () => {
     render(
       <TrainingPlanList
         plans={[strength, unnamed]}
-        actions={{ rename: rename(), activate: activate(), remove: removeAction }}
+        actions={{ rename: rename(), activate: activate(), remove: removeAction, order: order() }}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Mais ações: Programa sem nome" }));
@@ -102,7 +133,7 @@ describe("TrainingPlanList", () => {
   });
 
   it("creates a card and selects its default name without opening a page", async () => {
-    const actions = { rename: rename(), activate: activate(), remove: activate() };
+    const actions = { rename: rename(), activate: activate(), remove: activate(), order: order() };
     const createPlan = vi.fn(async () => "new-id");
     const view = render(
       <TrainingPlanList plans={[strength]} actions={actions} createPlan={createPlan} />,
@@ -129,7 +160,7 @@ describe("TrainingPlanList", () => {
     render(
       <TrainingPlanList
         plans={[strength, unnamed]}
-        actions={{ rename: rename(), activate: activateAction, remove: activate() }}
+        actions={{ rename: rename(), activate: activateAction, remove: activate(), order: order() }}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Mais ações: Programa sem nome" }));
@@ -146,7 +177,7 @@ describe("TrainingPlanList", () => {
     render(
       <TrainingPlanList
         plans={[strength, unnamed]}
-        actions={{ rename: renameAction, activate: activate(), remove: activate() }}
+        actions={{ rename: renameAction, activate: activate(), remove: activate(), order: order() }}
       />,
     );
 
@@ -171,7 +202,7 @@ describe("TrainingPlanList", () => {
     render(
       <TrainingPlanList
         plans={[unnamed]}
-        actions={{ rename: renameAction, activate: activate(), remove: activate() }}
+        actions={{ rename: renameAction, activate: activate(), remove: activate(), order: order() }}
       />,
     );
 
@@ -189,7 +220,7 @@ describe("TrainingPlanList", () => {
     render(
       <TrainingPlanList
         plans={[strength]}
-        actions={{ rename: renameAction, activate: activate(), remove: activate() }}
+        actions={{ rename: renameAction, activate: activate(), remove: activate(), order: order() }}
       />,
     );
 
@@ -210,7 +241,7 @@ describe("TrainingPlanList", () => {
     render(
       <TrainingPlanList
         plans={[unnamed]}
-        actions={{ rename: renameAction, activate: activate(), remove: activate() }}
+        actions={{ rename: renameAction, activate: activate(), remove: activate(), order: order() }}
       />,
     );
 
@@ -229,7 +260,7 @@ describe("TrainingPlanList", () => {
     render(
       <TrainingPlanList
         plans={[]}
-        actions={{ rename: rename(), activate: activate(), remove: activate() }}
+        actions={{ rename: rename(), activate: activate(), remove: activate(), order: order() }}
       />,
     );
 

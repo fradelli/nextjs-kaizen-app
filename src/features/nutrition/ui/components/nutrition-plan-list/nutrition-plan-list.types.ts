@@ -10,6 +10,7 @@ export type NutritionPlanListProps = Readonly<{
   actions: Readonly<{
     rename: (input: unknown) => Promise<RenameNutritionPlanResult>;
     activate: (input: unknown) => Promise<ActivateNutritionPlanResult>;
+    order: (input: unknown) => Promise<ActivateNutritionPlanResult>;
     remove: (input: unknown) => Promise<DeleteNutritionPlanResult>;
   }>;
 }>;

@@ -9,11 +9,12 @@ import { moreActionsMenuStyles } from "./more-actions-menu.styles";
 import type { MoreActionsMenuProps } from "./more-actions-menu.types";
 
 /** The "⋯" menu of a card or page: every action on the thing, including the destructive ones. */
-export function MoreActionsMenu({ label, items, triggerRef }: MoreActionsMenuProps) {
+export function MoreActionsMenu({ label, items, disabled, triggerRef }: MoreActionsMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         ref={triggerRef}
+        disabled={disabled}
         render={
           <Button
             variant="ghost"

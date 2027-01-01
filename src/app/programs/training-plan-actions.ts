@@ -13,6 +13,7 @@ import {
 import {
   activateTrainingPlan,
   deleteTrainingPlan,
+  orderTrainingPlans,
   renameTrainingPlan,
   renameTrainingWorkout,
 } from "@/features/training/application/manage-training-plans";
@@ -22,10 +23,15 @@ import type { SaveTrainingPlanResult } from "@/features/training/application/tra
 import { PrismaTrainingPlanCatalogRepository } from "@/features/training/data/prisma-training-plan-catalog-repository";
 import { PrismaTrainingPlanCompositionRepository } from "@/features/training/data/prisma-training-plan-composition-repository";
 import { getDatabaseClient } from "@/lib/db/client";
+import { planOrderLimit } from "@/features/plans/domain/plan-order.rules";
 import { assertSameOriginRequest, InvalidRequestOriginError } from "@/lib/security/request-origin";
 import { resolveFixedWorkspace } from "@/lib/security/workspace";
 
 const planVersionSchema = z.object({ planVersionId: z.uuid() });
+const orderSchema = z.strictObject({
+  planIds: z.array(z.string().min(1).max(200)).max(planOrderLimit),
+  activate: z.uuid().nullable(),
+});
 const optionalText = z.string().max(4000).nullable();
 const setSchema = z.strictObject({
   id: z.string().max(200),
@@ -116,6 +122,26 @@ export async function activateTrainingPlanAction(
   if (result.status === "saved") {
     revalidatePlans(parsed.data.planVersionId);
     revalidatePath("/workout");
+  }
+  return result;
+}
+
+/** Save the order of the programs; the one left at the top can become the main one with it. */
+export async function orderTrainingPlansAction(
+  input: unknown,
+): Promise<TrainingPlanManagementResult> {
+  const rejected = await rejectUntrustedRequest(new FormData());
+  if (rejected) return rejected;
+  // The strict schema also refuses a workspace sent by the client.
+  const parsed = orderSchema.safeParse(input);
+  if (!parsed.success) return { status: "invalid" };
+  const result = await orderTrainingPlans(managementDependencies(), parsed.data);
+  if (result.status === "saved") {
+    revalidatePath("/programs", "layout");
+    if (parsed.data.activate) {
+      revalidatePath("/training");
+      revalidatePath("/workout");
+    }
   }
   return result;
 }

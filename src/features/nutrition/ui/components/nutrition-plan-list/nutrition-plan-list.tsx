@@ -5,7 +5,10 @@ import { useTranslations } from "next-intl";
 
 import { PlanList } from "@/components/shared/plan-list/plan-list";
 import type { PlanListItem } from "@/components/shared/plan-list/plan-list.types";
-import type { RenameNutritionPlanResult } from "@/features/nutrition/application/nutrition-plan.types";
+import type {
+  ActivateNutritionPlanResult,
+  RenameNutritionPlanResult,
+} from "@/features/nutrition/application/nutrition-plan.types";
 import { nutritionPlanLimits } from "@/features/nutrition/domain/nutrition-plan-composition.rules";
 import type { NutritionPlanListProps } from "./nutrition-plan-list.types";
 
@@ -43,7 +46,10 @@ export function NutritionPlanList({ plans, actions }: NutritionPlanListProps) {
   }
 
   async function activate(plan: PlanListItem): Promise<string | null> {
-    const { status } = await actions.activate({ planVersionId: plan.planVersionId });
+    return activationFailure(await actions.activate({ planVersionId: plan.planVersionId }));
+  }
+
+  function activationFailure({ status }: ActivateNutritionPlanResult): string | null {
     if (status === "saved" || status === "unchanged") return null;
     if (status === "incomplete") return t("incompleteDescription");
     return tPlans(status === "not_found" ? "planNotFound" : "actionFailed");
@@ -62,7 +68,7 @@ export function NutritionPlanList({ plans, actions }: NutritionPlanListProps) {
         name: plan.name || null,
         active: plan.active,
         href: `/programs/nutrition/${encodeURIComponent(plan.planVersionId)}`,
-        summary: t("summary", { dayTypes: plan.dayTypeCount, meals: plan.mealCount }),
+        facts: { dayTypes: plan.dayTypeCount, meals: plan.mealCount },
       }))}
       newPlanHref="/programs/nutrition/new"
       nameMaxLength={nutritionPlanLimits.name}
@@ -70,6 +76,9 @@ export function NutritionPlanList({ plans, actions }: NutritionPlanListProps) {
       activate={activate}
       activationNote={t(plans.some((plan) => plan.active) ? "activateHistory" : "activateFirst")}
       remove={remove}
+      reorder={async (planIds, main) =>
+        activationFailure(await actions.order({ planIds, activate: main?.planVersionId ?? null }))
+      }
       deletionNote={t("deleteHistory")}
       activationBlock={(plan) =>
         incomplete.has(plan.planVersionId)

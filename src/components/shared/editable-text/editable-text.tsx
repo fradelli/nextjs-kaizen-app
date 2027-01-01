@@ -18,6 +18,7 @@ type End = "keyboard" | "blur";
 export function EditableText({
   initiallyEditing = false,
   readOnly = false,
+  disabled = false,
   value,
   children,
   onSave,
@@ -34,8 +35,8 @@ export function EditableText({
   const [saved, setSaved] = useState<Readonly<{ from: string | null; to: string }> | null>(null);
   // A new value ends it for good, so going back to an earlier name shows that name.
   if (saved && saved.from !== value) setSaved(null);
-  // A read-only text shows only its value: what was typed or just saved is given up.
-  if (readOnly && (editing || saved || error)) {
+  // A text that cannot change shows only its value: what was typed or just saved is given up.
+  if ((readOnly || disabled) && (editing || saved || error)) {
     setEditing(false);
     setSaved(null);
     setError(null);
@@ -133,6 +134,7 @@ export function EditableText({
           size="icon-sm"
           className={editableTextStyles.pencil}
           data-no-drag
+          disabled={disabled}
           aria-label={editLabel(current)}
           // Pressing the pencil while editing must not take focus from the text, which would save it.
           onMouseDown={(event) => event.preventDefault()}

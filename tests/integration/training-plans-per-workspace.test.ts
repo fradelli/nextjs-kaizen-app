@@ -176,10 +176,10 @@ const addedWorkspaceColumn = new Set([
 ]);
 
 /** Columns that later migrations add; they are not part of this migration. */
-const laterColumns: Readonly<Record<string, string>> = {
-  training_plan: "deleted_at",
-  training_set_prescription: "duration_seconds",
-  training_day_activity: "original_version_id",
+const laterColumns: Readonly<Record<string, readonly string[]>> = {
+  training_plan: ["deleted_at", "position"],
+  training_set_prescription: ["duration_seconds"],
+  training_day_activity: ["original_version_id"],
 };
 
 async function readRows(read: (sql: string) => Promise<unknown[]>) {
@@ -187,7 +187,7 @@ async function readRows(read: (sql: string) => Promise<unknown[]>) {
   for (const table of comparedTables) {
     const drop =
       (addedWorkspaceColumn.has(table) ? ` - 'workspace_id'` : "") +
-      (laterColumns[table] ? ` - '${laterColumns[table]}'` : "");
+      (laterColumns[table] ?? []).map((column) => ` - '${column}'`).join("");
     rows[table] = await read(
       `SELECT to_jsonb(t)${drop} AS row FROM "${table}" t ORDER BY to_jsonb(t)->>'id', to_jsonb(t)::text`,
     );

@@ -8,4 +8,7 @@ export type TrainingPlanManagementActions = Readonly<{
   rename: TrainingPlanManagementAction;
   activate: TrainingPlanManagementAction;
   remove: TrainingPlanManagementAction;
+  order: (
+    input: Readonly<{ planIds: readonly string[]; activate: string | null }>,
+  ) => Promise<TrainingPlanManagementResult>;
 }>;
