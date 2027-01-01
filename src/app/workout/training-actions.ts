@@ -118,6 +118,7 @@ const activityExerciseSchema = z.object({
         value: z.number().int().nonnegative(),
         leftValue: z.number().int().nonnegative().nullable(),
         rightValue: z.number().int().nonnegative().nullable(),
+        durationSeconds: z.number().int().nonnegative().nullable().optional(),
         directionValues: z.record(z.string(), z.number().int().nonnegative()).nullable(),
         loadKg: z.string().max(32).nullable(),
       }),
