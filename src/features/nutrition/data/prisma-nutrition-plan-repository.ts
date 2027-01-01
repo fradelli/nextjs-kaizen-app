@@ -3,7 +3,6 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
-import { readPlanPositions, savePlanPositions } from "@/lib/db/plan-positions";
 import type {
   ActivateNutritionPlanResult,
   DeleteNutritionPlanResult,
@@ -58,7 +57,6 @@ export class PrismaNutritionPlanRepository implements NutritionPlanRepository {
       include: { currentVersion: { include: versionInclude } },
     });
     const active = await findActiveVersion(this.client, workspaceId);
-    const positions = await readPlanPositions(this.client, { workspaceId, domain: "nutrition" });
     return Object.freeze(
       plans.map((plan) => {
         const composition = mapComposition(plan.currentVersion, plan.name ?? "");
@@ -72,7 +70,7 @@ export class PrismaNutritionPlanRepository implements NutritionPlanRepository {
           mealCount: composition.meals.length,
           activatable: meetsNutritionPlanActivationMinimum(composition),
           createdAt: plan.createdAt.getTime(),
-          position: positions.get(plan.planId),
+          position: plan.position ?? undefined,
         });
       }),
     );
@@ -125,16 +123,15 @@ export class PrismaNutritionPlanRepository implements NutritionPlanRepository {
         });
         if (result.status !== "saved" && result.status !== "unchanged") return result;
       }
-      const owned = await transaction.nutritionPlan.findMany({
-        where: { workspaceId, planId: { in: [...planIds] } },
-        select: { planId: true },
+      await transaction.nutritionPlan.updateMany({
+        where: { workspaceId, position: { not: null } },
+        data: { position: null },
       });
-      const known = new Set(owned.map((plan) => plan.planId));
-      await savePlanPositions(
-        transaction,
-        { workspaceId, domain: "nutrition" },
-        planIds.filter((planId) => known.has(planId)),
-      );
+      for (const [position, planId] of planIds.entries())
+        await transaction.nutritionPlan.updateMany({
+          where: { workspaceId, planId },
+          data: { position },
+        });
       return { status: "saved" };
     });
   }

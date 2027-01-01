@@ -19,7 +19,6 @@ async function topOf(row: Locator) {
 
 async function clearPrograms() {
   await clearWorkouts();
-  await db.planPosition.deleteMany({ where: { workspaceId } });
   // The history keeps every version, so the programs of an earlier test only leave the list.
   const now = new Date();
   await db.trainingPlanActivation.updateMany({
@@ -77,7 +76,11 @@ test("mouse: a program keeps its new place, and the one dropped at the top becom
   const ordered = ["Programa do teste", "Programa antigo", "Programa novo"];
   await expect.poll(() => orderOf(plans(page))).toEqual(ordered);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect.poll(() => db.planPosition.count({ where: { workspaceId } })).toBe(3);
+  await expect
+    .poll(() =>
+      db.trainingPlan.count({ where: { workspaceId, deletedAt: null, position: { not: null } } }),
+    )
+    .toBe(3);
   await page.reload();
   await expect.poll(() => orderOf(plans(page))).toEqual(ordered);
 
@@ -162,7 +165,11 @@ test("nutrition: an incomplete program orders like the others, and says why it i
   await page.mouse.up();
   const ordered = ["Viagem", "Semana", "Férias"];
   await expect.poll(() => orderOf(plans(page, list))).toEqual(ordered);
-  await expect.poll(() => db.planPosition.count({ where: { workspaceId } })).toBe(3);
+  await expect
+    .poll(() =>
+      db.nutritionPlan.count({ where: { workspaceId, deletedAt: null, position: { not: null } } }),
+    )
+    .toBe(3);
   await page.reload();
   await expect.poll(() => orderOf(plans(page, list))).toEqual(ordered);
   await hold(

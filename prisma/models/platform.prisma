@@ -25,7 +25,6 @@ enum LogicalEnvironment {
 model Workspace {
   workoutRun                 WorkoutRun?
   pickerPreferences          TrainingPickerPreferences?
-  planPositions              PlanPosition[]
   agendaMutationReceipts     AgendaMutationReceipt[]
   agendaAgendaTag            AgendaTag[]
   agendaTodoList             TodoList[]
@@ -108,18 +107,6 @@ model PlanActivation {
   @@index([nutritionPlanVersionId], map: "plan_activation_i3")
   @@index([pointerImportBatchId], map: "plan_activation_i4")
   @@map("plan_activation")
-}
-
-/// The order a person gave to the programs of a workspace; a program without a row was never ordered.
-model PlanPosition {
-  workspaceId String     @map("workspace_id") @db.Uuid
-  domain      PlanDomain
-  planId      String     @map("plan_id")
-  position    Int
-  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: Restrict)
-
-  @@id([workspaceId, domain, planId])
-  @@map("plan_position")
 }
 
 model PairingRateLimit {

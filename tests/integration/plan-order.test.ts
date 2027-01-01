@@ -96,7 +96,7 @@ function nutrition(client: Client, workspaceId: string) {
 describe.each([
   ["training", training],
   ["nutrition", nutrition],
-] as const)("order of the %s programs with PostgreSQL", (domain, open) => {
+] as const)("order of the %s programs with PostgreSQL", (_, open) => {
   it("keeps the order of the person, and makes the top one the main program in the same save", () =>
     withImportDatabase(async (client) => {
       const { id: workspaceId } = await client.workspace.create({ data: {} });
@@ -135,7 +135,9 @@ describe.each([
       await expect(plans.order([a.planId], a.versionId, other)).resolves.toEqual({
         status: "not_found",
       });
-      expect(await client.planPosition.count({ where: { domain } })).toBe(0);
+      const ordered = { where: { position: { not: null } } };
+      expect(await client.trainingPlan.count(ordered)).toBe(0);
+      expect(await client.nutritionPlan.count(ordered)).toBe(0);
       expect(await plans.list()).toEqual(["B", "A"]);
     }));
 });

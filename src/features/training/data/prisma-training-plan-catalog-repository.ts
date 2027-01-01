@@ -1,7 +1,6 @@
 import "server-only";
 
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
-import { readPlanPositions, savePlanPositions } from "@/lib/db/plan-positions";
 import type {
   TrainingExerciseHistory,
   TrainingPlanSnapshot,
@@ -48,7 +47,13 @@ export class PrismaTrainingPlanCatalogRepository
     const activeVersionId = await findActiveTrainingPlanVersionId(this.client, workspaceId);
     const owned = await this.client.trainingPlan.findMany({
       where: { workspaceId },
-      select: { planId: true, currentVersionId: true, deletedAt: true, createdAt: true },
+      select: {
+        planId: true,
+        currentVersionId: true,
+        deletedAt: true,
+        createdAt: true,
+        position: true,
+      },
     });
     const currentByPlan = new Map(owned.map((plan) => [plan.planId, plan]));
     const deleted = owned.filter((plan) => plan.deletedAt).map((plan) => plan.planId);
@@ -69,7 +74,6 @@ export class PrismaTrainingPlanCatalogRepository
       where: { workspaceId },
       select: { planId: true, name: true },
     });
-    const positions = await readPlanPositions(this.client, { workspaceId, domain: "training" });
     const nameByPlan = new Map(names.map((entry) => [entry.planId, entry.name]));
     return Object.freeze(
       plans.map((plan) =>
@@ -82,7 +86,7 @@ export class PrismaTrainingPlanCatalogRepository
           active: plan.id === activeVersionId,
           current: currentByPlan.get(plan.planId)?.currentVersionId === plan.id,
           createdAt: currentByPlan.get(plan.planId)?.createdAt.getTime(),
-          position: positions.get(plan.planId),
+          position: currentByPlan.get(plan.planId)?.position ?? undefined,
         }),
       ),
     );
@@ -182,17 +186,15 @@ export class PrismaTrainingPlanCatalogRepository
         });
         if (result.status !== "saved" && result.status !== "unchanged") return result;
       }
-      const owned = await transaction.trainingPlanVersion.findMany({
-        where: { workspaceId, planId: { in: [...planIds] } },
-        distinct: ["planId"],
-        select: { planId: true },
+      await transaction.trainingPlan.updateMany({
+        where: { workspaceId, position: { not: null } },
+        data: { position: null },
       });
-      const known = new Set(owned.map((plan) => plan.planId));
-      await savePlanPositions(
-        transaction,
-        { workspaceId, domain: "training" },
-        planIds.filter((planId) => known.has(planId)),
-      );
+      for (const [position, planId] of planIds.entries())
+        await transaction.trainingPlan.updateMany({
+          where: { workspaceId, planId },
+          data: { position },
+        });
       return { status: "saved" };
     });
   }
