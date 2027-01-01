@@ -2,8 +2,12 @@
   background-color: var(--todo-row-background, transparent);
 }
 
+.row[data-held="pointer"] {
+  background-color: transparent;
+}
+
 @media (hover: hover) {
-  .row:hover {
+  .row:hover:not([data-held="pointer"]) {
     background-color: var(--todo-row-hover, var(--fd-color-surface-interactive));
   }
 }

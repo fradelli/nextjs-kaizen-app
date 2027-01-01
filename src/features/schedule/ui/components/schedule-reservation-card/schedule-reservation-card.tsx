@@ -1,5 +1,6 @@
 "use client";
 import { useDraggable } from "@dnd-kit/react";
+import { useHeld } from "@/lib/drag/use-held";
 import { Checkbox } from "@fradelli/ui/checkbox";
 import { useTranslations } from "next-intl";
 import { useOnline } from "../../hooks/use-online";
@@ -34,12 +35,13 @@ export function ScheduleReservationCard({
   const t = useTranslations("schedule");
   const reservation = index.reservations.get(snapshot.id) ?? snapshot;
   const placeable = online && !pending;
-  const { ref, handleRef } = useDraggable({
+  const { ref, handleRef, isDragSource } = useDraggable({
     id: `reservation:${reservation.id}:${date}`,
     type: "reservation",
     disabled: !placeable,
     data: { reservation },
   });
+  const held = useHeld(isDragSource);
   const open = () => {
     if (!gesture?.suppressesClick()) setEditor({ kind: "reserve", id: reservation.id });
   };
@@ -48,6 +50,7 @@ export function ScheduleReservationCard({
       ref={ref}
       handleRef={handleRef}
       data-schedule-reservation={reservation.id}
+      data-held={held}
       title={reservation.title}
       time={nested ? null : localParts(reservation.startsAt).time}
       colorKey={reservation.colorKey}

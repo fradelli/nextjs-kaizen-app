@@ -65,7 +65,7 @@ export function TrainingActivityModal({
         showCloseButton={false}
         initialFocus={heading}
         finalFocus={restoreFocusRef}
-        className="flex max-h-[calc(100dvh-1rem)] flex-col overflow-hidden sm:max-w-lg"
+        className="flex max-h-[calc(100dvh-1rem)] flex-col overflow-hidden md:max-w-lg"
       >
         <DialogHeader className={placement === "right" ? "relative h-6" : "relative pr-10"}>
           <DialogTitle

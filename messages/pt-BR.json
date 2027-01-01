@@ -883,8 +883,11 @@
   },
   "sortable": {
     "moveItem": "Mover {name}",
-    "moveInstructions": "Para mover, arraste ou use Alt com as setas para cima e para baixo.",
+    "moveUp": "Mover para cima",
+    "moveDown": "Mover para baixo",
+    "moveInstructions": "Para mover, arraste ou pressione Espaço para pegar. As setas para cima e para baixo mudam o lugar, Espaço solta e Escape cancela. Alt com as setas move um lugar de uma vez.",
     "moveStarted": "Item selecionado para mover.",
+    "place": "{name}, posição {position} de {count}",
     "moveEnded": "Item solto.",
     "moveCanceled": "Movimento cancelado."
   }

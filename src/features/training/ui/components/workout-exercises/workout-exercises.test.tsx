@@ -2,7 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CatalogOption } from "@/features/training/application/catalog.types";
 import type { TrainingPlanExercise } from "@/features/training/domain/training-plan-composition.types";
-import { cleanup, fireEvent, render as renderUI, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render as renderUI,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import messages from "../../../../../../messages/en.json";
 import type { ReactElement } from "react";
@@ -163,6 +170,40 @@ describe("WorkoutExercises", () => {
     const [next, , change] = onChange.mock.calls[0]!;
     expect(next[0].sets.map((s: { id: string }) => s.id)).toEqual(["s2", "s1"]);
     expect(change.kind).toBe("moveSet");
+  });
+
+  it("offers the moves in the menus of an exercise and of a set", async () => {
+    const onChange = setup([item, { ...item, id: "i2", sets: [] }]);
+    const labels = async () =>
+      (await screen.findAllByRole("menuitem")).map((action) => action.textContent);
+    fireEvent.click(screen.getAllByRole("button", { name: /^More actions/ })[0]!);
+    expect(await labels()).toEqual([
+      "Replace",
+      "Duplicate with another exercise",
+      "Move up",
+      "Move down",
+      "Remove",
+    ]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Move down" }));
+    const [next, , change] = onChange.mock.calls[0]!;
+    expect(next.map((other: { id: string }) => other.id)).toEqual(["i2", "i1"]);
+    expect(change).toEqual({ kind: "moveExercise", exerciseId: "i1" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Type or position of Set 1" }));
+    expect(await labels()).toEqual(["Move up", "Move down"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Move up" }));
+    expect(onChange.mock.calls[1]![2].kind).toBe("moveSet");
+  });
+
+  it("keeps the press of every control of a card, so only the card and the numbers move", () => {
+    setup();
+    const card = screen.getByRole("article");
+    const movers = within(card)
+      .getAllByRole("button")
+      .filter((control) => !control.closest("[data-no-drag]"));
+    expect(movers.map((control) => control.ariaLabel)).toEqual(["Move Agachamento"]);
+    // The list inside the card has its own drag, which starts only at the numbers.
+    expect(within(card).getByRole("list", { name: /^Sets of/ })).toHaveAttribute("data-no-drag");
   });
 
   it("adds a set from the previous one with a new identity", () => {

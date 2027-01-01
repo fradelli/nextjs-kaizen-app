@@ -14,7 +14,7 @@ export function ScheduleNestedItem({
   item: { startsAt: string; endsAt: string };
   block: Interval;
   date: string;
-  /** Stays mounted for the drag while the preview takes its place. */
+  /** Stays mounted for the drag, as an outline or hidden, while the preview takes its place. */
   hidden?: boolean;
   children: ReactNode;
 }) {
@@ -23,7 +23,8 @@ export function ScheduleNestedItem({
   return (
     <div
       className={styles.nested}
-      style={{ ...placeWithin(clip, block), opacity: hidden ? 0 : undefined }}
+      data-carried={hidden || undefined}
+      style={placeWithin(clip, block)}
     >
       {children}
     </div>

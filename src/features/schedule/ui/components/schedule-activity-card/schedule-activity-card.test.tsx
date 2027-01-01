@@ -115,7 +115,7 @@ describe("activity card", () => {
     expect(preview).toHaveTextContent("Moved");
     expect(preview.parentElement).toHaveStyle({ top: "50%", height: "25%" });
     const carried = container.querySelector<HTMLElement>('[data-schedule-activity="daily"]')!;
-    expect(carried.parentElement).toHaveStyle({ opacity: 0 });
+    expect(carried.parentElement).toHaveAttribute("data-carried");
     expect(container.querySelector('[class*="sideStrip"]')).toBeInTheDocument();
   });
 });

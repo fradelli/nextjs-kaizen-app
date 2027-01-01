@@ -1,20 +1,11 @@
-import type { ReactNode, RefObject } from "react";
+import type { RefObject } from "react";
 
-export type MoreActionsMenuItem = Readonly<{
-  key: string;
-  label: string;
-  /** A Lucide icon, hidden from assistive technology. */
-  icon?: ReactNode;
-  destructive?: boolean;
-  /** Shown on the right of an unavailable item, such as "Coming soon". */
-  unavailableHint?: string;
-  onSelect?: () => void;
-}>;
+import type { MenuItem } from "@/components/shared/menu-items/menu-items.types";
 
 export type MoreActionsMenuProps = Readonly<{
   /** The accessible name of the trigger, such as "More actions: Push Workout". */
   label: string;
-  items: readonly MoreActionsMenuItem[];
+  items: readonly MenuItem[];
   /** Receives focus back after a dialog opened from the menu closes. */
   triggerRef?: RefObject<HTMLButtonElement | null>;
 }>;

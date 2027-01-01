@@ -883,8 +883,11 @@
   },
   "sortable": {
     "moveItem": "Move {name}",
-    "moveInstructions": "To move it, drag it or press Alt with the up and down arrows.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "moveInstructions": "To move it, drag it or press Space to pick it up. The up and down arrows change its place, Space drops it, and Escape cancels. Alt with the arrows moves it one place at once.",
     "moveStarted": "Item picked up.",
+    "place": "{name}, position {position} of {count}",
     "moveEnded": "Item dropped.",
     "moveCanceled": "Move canceled."
   }

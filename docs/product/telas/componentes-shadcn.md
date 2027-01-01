@@ -4,8 +4,10 @@
 - **Área:** Design system.
 - **Tarefas relacionadas:** [E10-T09](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E10-portfolio-visual-alignment/T09-complete-mira-adoption.md).
 
-The package in use is `@fradelli/ui` `0.10.0` from public npm, pinned in the
-manifest and the lockfile. Os nomes de outras prévias abaixo identificam etapas
+The package in use is `@fradelli/ui` `0.14.1` from public npm, pinned in the
+manifest and the lockfile. Since `0.11.0`, a class of the app replaces the one of a component without
+`!important`, so a padding or a height given to a `DialogContent` also replaces its space for the safe
+area of a phone. Os nomes de outras prévias abaixo identificam etapas
 históricas da migração.
 
 

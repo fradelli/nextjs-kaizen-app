@@ -60,7 +60,7 @@ export function ExercisePickerFilters({
         // The title, not the search: a phone would open its keyboard over the list.
         initialFocus={heading}
         finalFocus={restoreFocusRef}
-        className="top-auto bottom-0 flex h-[85dvh] w-full max-w-none translate-y-0 flex-col rounded-b-none sm:max-w-xl data-open:slide-in-from-bottom"
+        className="top-auto bottom-0 flex h-[85dvh] w-full max-w-none translate-y-0 flex-col rounded-b-none md:max-w-xl data-open:slide-in-from-bottom"
       >
         <div className="flex items-center gap-3">
           {group ? <BackButton label={t("backToGroups")} onClick={() => move(null)} /> : null}

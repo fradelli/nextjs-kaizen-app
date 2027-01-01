@@ -20,7 +20,8 @@ type Picker = Readonly<{ mode: "add" | "replace" | "duplicate"; itemId?: string 
 
 /**
  * The exercises of one workout with their sets: the same cards serve the new, saved, and running
- * workout, and only what the fields hold differs. A handle or Alt+↑/↓ moves an exercise or a set.
+ * workout, and only what the fields hold differs. In the edit, an exercise moves from any place of
+ * its card outside its controls and sets, and a set only by its number.
  * Fields of the prescription apply when the person leaves them, never per keystroke.
  */
 export function WorkoutExercises({
@@ -118,7 +119,7 @@ export function WorkoutExercises({
           description={t("emptyWorkout")}
         />
       ) : (
-        <SortableList onMove={moveExercise}>
+        <SortableList count={exercises.length} onMove={moveExercise}>
           <ol className={workoutExercisesStyles.list} aria-label={t("exercisesLabel")}>
             {exercises.map((item, index) => (
               <WorkoutExercise
@@ -131,7 +132,6 @@ export function WorkoutExercises({
                 footer={footer?.(item)}
                 readOnly={readOnly}
                 disabled={disabled}
-                onMove={moveExercise}
                 onChange={update}
                 onReplace={() => setPicker({ mode: "replace", itemId: item.id })}
                 onDuplicate={() => setPicker({ mode: "duplicate", itemId: item.id })}

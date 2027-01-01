@@ -23,11 +23,11 @@ export function CalendarSlot({
       data-left={block && block.lane / block.laneCount}
       data-right={block && (block.lane + 1) / block.laneCount}
       data-elapsed={elapsed || undefined}
+      data-carried={role === "carried" || undefined}
       style={{
         ...placeWithin(entry),
         left: `calc(${(entry.lane / entry.laneCount) * 100}% + 3px)`,
         width: `calc(${100 / entry.laneCount}% - 6px)`,
-        opacity: role === "carried" ? 0 : undefined,
       }}
     >
       {children}

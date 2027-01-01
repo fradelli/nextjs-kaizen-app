@@ -244,7 +244,7 @@ export function ProgramEditor({
             description={t("noWorkouts")}
           />
         ) : (
-          <SortableList onMove={moveWorkout}>
+          <SortableList count={composition.workouts.length} onMove={moveWorkout}>
             <ol className={programEditorStyles.workouts} aria-label={t("workouts")}>
               {composition.workouts.map((workout, index) => (
                 <ItemCard
@@ -270,7 +270,7 @@ export function ProgramEditor({
                       : "warmup"
                   }
                   summary={{ exercises: workout.exercises.length }}
-                  order={{ index, fixed: locked, onMove: moveWorkout }}
+                  order={{ index, fixed: locked }}
                   rename={
                     locked
                       ? undefined

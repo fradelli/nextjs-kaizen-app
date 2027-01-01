@@ -10,6 +10,7 @@ import { type ReactNode, useRef } from "react";
 import { EditableText } from "@/components/shared/editable-text/editable-text";
 import { Marker } from "@/components/shared/marker/marker";
 import { MetaList } from "@/components/shared/meta-list/meta-list";
+import type { MenuItem } from "@/components/shared/menu-items/menu-items.types";
 import { MoreActionsMenu } from "@/components/shared/more-actions-menu/more-actions-menu";
 import { SortableRow } from "@/components/shared/sortable-row/sortable-row";
 import { itemCardStyles } from "./item-card.styles";
@@ -28,7 +29,8 @@ const actionIcons = {
 /**
  * One program or workout of a list: the list item with its drag handle, marker, name with a
  * pencil, badge, facts, and "⋯" menu. It builds every part from data, so all the lists show the
- * same card; a part without data is left out. The whole card is the link that opens the item.
+ * same card; a part without data is left out. The whole card is the link that opens the item, and
+ * with `order` it moves from any place but its pencil and menu.
  */
 export function ItemCard({
   id,
@@ -46,7 +48,15 @@ export function ItemCard({
   const t = useTranslations("itemCard");
   const menuRef = useRef<HTMLButtonElement>(null);
   const shownName = name || unnamed;
-  const offered = menuActions.filter((action) => actions?.[action]);
+  const offered = menuActions
+    .filter((action) => actions?.[action])
+    .map((action): MenuItem => ({
+      key: action,
+      label: t(action),
+      icon: actionIcons[action],
+      destructive: action === "delete",
+      onSelect: () => actions?.[action]?.(menuRef),
+    }));
 
   function renderLink(text: string | null) {
     return (
@@ -60,7 +70,9 @@ export function ItemCard({
     );
   }
 
-  function renderCard(handle: ReactNode) {
+  function renderCard(handle: ReactNode, moves: readonly MenuItem[] = []) {
+    const last = offered.findIndex((item) => item.destructive);
+    const items = offered.toSpliced(last < 0 ? offered.length : last, 0, ...moves);
     return (
       <Card surface="solid" size="sm" className={itemCardStyles.root} data-item-card={id}>
         <div className={itemCardStyles.row}>
@@ -114,17 +126,11 @@ export function ItemCard({
               )}
             </CardDescription>
           </div>
-          {offered.length ? (
+          {items.length ? (
             <MoreActionsMenu
               label={t("moreActions", { name: shownName })}
               triggerRef={menuRef}
-              items={offered.map((action) => ({
-                key: action,
-                label: t(action),
-                icon: actionIcons[action],
-                destructive: action === "delete",
-                onSelect: () => actions?.[action]?.(menuRef),
-              }))}
+              items={items}
             />
           ) : null}
         </div>
@@ -133,13 +139,7 @@ export function ItemCard({
   }
 
   return order ? (
-    <SortableRow
-      id={id}
-      index={order.index}
-      name={shownName}
-      fixed={order.fixed}
-      onMove={order.onMove}
-    >
+    <SortableRow id={id} index={order.index} name={shownName} fixed={order.fixed}>
       {renderCard}
     </SortableRow>
   ) : (

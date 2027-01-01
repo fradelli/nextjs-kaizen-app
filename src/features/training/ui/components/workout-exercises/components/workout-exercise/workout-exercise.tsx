@@ -42,7 +42,6 @@ export function WorkoutExercise({
   footer,
   readOnly,
   disabled,
-  onMove,
   onChange,
   onReplace,
   onDuplicate,
@@ -105,15 +104,8 @@ export function WorkoutExercise({
     tTraining(set.kind === "warmup" ? "warmupSet" : "setNumber", { number: ordinal });
 
   return (
-    <SortableRow
-      id={item.id}
-      index={index}
-      name={name}
-      fixed={fixed}
-      disabled={disabled}
-      onMove={onMove}
-    >
-      {(handle) => (
+    <SortableRow id={item.id} index={index} name={name} fixed={fixed} disabled={disabled}>
+      {(handle, moves) => (
         <Card role="article" surface="solid" size="sm" aria-labelledby={titleId}>
           <div className={`${styles.header} ${trainingExerciseStyles.status[status]}`}>
             {handle}
@@ -135,6 +127,7 @@ export function WorkoutExercise({
             {record ? (
               <Switch
                 className="shrink-0"
+                data-no-drag
                 checked={finished}
                 disabled={record.disabled}
                 onClick={() => record.onFinish(item, !finished)}
@@ -157,6 +150,7 @@ export function WorkoutExercise({
                     icon: <CopyPlus aria-hidden />,
                     onSelect: onDuplicate,
                   },
+                  ...moves,
                   {
                     key: "remove",
                     label: t("remove"),
@@ -196,8 +190,8 @@ export function WorkoutExercise({
                   <div className={editing ? styles.editingHead : undefined}>
                     <TrainingSetHead exercise={exercise} reference={tTraining("setReference")} />
                   </div>
-                  <SortableList onMove={moveSet}>
-                    <ol className={styles.sets} aria-label={t("setsLabel", { name })}>
+                  <SortableList count={rows.length} pointerArea="handle" onMove={moveSet}>
+                    <ol className={styles.sets} aria-label={t("setsLabel", { name })} data-no-drag>
                       {rows.map((row) => {
                         const warmup = row.set.kind === "warmup";
                         const reference = (
@@ -227,7 +221,6 @@ export function WorkoutExercise({
                                 onKind={(kind) => editSet({ ...row.set, kind })}
                               />
                             }
-                            onMove={moveSet}
                           >
                             {(marker) => {
                               const fields = record ? (

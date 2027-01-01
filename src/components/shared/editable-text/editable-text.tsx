@@ -132,6 +132,7 @@ export function EditableText({
           variant="ghost"
           size="icon-sm"
           className={editableTextStyles.pencil}
+          data-no-drag
           aria-label={editLabel(current)}
           // Pressing the pencil while editing must not take focus from the text, which would save it.
           onMouseDown={(event) => event.preventDefault()}
