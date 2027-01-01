@@ -6,6 +6,7 @@ import {
   createTrainingPlanAction,
   activateTrainingPlanAction,
   deleteTrainingPlanAction,
+  orderTrainingPlansAction,
   renameTrainingPlanAction,
 } from "./training-plan-actions";
 
@@ -22,6 +23,7 @@ export default async function PlansPage() {
         rename: renameTrainingPlanAction,
         activate: activateTrainingPlanAction,
         remove: deleteTrainingPlanAction,
+        order: orderTrainingPlansAction,
       }}
     />
   );

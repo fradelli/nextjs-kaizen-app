@@ -22,11 +22,18 @@
 
 - The menus of a workout, an exercise, and a set have "Mover para cima" and "Mover para baixo" (KZ-E10-T15).
 - Space on a handle, or on the number of a set, picks the item up; the arrows move it, Space, Enter, or Tab drops it, and Escape cancels. A screen reader hears each new place, such as "Série 2, posição 3 de 4".
+- Training and nutrition programs are ordered by dragging, by keyboard, and from the "⋯" menu, and the order is saved. The program left at the top becomes the main one after a confirmation (KZ-E06-T66).
+- "Pausar treino", beside "Finalizar treino", stops the clock and the rest of a running workout. While it is paused, nothing records, and "Continuar treino" goes on from there (KZ-E06-T67).
 - "Iniciar treino" works while the server does not answer. The workout and its sets stay on the device, and the start is sent again until the server records it, once and with the original time (KZ-E06-T54).
 - A refused start says why and removes no record before the person chooses to resume the other workout, try again, or discard this one.
 
 ### Changed
 
+- A program counts its workouts without the warm-ups, on its page as in the list (KZ-E06-T65).
+- The cards of programs and workouts show their counts with the same icons, and "Nenhum treino" instead of "0 treinos". While a workout runs, the card of a workout keeps its handle, pencil, and menu, unavailable (KZ-E06-T65).
+- Every main action is light, as the current page in the navigation, instead of purple or green (KZ-E10-T17). Back is a transparent arrow.
+- The top of a workout shows only icons. While it runs, "Editar" and "Descartar treino" are in the "⋯" menu, and the space above the buttons is smaller.
+- Closing "Finalizar atividade" without saving leaves the workout paused, and its sets wait for "Continuar treino". The dialog of the time shows only the duration and the start.
 - Icon buttons now reserve a 44 px target on touch devices with @fradelli/ui 0.15.0.
 
 - Every drag uses the gestures and the look of the design system (KZ-E10-T15). The held item leaves a dashed outline, a copy with its name follows the pointer, and the other items make room.
@@ -57,6 +64,7 @@
 
 ### Fixed
 
+- Correcting a completed workout keeps the time of a distance-and-time set, shows it in its field, and saves a new one (KZ-E06-T68). Before, the field came empty and the time typed was lost.
 - A swipe that starts on a handle scrolls the page instead of being blocked (KZ-E10-T15).
 - Saving a workout right after dropping an exercise or a set keeps the last move.
 - In the form of a scheduled task, a conflict keeps what was typed, and a date with a five-digit year no longer breaks the screen (KZ-E12-T36).

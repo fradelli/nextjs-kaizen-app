@@ -19,7 +19,7 @@ export function ProgramEditorNotices({ program, hideResume = false }: ProgramEdi
           <AlertDescription className={programEditorStyles.alert}>
             <span>{t("runLocked")}</span>
             {program.resumeHref && !hideResume ? (
-              <Button tone="start" size="sm" asChild>
+              <Button size="sm" asChild>
                 <Link href={program.resumeHref}>{t("resume")}</Link>
               </Button>
             ) : null}

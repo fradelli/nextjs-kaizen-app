@@ -11,5 +11,7 @@ export type TrainingExerciseProps = Readonly<{
   activityId?: string;
   saveExerciseAction?: TrainingFormAction;
   executionDraft?: TrainingExerciseExecutionDraft;
+  /** The record shows and does not change, such as in a paused workout. */
+  disabled?: boolean;
   onExecutionDraftChange?: (draft: TrainingExerciseExecutionDraft) => void;
 }>;

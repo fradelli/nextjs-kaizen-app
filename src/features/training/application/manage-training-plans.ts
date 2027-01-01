@@ -71,6 +71,18 @@ export async function activateTrainingPlan(
   });
 }
 
+/** Save the order of the list and, with `activate`, make that version the main program, together. */
+export async function orderTrainingPlans(
+  dependencies: ManageTrainingPlansDependencies,
+  input: Readonly<{ planIds: readonly string[]; activate: string | null }>,
+): Promise<TrainingPlanManagementResult> {
+  if (input.activate !== null && !planVersionIdPattern.test(input.activate))
+    return { status: "invalid", field: "planVersionId" };
+  if (new Set(input.planIds).size !== input.planIds.length) return { status: "invalid" };
+  const { workspaceId } = dependencies.resolveWorkspace();
+  return dependencies.repository.orderTrainingPlans({ workspaceId, ...input });
+}
+
 /**
  * Delete the plan: it leaves the list, its address, and activation, and its versions stay for the
  * workouts, notes, and schedule entries that refer to them. The active plan is refused.

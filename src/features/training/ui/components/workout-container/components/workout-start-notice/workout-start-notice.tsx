@@ -31,16 +31,11 @@ export function WorkoutStartNotice({ issue, onRetry, onDiscard }: WorkoutStartNo
                 : `${issue.message} ${t("startKept")}`}
         </span>
         {issue.kind === "locked" ? (
-          <Button tone="start" size="sm" asChild>
+          <Button size="sm" asChild>
             <Link href={issue.resumeHref}>{tEditor("resume")}</Link>
           </Button>
         ) : (
-          <Button
-            type="button"
-            tone="start"
-            size="sm"
-            onClick={() => onRetry(issue.kind === "changed")}
-          >
+          <Button type="button" size="sm" onClick={() => onRetry(issue.kind === "changed")}>
             {t(issue.kind === "changed" ? "startUseProgram" : "startRetry")}
           </Button>
         )}

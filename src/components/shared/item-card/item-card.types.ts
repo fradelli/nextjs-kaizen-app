@@ -8,8 +8,17 @@ export type ItemCardMarker = "training" | "nutrition" | "warmup" | Readonly<{ le
 /** The actions a card can offer. The card decides their order, text, and icon. */
 export type ItemCardAction = "activate" | "duplicate" | "delete";
 
-/** What a workout holds. The card decides the icon, the text, and the order of each fact. */
-export type ItemCardFacts = Readonly<{ exercises: number; plannedMinutes?: number }>;
+/**
+ * What the item holds, as numbers. The card decides the icon, the text, and the order of each fact,
+ * so no list can write its own sentence.
+ */
+export type ItemCardFacts = Readonly<{
+  workouts?: number;
+  exercises?: number;
+  dayTypes?: number;
+  meals?: number;
+  plannedMinutes?: number;
+}>;
 
 export type ItemCardProps = Readonly<{
   /** Identifies the card in its list; the card is found by it, such as to return the focus. */
@@ -24,12 +33,13 @@ export type ItemCardProps = Readonly<{
   marker: ItemCardMarker;
   /** The state after the name, such as "Principal". */
   badge?: string;
-  /** Under the name: a ready sentence, or the facts of a workout. */
-  summary: string | ItemCardFacts;
+  facts: ItemCardFacts;
+  /** Keeps every control in its place, but unavailable, such as while a workout runs. */
+  locked?: boolean;
   /** Makes the name editable in place, with a pencil beside it. */
   rename?: Pick<EditableTextProps, "initiallyEditing" | "label" | "maxLength" | "onSave">;
-  /** Lets the person move the card in its `SortableList`; `fixed` keeps it in place for now. */
-  order?: Readonly<{ index: number; fixed?: boolean }>;
+  /** Lets the person move the card in its `SortableList`. */
+  order?: Readonly<{ index: number; disabled?: boolean }>;
   /** Each action receives the "⋯" button, so the focus can return to it after a dialog. */
   actions?: Readonly<
     Partial<Record<ItemCardAction, (trigger: RefObject<HTMLButtonElement | null>) => void>>

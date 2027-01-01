@@ -24,7 +24,7 @@ const strength: PlanListItem = {
   name: "Treino de força",
   active: true,
   href: "/programs/v1",
-  summary: "3 treinos",
+  facts: { workouts: 3 },
 };
 const unnamed: PlanListItem = {
   ...strength,
@@ -33,7 +33,7 @@ const unnamed: PlanListItem = {
   name: null,
   active: false,
   href: "/programs/v2",
-  summary: "1 treino",
+  facts: { workouts: 1 },
 };
 
 function setup(overrides: Partial<PlanListProps> = {}) {
@@ -48,6 +48,7 @@ function setup(overrides: Partial<PlanListProps> = {}) {
     rename: vi.fn(async () => null),
     activate: vi.fn(async () => null),
     remove: vi.fn(async () => null),
+    reorder: vi.fn(async () => null),
     deletionNote: "Os treinos feitos continuam no histórico.",
     ...overrides,
   };
@@ -113,14 +114,18 @@ describe("PlanList", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["Definir como principal", "Excluir"]);
+    ).toEqual(["Definir como principal", "Mover para cima", "Mover para baixo", "Excluir"]);
     expect(within(menu).getByRole("menuitem", { name: "Excluir" })).not.toHaveAttribute(
       "aria-disabled",
     );
     cleanup();
     setup();
     const active = await openMenu("Treino de força");
-    expect(within(active.menu).getAllByRole("menuitem")).toHaveLength(1);
+    expect(
+      within(active.menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Mover para cima", "Mover para baixo", "Excluir"]);
   });
 
   it("activates after confirmation, naming the plan that stops being active", async () => {
@@ -136,6 +141,72 @@ describe("PlanList", () => {
     expect(within(dialog).getByText(/Nada muda no histórico/)).toBeVisible();
     fireEvent.click(within(dialog).getByRole("button", { name: "Definir como principal" }));
     await waitFor(() => expect(activate).toHaveBeenCalledWith(unnamed));
+  });
+
+  const third: PlanListItem = { ...unnamed, planId: "p3", planVersionId: "v3", name: "Terceiro" };
+  const names = () => cards().map((card) => card.ariaLabel);
+  const moveUp = (name: string) =>
+    fireEvent.keyDown(screen.getByRole("button", { name: `Mover ${name}` }), {
+      key: "ArrowUp",
+      altKey: true,
+    });
+
+  it("saves the order at once, without a question, while the top stays", async () => {
+    const { reorder } = setup({ plans: [strength, unnamed, third] });
+    moveUp("Terceiro");
+    expect(names()).toEqual(["Treino de força", "Terceiro", "Programa sem nome"]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(reorder).toHaveBeenCalledExactlyOnceWith(["p1", "p3", "p2"], null));
+  });
+
+  it("makes the plan moved to the top the active one, with its order, after a confirmation", async () => {
+    const { reorder, activate } = setup();
+    moveUp("Programa sem nome");
+    const dialog = await screen.findByRole("dialog", {
+      name: "Tornar “Programa sem nome” o programa principal?",
+    });
+    expect(
+      within(dialog).getByText(/“Treino de força” deixa de ser o programa principal/),
+    ).toBeVisible();
+    expect(reorder).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Definir como principal" }));
+    await waitFor(() => expect(reorder).toHaveBeenCalledExactlyOnceWith(["p2", "p1"], unnamed));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(names()).toEqual(["Programa sem nome", "Treino de força"]);
+    expect(activate).not.toHaveBeenCalled();
+  });
+
+  it("puts the card back when the change of the active plan is given up or blocked", async () => {
+    const { reorder } = setup();
+    moveUp("Programa sem nome");
+    fireEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(names()).toEqual(["Treino de força", "Programa sem nome"]));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Mover Programa sem nome" })).toHaveFocus(),
+    );
+    cleanup();
+    setup({ activationBlock: () => ({ title: "Incompleto", description: "Falta uma refeição." }) });
+    moveUp("Programa sem nome");
+    const dialog = await screen.findByRole("dialog", { name: "Incompleto" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Fechar" }));
+    await waitFor(() => expect(names()).toEqual(["Treino de força", "Programa sem nome"]));
+    expect(reorder).not.toHaveBeenCalled();
+  });
+
+  it("puts the card back and says why when the order is not saved", async () => {
+    setup({
+      plans: [strength, unnamed, third],
+      reorder: vi.fn(async () => "Não foi possível salvar."),
+    });
+    moveUp("Terceiro");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível salvar.");
+    expect(names()).toEqual(["Treino de força", "Programa sem nome", "Terceiro"]);
+  });
+
+  it("does not order the part of the list that a search shows", () => {
+    setup();
+    search("força");
+    expect(screen.getByRole("button", { name: "Mover Treino de força" })).toBeDisabled();
   });
 
   it("explains instead of activating a blocked plan and returns focus to the menu", async () => {

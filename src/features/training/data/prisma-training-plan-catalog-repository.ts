@@ -9,6 +9,7 @@ import type {
 import type {
   ActivateTrainingPlanVersionCommand,
   DeleteTrainingPlanCommand,
+  OrderTrainingPlansCommand,
   RenameTrainingPlanCommand,
   RenameTrainingWorkoutCommand,
   TrainingPlanManagementResult,
@@ -46,7 +47,13 @@ export class PrismaTrainingPlanCatalogRepository
     const activeVersionId = await findActiveTrainingPlanVersionId(this.client, workspaceId);
     const owned = await this.client.trainingPlan.findMany({
       where: { workspaceId },
-      select: { planId: true, currentVersionId: true, deletedAt: true, createdAt: true },
+      select: {
+        planId: true,
+        currentVersionId: true,
+        deletedAt: true,
+        createdAt: true,
+        position: true,
+      },
     });
     const currentByPlan = new Map(owned.map((plan) => [plan.planId, plan]));
     const deleted = owned.filter((plan) => plan.deletedAt).map((plan) => plan.planId);
@@ -79,6 +86,7 @@ export class PrismaTrainingPlanCatalogRepository
           active: plan.id === activeVersionId,
           current: currentByPlan.get(plan.planId)?.currentVersionId === plan.id,
           createdAt: currentByPlan.get(plan.planId)?.createdAt.getTime(),
+          position: currentByPlan.get(plan.planId)?.position ?? undefined,
         }),
       ),
     );
@@ -161,16 +169,40 @@ export class PrismaTrainingPlanCatalogRepository
     return { status: "saved" };
   }
 
-  async activateTrainingPlanVersion(
+  activateTrainingPlanVersion(
     input: ActivateTrainingPlanVersionCommand,
+  ): Promise<TrainingPlanManagementResult> {
+    return this.runActivation((transaction) => activateInTransaction(transaction, input));
+  }
+
+  orderTrainingPlans(input: OrderTrainingPlansCommand): Promise<TrainingPlanManagementResult> {
+    const { workspaceId, planIds, activate } = input;
+    return this.runActivation(async (transaction) => {
+      await lockWorkspace(transaction, workspaceId);
+      if (activate) {
+        const result = await activateInTransaction(transaction, {
+          workspaceId,
+          planVersionId: activate,
+        });
+        if (result.status !== "saved" && result.status !== "unchanged") return result;
+      }
+      // One statement for the whole list: a program that is not in it goes back to never ordered.
+      await transaction.$executeRaw`
+        UPDATE training_plan SET position = array_position(${[...planIds]}::text[], plan_id) - 1
+        WHERE workspace_id = ${workspaceId}::uuid`;
+      return { status: "saved" };
+    });
+  }
+
+  private async runActivation(
+    run: (transaction: Prisma.TransactionClient) => Promise<TrainingPlanManagementResult>,
   ): Promise<TrainingPlanManagementResult> {
     // The unique index on the current activation turns a concurrent switch into a retry.
     for (let attempt = 0; ; attempt++) {
       try {
-        return await this.client.$transaction(
-          (transaction) => activateInTransaction(transaction, input),
-          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-        );
+        return await this.client.$transaction(run, {
+          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        });
       } catch (error) {
         const code = readErrorCode(error);
         if (code !== "P2002" && code !== "P2034") throw error;

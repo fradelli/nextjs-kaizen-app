@@ -272,7 +272,6 @@ export function ExercisePicker({
                 type="button"
                 size="sm"
                 variant={tab === value ? "default" : "ghost"}
-                tone="general"
                 aria-pressed={tab === value}
                 onClick={() => setTab(value)}
               >
@@ -354,7 +353,7 @@ export function ExercisePicker({
             <p role="status" className={styles.status}>
               {t("selectedCount", { count: selection.length })}
             </p>
-            <Button type="button" tone="general" disabled={!selection.length} onClick={confirm}>
+            <Button type="button" disabled={!selection.length} onClick={confirm}>
               {mode === "add" ? t("add", { count: selection.length }) : t(mode)}
             </Button>
           </div>

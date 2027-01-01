@@ -25,6 +25,7 @@ export function TrainingExercise({
   saveExerciseAction,
   executionDraft,
   onExecutionDraftChange,
+  disabled = false,
 }: TrainingExerciseProps) {
   const t = useTranslations("training");
 
@@ -101,6 +102,7 @@ export function TrainingExercise({
           <Switch
             className="shrink-0"
             checked={completed}
+            disabled={disabled}
             onClick={() => onExecutionDraftChange?.({ ...executionDraft!, completed: !completed })}
             aria-label={completed ? t("reopenExercise") : t("completeExercise")}
           />
@@ -121,6 +123,7 @@ export function TrainingExercise({
           {local ? (
             <TrainingExerciseComment
               comment={executionDraft?.comment ?? ""}
+              disabled={disabled}
               onSave={(comment) => onExecutionDraftChange?.({ ...executionDraft!, comment })}
             />
           ) : null}

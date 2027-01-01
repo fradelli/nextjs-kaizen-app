@@ -16,6 +16,14 @@ export type ActivateTrainingPlanVersionCommand = Readonly<{
   planVersionId: string;
 }>;
 
+export type OrderTrainingPlansCommand = Readonly<{
+  workspaceId: string;
+  /** Every program of the list, from the top. */
+  planIds: readonly string[];
+  /** The version that becomes the main program in the same save, or `null`. */
+  activate: string | null;
+}>;
+
 export type DeleteTrainingPlanCommand = ActivateTrainingPlanVersionCommand;
 
 export type TrainingPlanManagementResult =
