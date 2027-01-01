@@ -30,6 +30,11 @@ export type PlanListProps = Readonly<{
   rename: (plan: PlanListItem, name: string) => Promise<string | null>;
   /** Returns the message of a failure, or `null` when the plan became active. */
   activate: (plan: PlanListItem) => Promise<string | null>;
+  /**
+   * Saves the order of every plan, from the top, and makes `main` the active one in the same save.
+   * Returns the message of a failure, or `null` when it was saved.
+   */
+  reorder: (planIds: readonly string[], main: PlanListItem | null) => Promise<string | null>;
   /** Shown in the confirmation: what changing the active plan does not touch. */
   activationNote?: string;
   /** Returns the message of a failure, or `null` when the plan was deleted and the page refreshed. */

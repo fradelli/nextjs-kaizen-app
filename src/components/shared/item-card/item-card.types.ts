@@ -39,7 +39,7 @@ export type ItemCardProps = Readonly<{
   /** Makes the name editable in place, with a pencil beside it. */
   rename?: Pick<EditableTextProps, "initiallyEditing" | "label" | "maxLength" | "onSave">;
   /** Lets the person move the card in its `SortableList`. */
-  order?: Readonly<{ index: number }>;
+  order?: Readonly<{ index: number; disabled?: boolean }>;
   /** Each action receives the "⋯" button, so the focus can return to it after a dialog. */
   actions?: Readonly<
     Partial<Record<ItemCardAction, (trigger: RefObject<HTMLButtonElement | null>) => void>>

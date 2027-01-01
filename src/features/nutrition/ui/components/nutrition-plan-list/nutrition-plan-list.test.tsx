@@ -43,6 +43,7 @@ function setup(
     rename: vi.fn(async () => ({ status: renamed })),
     activate: vi.fn(async () => ({ status: "saved" as const })),
     remove: vi.fn(async () => ({ status: removed })),
+    order: vi.fn(async () => ({ status: "saved" as const })),
   };
   render(<NutritionPlanList plans={plans} actions={actions} />);
   return actions;
@@ -62,6 +63,25 @@ function saveName(value: string) {
 }
 
 describe("NutritionPlanList", () => {
+  it("makes the plan moved to the top the main one, with the order of the list", async () => {
+    const actions = setup([
+      plan({ active: true }),
+      plan({ planId: "p2", planVersionId: "v2", name: "Férias" }),
+    ]);
+    fireEvent.keyDown(screen.getByRole("button", { name: "Mover Férias" }), {
+      key: "ArrowUp",
+      altKey: true,
+    });
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Definir como principal" }));
+    await waitFor(() =>
+      expect(actions.order).toHaveBeenCalledExactlyOnceWith({
+        planIds: ["p2", "p1"],
+        activate: "v2",
+      }),
+    );
+  });
+
   it("opens each plan, links Novo programa, and names a plan without a name", () => {
     setup([plan({ active: true }), plan({ planId: "p2", planVersionId: "v2", name: "" })]);
     expect(screen.getByRole("heading", { level: 1, name: "Programas alimentares" })).toBeVisible();

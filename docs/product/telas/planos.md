@@ -2,7 +2,7 @@
 
 - **Tipo:** Produto.
 - **Área:** Autoria de programas.
-- **Tarefas relacionadas:** KZ-E06-T31, KZ-E06-T54, KZ-E10-T15.
+- **Tarefas relacionadas:** KZ-E06-T31, KZ-E06-T54, KZ-E06-T66, KZ-E10-T15.
 
 A click or tap on the card opens the workout. Dragging it from any place but its pencil and its menu changes the order, and the drop opens nothing. The handle does the same by keyboard, and the “⋯” menu has “Duplicar”, “Mover para cima”, “Mover para baixo”, and “Excluir”. There are no arrow buttons and no separate buttons to open or reuse a workout.
 
@@ -10,7 +10,14 @@ Proposta de produto para implementação. Complementa o [modelo de treino](../..
 
 ## 1. Entrar, escolher e administrar
 
-Entrada proposta: **Programas** na navegação principal, rota /programs. A lista abre mesmo sem programa principal. Com lista vazia, apresenta “Novo programa”. Com dados, exibe primeiro o principal e depois os demais do mais recente ao mais antigo; “Arquivados” abre a lista recolhida. Cada card mostra nome, quantidade de treinos e estado. O clique abre o programa. “Novo programa” cria e salva o card na lista com o primeiro nome livre entre “Programa 1”, “Programa 2” e assim por diante. O título fica selecionado para edição. Enter ou sair do campo confirma. Esc conserva o nome sugerido. O primeiro programa criado vira o principal automaticamente. Cada novo programa entra na segunda posição e preserva o principal.
+**Order of the programs (owner decision, 2026-12-31, KZ-E06-T66).** The cards of the programs move as the cards of the workouts do: by dragging the card, by keyboard on the handle, and from the "⋯" menu. It works the same for training and nutrition.
+
+- The order is saved at once and stays after a reload, a rename, and a save. A new program enters right below the main one.
+- The program left at the top becomes the main one, after the confirmation that names the one it replaces. Giving up returns the card to its place.
+- A nutrition program that is not complete cannot be the main one. The drop at the top says why, and the card returns.
+- During a search the cards do not move, because the list is not complete.
+
+Entrada proposta: **Programas** na navegação principal, rota /programs. A lista abre mesmo sem programa principal. Com lista vazia, apresenta “Novo programa”. Com dados, exibe primeiro o principal e depois os demais na ordem da pessoa (KZ-E06-T66); “Arquivados” abre a lista recolhida. Cada card mostra nome, quantidade de treinos e estado. O clique abre o programa. “Novo programa” cria e salva o card na lista com o primeiro nome livre entre “Programa 1”, “Programa 2” e assim por diante. O título fica selecionado para edição. Enter ou sair do campo confirma. Esc conserva o nome sugerido. O primeiro programa criado vira o principal automaticamente. Cada novo programa entra na segunda posição e preserva o principal.
 
 | Ação | Resultado esperado |
 |---|---|

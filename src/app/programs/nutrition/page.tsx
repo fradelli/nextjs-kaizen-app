@@ -5,6 +5,7 @@ import { NutritionPlanList } from "@/features/nutrition/ui/components/nutrition-
 import {
   activateNutritionPlanAction,
   deleteNutritionPlanAction,
+  orderNutritionPlansAction,
   renameNutritionPlanAction,
 } from "./nutrition-plan-actions";
 
@@ -19,6 +20,7 @@ export default async function NutritionPlansPage() {
         rename: renameNutritionPlanAction,
         activate: activateNutritionPlanAction,
         remove: deleteNutritionPlanAction,
+        order: orderNutritionPlansAction,
       }}
     />
   );

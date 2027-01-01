@@ -210,7 +210,9 @@ export function ProgramEditor({
           />
         }
         titleExtras={snapshot?.active ? <Badge variant="success">{tPlans("active")}</Badge> : null}
-        description={tCard("facts.workouts", { count: composition.workouts.length })}
+        description={tCard("facts.workouts", {
+          count: composition.workouts.filter((workout) => workout.role === "main").length,
+        })}
       />
       <ProgramEditorNotices program={program} />
       <section className={programEditorStyles.section} aria-labelledby="program-editor-workouts">

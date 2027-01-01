@@ -1,3 +1,4 @@
+import { comparePlansForList } from "@/features/plans/domain/plan-order.rules";
 import type { TrainingPlanSummarySnapshot } from "../domain/training-day.types";
 import type { TrainingPlanListItemDto } from "./training-dto";
 import type { TrainingPlanCatalogRepository } from "./training-repository";
@@ -8,8 +9,7 @@ export type ListTrainingPlansDependencies = Readonly<{
 }>;
 
 /**
- * One entry per plan, shown through the composition it shows now: the active plan first, then the
- * newest plans.
+ * One entry per plan, shown through the composition it shows now, in the order of the list.
  */
 export async function listTrainingPlans(
   dependencies: ListTrainingPlansDependencies,
@@ -19,7 +19,7 @@ export async function listTrainingPlans(
   return Object.freeze(
     groupTrainingPlanVersions(versions)
       .map((group) => pickDisplayedVersion(group))
-      .sort(compareTrainingPlansForList)
+      .sort(comparePlansForList)
       .map((plan) =>
         Object.freeze({
           id: plan.databaseId,
@@ -71,16 +71,4 @@ export function compareVersionsFromNewest(
   right: Readonly<{ version: string }>,
 ): number {
   return right.version.localeCompare(left.version, undefined, { numeric: true });
-}
-
-function compareTrainingPlansForList(
-  left: TrainingPlanSummarySnapshot,
-  right: TrainingPlanSummarySnapshot,
-): number {
-  return (
-    Number(right.active) - Number(left.active) ||
-    (right.createdAt ?? 0) - (left.createdAt ?? 0) ||
-    right.planId.localeCompare(left.planId) ||
-    compareVersionsFromNewest(left, right)
-  );
 }

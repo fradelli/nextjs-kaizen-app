@@ -1,3 +1,4 @@
+import { comparePlansForList } from "@/features/plans/domain/plan-order.rules";
 import {
   normalizeNutritionPlanComposition,
   nutritionPlanLimits,
@@ -10,6 +11,7 @@ import type {
   NutritionPlanDependencies,
   DeleteNutritionPlanResult,
   NutritionPlanListItem,
+  OrderNutritionPlansInput,
   RenameNutritionPlanResult,
   SaveNutritionPlanResult,
 } from "./nutrition-plan.types";
@@ -104,15 +106,13 @@ export async function getNutritionPlanComposition(
   });
 }
 
-/** The plans of the workspace, the active one first. */
+/** The plans of the workspace, in the order of the list. */
 export async function listNutritionPlans(
   dependencies: NutritionPlanDependencies,
 ): Promise<readonly NutritionPlanListItem[]> {
   const { workspaceId } = dependencies.resolveWorkspace();
   const plans = await dependencies.repository.listNutritionPlans(workspaceId);
-  return Object.freeze(
-    [...plans].sort((left, right) => Number(right.active) - Number(left.active)),
-  );
+  return Object.freeze([...plans].sort(comparePlansForList));
 }
 
 /** Make the plan version the only active nutrition plan of the workspace. */
@@ -126,6 +126,17 @@ export async function activateNutritionPlan(
     workspaceId,
     planVersionId: input.planVersionId,
   });
+}
+
+/** Save the order of the list and, with `activate`, make that version the main plan, together. */
+export async function orderNutritionPlans(
+  dependencies: NutritionPlanDependencies,
+  input: OrderNutritionPlansInput,
+): Promise<ActivateNutritionPlanResult> {
+  if (input.activate !== null && !uuidPattern.test(input.activate)) return { status: "invalid" };
+  if (new Set(input.planIds).size !== input.planIds.length) return { status: "invalid" };
+  const { workspaceId } = dependencies.resolveWorkspace();
+  return dependencies.repository.orderNutritionPlans({ workspaceId, ...input });
 }
 
 function invalid(field: string): SaveNutritionPlanResult {

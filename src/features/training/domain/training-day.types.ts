@@ -89,6 +89,8 @@ export type TrainingPlanSnapshot = Readonly<{
 
 export type TrainingPlanSummarySnapshot = Readonly<{
   createdAt?: number;
+  /** Missing while the person never ordered the plan. */
+  position?: number;
   databaseId: string;
   planId: string;
   /** Name the workspace gave the plan, or `null` until it is renamed. */

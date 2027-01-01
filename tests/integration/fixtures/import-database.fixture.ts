@@ -144,6 +144,7 @@ export async function withImportDatabase(
       ["20261225010000_hide_deleted_plans", undefined],
       ["20261230010000_catalog_program_runs", undefined],
       ["20261230020000_catalog_import_source", undefined],
+      ["20270101010000_plan_position", undefined],
     ] as const;
     for (const [name, before] of lastMigrations) {
       if (before) await before(admin);

@@ -6,6 +6,7 @@ import { PlanList } from "@/components/shared/plan-list/plan-list";
 import { trainingPlanNameMaxLength } from "@/features/training/application/manage-training-plans";
 import { useTrainingNameSaver } from "@/features/training/ui/hooks/use-training-name-save/use-training-name-save";
 import { useTrainingPlanCommand } from "@/features/training/ui/hooks/use-training-plan-command/use-training-plan-command";
+import { trainingPlanFailureMessageKey } from "@/features/training/ui/lib/training-plan-feedback";
 import { useTrainingPlanActivation } from "@/features/training/ui/hooks/use-training-plan-activation/use-training-plan-activation";
 import type { TrainingPlanListProps } from "./training-plan-list.types";
 
@@ -37,6 +38,12 @@ export function TrainingPlanList({ plans, actions, createPlan }: TrainingPlanLis
       activate={(plan) => activate(plan.planVersionId)}
       activationNote={t("activateHistory")}
       remove={(plan) => remove({ planVersionId: plan.planVersionId })}
+      reorder={async (planIds, main) => {
+        const failure = trainingPlanFailureMessageKey(
+          await actions.order({ planIds, activate: main?.planVersionId ?? null }),
+        );
+        return failure ? t(failure) : null;
+      }}
       deletionNote={t("deleteHistory")}
     />
   );

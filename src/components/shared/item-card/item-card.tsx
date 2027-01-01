@@ -155,7 +155,7 @@ export function ItemCard({
   }
 
   return order ? (
-    <SortableRow id={id} index={order.index} name={shownName} disabled={locked}>
+    <SortableRow id={id} index={order.index} name={shownName} disabled={locked || order.disabled}>
       {renderCard}
     </SortableRow>
   ) : (

@@ -3,12 +3,14 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
+import { readPlanPositions, savePlanPositions } from "@/lib/db/plan-positions";
 import type {
   ActivateNutritionPlanResult,
   DeleteNutritionPlanResult,
   NutritionPlanCompositionSnapshot,
   NutritionPlanListItem,
   NutritionPlanRepository,
+  OrderNutritionPlansInput,
   SaveNutritionPlanCommand,
   SaveNutritionPlanResult,
 } from "../application/nutrition-plan.types";
@@ -53,10 +55,10 @@ export class PrismaNutritionPlanRepository implements NutritionPlanRepository {
     // A deleted plan leaves the list; its versions stay for the meals recorded with them.
     const plans = await this.client.nutritionPlan.findMany({
       where: { workspaceId, deletedAt: null },
-      orderBy: { createdAt: "asc" },
       include: { currentVersion: { include: versionInclude } },
     });
     const active = await findActiveVersion(this.client, workspaceId);
+    const positions = await readPlanPositions(this.client, { workspaceId, domain: "nutrition" });
     return Object.freeze(
       plans.map((plan) => {
         const composition = mapComposition(plan.currentVersion, plan.name ?? "");
@@ -69,6 +71,8 @@ export class PrismaNutritionPlanRepository implements NutritionPlanRepository {
           dayTypeCount: composition.dayTypes.length,
           mealCount: composition.meals.length,
           activatable: meetsNutritionPlanActivationMinimum(composition),
+          createdAt: plan.createdAt.getTime(),
+          position: positions.get(plan.planId),
         });
       }),
     );
@@ -105,30 +109,32 @@ export class PrismaNutritionPlanRepository implements NutritionPlanRepository {
   async activateNutritionPlan(
     input: Readonly<{ workspaceId: string; planVersionId: string }>,
   ): Promise<ActivateNutritionPlanResult> {
+    return this.client.$transaction((transaction) => activateInTransaction(transaction, input));
+  }
+
+  async orderNutritionPlans(
+    input: OrderNutritionPlansInput & Readonly<{ workspaceId: string }>,
+  ): Promise<ActivateNutritionPlanResult> {
+    const { workspaceId, planIds, activate } = input;
     return this.client.$transaction(async (transaction) => {
-      await lockWorkspace(transaction, input.workspaceId);
-      const version = await transaction.nutritionPlanVersion.findUnique({
-        where: { workspaceId_id: { workspaceId: input.workspaceId, id: input.planVersionId } },
-        select: { id: true, planId: true },
+      await lockWorkspace(transaction, workspaceId);
+      if (activate) {
+        const result = await activateInTransaction(transaction, {
+          workspaceId,
+          planVersionId: activate,
+        });
+        if (result.status !== "saved" && result.status !== "unchanged") return result;
+      }
+      const owned = await transaction.nutritionPlan.findMany({
+        where: { workspaceId, planId: { in: [...planIds] } },
+        select: { planId: true },
       });
-      if (
-        !version ||
-        (await isNutritionPlanDeleted(transaction, input.workspaceId, version.planId))
-      )
-        return { status: "not_found" };
-      const content = await transaction.nutritionPlanVersion.findUniqueOrThrow({
-        where: { workspaceId_id: { workspaceId: input.workspaceId, id: version.id } },
-        include: versionInclude,
-      });
-      if (!meetsNutritionPlanActivationMinimum(mapComposition(content, "")))
-        return { status: "incomplete" };
-      const changed = await activateVersion(transaction, input.workspaceId, version.id, new Date());
-      if (!changed) return { status: "unchanged" };
-      // A plan never edited in the app shows the version activated last, as the import does.
-      await transaction.nutritionPlan.updateMany({
-        where: { workspaceId: input.workspaceId, planId: version.planId, revision: 0 },
-        data: { currentVersionId: version.id, updatedAt: new Date() },
-      });
+      const known = new Set(owned.map((plan) => plan.planId));
+      await savePlanPositions(
+        transaction,
+        { workspaceId, domain: "nutrition" },
+        planIds.filter((planId) => known.has(planId)),
+      );
       return { status: "saved" };
     });
   }
@@ -163,6 +169,33 @@ export class PrismaNutritionPlanRepository implements NutritionPlanRepository {
       return { status: "saved" };
     });
   }
+}
+
+async function activateInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: Readonly<{ workspaceId: string; planVersionId: string }>,
+): Promise<ActivateNutritionPlanResult> {
+  await lockWorkspace(transaction, input.workspaceId);
+  const version = await transaction.nutritionPlanVersion.findUnique({
+    where: { workspaceId_id: { workspaceId: input.workspaceId, id: input.planVersionId } },
+    select: { id: true, planId: true },
+  });
+  if (!version || (await isNutritionPlanDeleted(transaction, input.workspaceId, version.planId)))
+    return { status: "not_found" };
+  const content = await transaction.nutritionPlanVersion.findUniqueOrThrow({
+    where: { workspaceId_id: { workspaceId: input.workspaceId, id: version.id } },
+    include: versionInclude,
+  });
+  if (!meetsNutritionPlanActivationMinimum(mapComposition(content, "")))
+    return { status: "incomplete" };
+  const changed = await activateVersion(transaction, input.workspaceId, version.id, new Date());
+  if (!changed) return { status: "unchanged" };
+  // A plan never edited in the app shows the version activated last, as the import does.
+  await transaction.nutritionPlan.updateMany({
+    where: { workspaceId: input.workspaceId, planId: version.planId, revision: 0 },
+    data: { currentVersionId: version.id, updatedAt: new Date() },
+  });
+  return { status: "saved" };
 }
 
 async function saveInTransaction(
