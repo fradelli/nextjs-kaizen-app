@@ -108,6 +108,54 @@ test("mouse: a program keeps its new place, and the one dropped at the top becom
   expect(page.url()).toBe(url);
 });
 
+test("the page, its scroll, and its cards stay while a program moves and becomes the main one", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 800, height: 420 });
+  await page.goto("/programs");
+  await expect.poll(() => orderOf(plans(page))).toEqual(initial);
+  await page.evaluate(() => scrollTo(0, 80));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(80);
+  const kept = await page.evaluateHandle(() => {
+    const busy: string[] = [];
+    new MutationObserver(() => {
+      if (document.querySelector('main [aria-busy="true"], [data-slot*="skeleton"]'))
+        busy.push("loading");
+    }).observe(document.body, { childList: true, subtree: true, attributes: true });
+    return { busy, elements: [...document.querySelectorAll("main, main input, main ul > li")] };
+  });
+  const url = page.url();
+  const expectSameScreen = async () => {
+    const now = await kept.evaluate(({ busy, elements }) => ({
+      busy,
+      count: elements.length,
+      connected: elements.filter((element) => element.isConnected).length,
+      scroll: scrollY,
+    }));
+    expect(now).toEqual({ busy: [], count: now.count, connected: now.count, scroll: 80 });
+    expect(now.count).toBeGreaterThan(initial.length);
+    expect(page.url()).toBe(url);
+  };
+
+  await hold(page, await centerOf(plans(page).nth(2)), await topOf(plans(page).nth(1)));
+  await page.mouse.up();
+  await expect.poll(() => orderOf(plans(page))).toEqual([initial[0], initial[2], initial[1]]);
+  await expect
+    .poll(() => db.trainingPlan.count({ where: { workspaceId, position: { not: null } } }))
+    .toBeGreaterThanOrEqual(3);
+  await expectSameScreen();
+
+  await hold(page, await centerOf(plans(page).nth(1)), await topOf(plans(page).first()));
+  await page.mouse.up();
+  await question(page, "Programa antigo")
+    .getByRole("button", { name: "Definir como principal" })
+    .click();
+  await expect(question(page, "Programa antigo")).toHaveCount(0);
+  await expect(plans(page).first()).toContainText("Principal");
+  expect(await orderOf(plans(page))).toEqual([initial[2], initial[0], initial[1]]);
+  await expectSameScreen();
+});
+
 test("keyboard and menu: a program moves and asks at the top as the drag does", async ({
   page,
 }) => {
