@@ -50,9 +50,7 @@ export function NutritionDayTypeChoice({
             key={dayType.dayTypeDefinitionId}
             type="button"
             size="sm"
-            {...(dayType.dayTypeDefinitionId === chosen
-              ? { tone: "general" as const, variant: "default" as const }
-              : { variant: "outline" as const })}
+            variant={dayType.dayTypeDefinitionId === chosen ? "default" : "outline"}
             aria-pressed={dayType.dayTypeDefinitionId === chosen}
             disabled={pending || (frozen && dayType.dayTypeDefinitionId !== chosen)}
             onClick={() => choose(dayType.dayTypeDefinitionId)}

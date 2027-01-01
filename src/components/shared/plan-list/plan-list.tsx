@@ -111,12 +111,12 @@ export function PlanList({
           />
         </InputGroup>
         {createPlan ? (
-          <Button type="button" tone="general" disabled={creating} onClick={create}>
+          <Button type="button" disabled={creating} onClick={create}>
             <Plus aria-hidden />
             {t("newPlan")}
           </Button>
         ) : newPlanHref ? (
-          <Button tone="general" asChild>
+          <Button asChild>
             <Link href={newPlanHref}>
               <Plus aria-hidden />
               {t("newPlan")}
@@ -124,7 +124,7 @@ export function PlanList({
           </Button>
         ) : (
           <>
-            <Button tone="general" disabled aria-describedby={`${id}-new-unavailable`}>
+            <Button disabled aria-describedby={`${id}-new-unavailable`}>
               <Plus aria-hidden />
               {t("newPlan")}
             </Button>

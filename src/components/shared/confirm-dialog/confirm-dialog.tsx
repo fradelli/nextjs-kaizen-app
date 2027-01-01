@@ -24,7 +24,7 @@ export function ConfirmDialog({
   pendingLabel,
   cancelLabel,
   alternative,
-  tone = "general",
+  tone,
   pending = false,
   error,
   form,

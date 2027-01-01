@@ -68,12 +68,7 @@ export function NutritionOptionCard(props: NutritionOptionCardProps) {
             </fieldset>
             {locked ? null : (
               <>
-                <Button
-                  type="button"
-                  tone="general"
-                  className="self-start"
-                  onClick={props.onAddFood}
-                >
+                <Button type="button" className="self-start" onClick={props.onAddFood}>
                   <Plus aria-hidden />
                   {t("addFood")}
                 </Button>

@@ -28,7 +28,6 @@ export function TrainingActivityEditor(props: TrainingActivityEditorProps) {
   return (
     <>
       <Button
-        tone={activity ? undefined : "general"}
         ref={triggerRef}
         type="button"
         size={triggerLabel ? "sm" : "icon"}

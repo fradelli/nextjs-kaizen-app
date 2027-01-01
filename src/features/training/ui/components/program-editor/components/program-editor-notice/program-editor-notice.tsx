@@ -22,7 +22,7 @@ export function ProgramEditorNotice({
       <Alert role="status">
         <AlertDescription className={programEditorStyles.alert}>
           <span>{notice.stale ? t("draftStale") : t("draftFound")}</span>
-          <Button type="button" tone="general" size="sm" onClick={onRestore}>
+          <Button type="button" size="sm" onClick={onRestore}>
             {t("restoreDraft")}
           </Button>
           <Button type="button" size="sm" variant="ghost" onClick={onDiscard}>

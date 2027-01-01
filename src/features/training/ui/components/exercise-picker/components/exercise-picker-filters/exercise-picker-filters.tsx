@@ -109,7 +109,7 @@ export function ExercisePickerFilters({
           <Button type="button" variant="outline" onClick={onClose}>
             {t("cancel")}
           </Button>
-          <Button type="button" tone="general" onClick={() => onApply(draft)}>
+          <Button type="button" onClick={() => onApply(draft)}>
             {t("apply")}
           </Button>
         </DialogFooter>

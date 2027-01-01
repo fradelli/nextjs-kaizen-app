@@ -20,7 +20,7 @@ Usar IBM Plex Sans em textos, campos e controles, Figtree nos títulos e Lucide 
 
 Usar `Button`, `PendingButton` e `NavigationItem` do pacote. A variante padrão do Mira mede 28 px de altura e a variante `icon` mede 28 × 28 px. O aplicativo escolhe a variante e posiciona o controle no layout. Altura, padding, fonte, raio e tamanho dos ícones vêm da receita. Controles só com ícone precisam de nome acessível e espaço suficiente para acionar cada alvo por toque.
 
-Na prévia local, a propriedade `tone` de Button e PendingButton usa os tons `neutral`, `general`, `navigation`, `start`, `warm`, `cool` e `danger`. A folha de estilos de `@fradelli/ui` exporta fundo, borda, hover e foco de cada tom. NavigationItem aplica o tom de navegação quando o link tem `aria-current="page"`. Hoje e o seletor de visão usam `neutral`, as setas combinam `neutral` com `ghost` e o botão de adicionar usa `general`.
+Na prévia local, a propriedade `tone` de Button e PendingButton usa os tons `neutral`, `general`, `navigation`, `start`, `warm`, `cool` e `danger`. A folha de estilos de `@fradelli/ui` exporta fundo, borda, hover e foco de cada tom. NavigationItem aplica o tom de navegação quando o link tem `aria-current="page"`. Hoje e o seletor de visão usam `neutral`, as setas combinam `neutral` com `ghost`. O Kaizen não usa `general` nem `start`: veja [Buttons](#buttons--2027-01-01).
 
 ## Tema escuro e cores semânticas
 
@@ -30,8 +30,6 @@ Usar grafite próximo de `#191919` no fundo e superfícies discretas para agrupa
 | --- | --- | --- | --- | --- | --- |
 | control.neutral | Hoje e seletor | #29292C | #202023 | #343438 | #A7A7AE |
 | navigation.selected | Seção principal ativa | Neutro primário | Neutro primário escurecido em 12% | Neutro primário escurecido em 6% | Token de anel de foco |
-| action.general | Adicionar e voltar | #BCA7E8 | #8D7DAE | #C8B7ED | #E6DAFF |
-| action.start | Iniciar treino | #A8D5BA | #7EA08C | #B6DDC6 | #DCF4E5 |
 | phase.warmup | Aquecimento | #E5BA9C | #AC8C75 | #EAC6AD | #FBE3D2 |
 | phase.training | Treino principal | #A9C5E8 | #7F94AE | #B8CFED | #DEEBFF |
 | action.destructive | Confirmar exclusão ou descarte | #E8A0A6 | #AE787D | #EDB1B6 | #FFDBDE |
@@ -71,8 +69,21 @@ Approved by the owner on 2026-12-30.
 - `EllipsisVertical` opens the actions of one item or page, through `MoreActionsMenu`.
 - `Menu` (hamburger) only opens hidden app navigation. Kaizen has none, because its navigation is always visible.
 - A choice of value uses `ChevronDown` or the value itself. A side panel uses an icon of the panel or its content.
-- `ArrowBigLeft` marks every way back, through `BackButton`.
+- `ArrowLeft` marks every way back, through `BackButton`.
 - `GripVertical` tells that a card can be dragged, on the handle of `SortableRow`. The handle also takes the keyboard.
+
+### Buttons — 2027-01-01
+
+Approved by the owner on 2027-01-01 (KZ-E10-T17). The buttons follow the shadcn Mira recipe and look like the bottom navigation.
+
+- The main action is light: `Button` with `variant="default"` and no `tone`. No button is purple or green.
+- The selected answer of a switch, a tab, or a group is light too, as the current page in the navigation.
+- Back and the other icon actions at the top of a page are transparent: `variant="ghost"` and `size="icon"`.
+- The top of a workout shows only icons, at every width, and one light button: start, finish, or continue.
+- While a workout runs, "Editar" and "Descartar treino" are in the "⋯" menu. Before the start, "Editar" is the pencil.
+- Save, cancel, and add keep their text, because an icon alone does not say what it saves or adds.
+- `tone="danger"` is for an action that loses something.
+- An icon-only button has an accessible name and a `ControlTooltip`.
 
 ## Barra persistente de execução — decisão de 13/11/2026
 

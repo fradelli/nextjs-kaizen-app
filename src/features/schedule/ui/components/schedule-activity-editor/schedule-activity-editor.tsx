@@ -132,7 +132,7 @@ export function ScheduleActivityEditor({
               {t("delete")}
             </Button>
           )}
-          <Button type="submit" tone="general" disabled={pending}>
+          <Button type="submit" disabled={pending}>
             {t(activity ? "save" : "add")}
           </Button>
         </div>

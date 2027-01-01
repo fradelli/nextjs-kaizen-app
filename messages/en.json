@@ -445,7 +445,7 @@
     "openPlans": "Open Programs"
   },
   "workoutRun": {
-    "paused": "Workout paused. Continue to record the sets.",
+    "paused": "Paused. Continue to record.",
     "saving": "Saving…",
     "scopeQuestion": "What you already recorded in this workout does not change.",
     "scopeToday": "This workout only",

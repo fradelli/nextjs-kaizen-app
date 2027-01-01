@@ -16,7 +16,6 @@ export function TrainingSetAdd({ disabled, onAdd }: TrainingSetAddProps) {
     <>
       <Button
         type="button"
-        tone="general"
         disabled={disabled}
         data-no-drag
         onClick={() => {

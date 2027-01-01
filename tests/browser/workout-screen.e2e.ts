@@ -361,6 +361,8 @@ for (const origin of origins) {
     page,
   }) => {
     await openWorkout(page, origin);
+    // The narrow header has the least room for the line of the pause.
+    await page.setViewportSize({ width: 375, height: 800 });
     await expect(page.getByRole("button", { name: "Pausar treino" })).toHaveCount(0);
     await startButton(page).click();
     await expect.poll(async () => (await runs()).length).toBe(1);

@@ -55,7 +55,6 @@ export function PlanActivateDialog({
       confirmLabel={t("confirm")}
       pendingLabel={t("confirming")}
       cancelLabel={t("cancel")}
-      tone="start"
       pending={pending}
       error={error}
       restoreFocusRef={restoreFocusRef}

@@ -20,7 +20,6 @@ export function PlanDomainSwitch({ current }: PlanDomainSwitchProps) {
           asChild
           size="sm"
           variant={domain.key === current ? "default" : "ghost"}
-          tone="general"
         >
           <Link href={domain.href} aria-current={domain.key === current ? "page" : undefined}>
             {t(domain.key)}

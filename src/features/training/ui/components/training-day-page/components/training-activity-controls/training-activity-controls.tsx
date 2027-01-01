@@ -172,7 +172,6 @@ export function TrainingActivityControls({
                 type="button"
                 variant={showLabel && status === "in_progress" ? "default" : "ghost"}
                 size="icon"
-                tone={showLabel ? undefined : "start"}
                 aria-label={t("finishNamedActivity", { name: activity.name })}
                 aria-busy={preparing || undefined}
                 onClick={openCompletion}

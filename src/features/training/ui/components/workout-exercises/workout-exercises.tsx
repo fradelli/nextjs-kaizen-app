@@ -145,7 +145,6 @@ export function WorkoutExercises({
         <Button
           ref={addRef}
           type="button"
-          tone="general"
           disabled={disabled}
           onClick={() => setPicker({ mode: "add" })}
         >

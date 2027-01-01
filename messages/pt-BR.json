@@ -445,7 +445,7 @@
     "openPlans": "Abrir Programas"
   },
   "workoutRun": {
-    "paused": "Treino pausado. Continue para registrar as séries.",
+    "paused": "Pausado. Continue para registrar.",
     "saving": "Salvando…",
     "scopeQuestion": "O que você já registrou neste treino não muda.",
     "scopeToday": "Somente neste treino",
