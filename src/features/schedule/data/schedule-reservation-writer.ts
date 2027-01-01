@@ -8,7 +8,6 @@ import { plannedEnd, reservationPreview } from "../domain/reservation-preview";
 import { isQuarterHour } from "../domain/schedule-time";
 import { readLinkedItems, receivingBlock, touchBlocks } from "./schedule-activity-links";
 import { createActivity } from "./schedule-activity-writer";
-import { recordReservationRows } from "./schedule-history";
 import {
   activeActivity,
   activeList,
@@ -73,22 +72,16 @@ export async function reserve(
     ),
   );
   if (preview.error) throw new ScheduleMutationError("invalid", preview.error);
-  const placement = await tx.todoPlacementVersion.findFirstOrThrow({
-    where: { workspaceId, todoId: todo.id },
-    orderBy: { effectiveFrom: "desc" },
-  });
   const row = await tx.todoReservation.create({
     data: {
       workspaceId,
       todoId: todo.id,
-      placementVersionId: placement.id,
       parentActivityId: block.id,
       startsAt,
       endsAt: preview.end,
       colorKey: block.tag?.colorKey ?? null,
     },
   });
-  await recordReservationRows(tx, workspaceId, [row]);
   const affected = new AffectedDates();
   await touchBlocks(context, [block.id], affected);
   affected.addInterval(row);
@@ -123,7 +116,6 @@ export async function placeReservation(
       revision: { increment: 1 },
     },
   });
-  await recordReservationRows(tx, workspaceId, [updated]);
   const affected = new AffectedDates();
   await touchBlocks(context, [row.parentActivityId, parentActivityId], affected);
   affected.addInterval(row);
@@ -152,7 +144,6 @@ export async function removeReservation(
     where: { workspaceId_id: { workspaceId, id: row.id } },
     data: { removedAt: now, parentActivityId: null, revision: { increment: 1 } },
   });
-  await recordReservationRows(tx, workspaceId, [removed]);
   const affected = new AffectedDates();
   await touchBlocks(context, [row.parentActivityId], affected);
   affected.addInterval(row);

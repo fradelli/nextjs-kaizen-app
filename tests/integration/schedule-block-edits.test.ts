@@ -108,9 +108,7 @@ describe("schedule block edits", () => {
     withAgendaDatabase(async (db) => {
       const { update, readBlock, readDaily, readReservation, parent } = await setupBlock(db);
       const before = await readBlock();
-      const countHistory = (entityId: string) =>
-        db.agendaActivityRevision.count({ where: { entityId } });
-      const history = await countHistory(parent.id);
+      const daily = await readDaily();
       expect(await update(at("14:00"), at("16:15"), "shift")).toEqual({
         status: "invalid",
         code: "occupied",
@@ -121,9 +119,8 @@ describe("schedule block edits", () => {
         revision: before.revision + 1,
         affectedDates: ["2026-11-17"],
       });
-      expect(await countHistory(parent.id)).toBe(history + 1);
-      expect(await countHistory((await readDaily()).id)).toBe(1);
       expect(await readDaily()).toMatchObject({
+        revision: daily.revision + 1,
         parentActivityId: parent.id,
         startsAt: new Date(at("16:00")),
         endsAt: new Date(at("16:30")),

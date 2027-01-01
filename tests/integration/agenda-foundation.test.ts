@@ -12,14 +12,6 @@ describe("agenda foundation on PostgreSQL", () => {
       const task = await db.todo.create({
         data: { workspaceId: workspace.id, listId: list.id, title: "Revisar PR" },
       });
-      const placement = await db.todoPlacementVersion.create({
-        data: {
-          workspaceId: workspace.id,
-          todoId: task.id,
-          listId: list.id,
-          effectiveFrom: new Date("2026-11-16T00:00:00Z"),
-        },
-      });
       const parent = await db.agendaActivity.create({
         data: {
           workspaceId: workspace.id,
@@ -31,7 +23,6 @@ describe("agenda foundation on PostgreSQL", () => {
       const reservation = {
         workspaceId: workspace.id,
         todoId: task.id,
-        placementVersionId: placement.id,
         parentActivityId: parent.id,
         startsAt: new Date("2026-11-17T12:30:00Z"),
         endsAt: new Date("2026-11-17T13:00:00Z"),

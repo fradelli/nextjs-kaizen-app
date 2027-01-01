@@ -1,6 +1,5 @@
 import "server-only";
 import { contains } from "../domain/schedule-time";
-import { recordActivityRows } from "./schedule-history";
 import type { AffectedDates } from "./schedule-write.utils";
 import { activeActivity, ensure, ensureRevision, type WriteContext } from "./schedule-write.utils";
 
@@ -117,6 +116,5 @@ export async function touchBlocks(
     where: { workspaceId, id: { in: [...blockIds].sort() } },
     data: { revision: { increment: 1 } },
   });
-  await recordActivityRows(tx, workspaceId, blocks);
   blocks.forEach((block) => affected.addInterval(block));
 }

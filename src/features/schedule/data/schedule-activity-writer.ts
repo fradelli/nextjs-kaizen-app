@@ -1,7 +1,6 @@
 import "server-only";
 import type { ScheduleCommandOf, ScheduleSaved } from "../application/schedule-command";
 import { contains, isMove, isQuarterHour, type Interval } from "../domain/schedule-time";
-import { recordActivityRows, recordReservationRows } from "./schedule-history";
 import {
   ensureContainedItemsFit,
   ensureNoLinkedItems,
@@ -36,7 +35,6 @@ export async function createActivity(
       ...(await readTag(context, command.tagId)),
     },
   });
-  await recordActivityRows(tx, workspaceId, [activity]);
   const affected = new AffectedDates();
   affected.addActivity(activity);
   return affected.saved(activity);
@@ -68,7 +66,6 @@ export async function updateActivity(
       revision: { increment: 1 },
     },
   });
-  await recordActivityRows(tx, workspaceId, [updated]);
   await touchBlocks(context, [activity.parentActivityId], affected);
   affected.addActivity(updated);
   return affected.saved(updated);
@@ -112,7 +109,6 @@ export async function deleteActivity(
     where: { workspaceId_id: { workspaceId, id: activity.id } },
     data: { removedAt: now, revision: { increment: 1 } },
   });
-  await recordActivityRows(tx, workspaceId, [removed]);
   await touchBlocks(context, [activity.parentActivityId], affected);
   return affected.saved(removed);
 }
@@ -135,7 +131,6 @@ async function moveWithLinkedItems(
     where: { workspaceId_id: { workspaceId, id: activity.id } },
     data: { ...moved, revision: { increment: 1 } },
   });
-  await recordActivityRows(tx, workspaceId, [updated]);
   await touchBlocks(context, [activity.parentActivityId], affected);
   return updated;
 }
@@ -189,7 +184,6 @@ async function changeLinkedItems(
         revision: { increment: 1 },
       },
     });
-    await recordReservationRows(tx, workspaceId, [updated]);
     affected.addInterval(row);
     affected.addInterval(updated);
   }
@@ -208,7 +202,6 @@ async function changeLinkedItems(
         revision: { increment: 1 },
       },
     });
-    await recordActivityRows(tx, workspaceId, [updated]);
     affected.addInterval(row);
     affected.addInterval(updated);
   }

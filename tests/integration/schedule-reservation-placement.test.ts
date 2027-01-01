@@ -105,7 +105,6 @@ describe("one reservation", () => {
       expect(await reservation(db, first)).toMatchObject({
         id: first,
         todoId: task.id,
-        placementVersionId: before.held.placementVersionId,
         parentActivityId: parent.id,
         colorKey: before.held.colorKey,
         startsAt: new Date("2026-11-17T13:30:00Z"),
@@ -121,14 +120,11 @@ describe("one reservation", () => {
       expect(await reservation(db, second)).toEqual(before.sibling);
       // The checkbox belongs to the task, which the edit does not touch.
       expect(await db.todo.findUniqueOrThrow({ where: { id: task.id } })).toEqual(before.todo);
-      const history = () => db.todoReservationRevision.count({ where: { entityId: first } });
-      expect(await history()).toBe(2);
 
       // A retry after a lost response returns the first result and changes nothing.
       expect(await repo.execute(command)).toEqual(result);
       expect((await reservation(db, first)).revision).toBe(before.held.revision + 1);
       expect((await activity(db, parent.id)).revision).toBe(block1.revision);
-      expect(await history()).toBe(2);
     }));
 
   it("refuses occupied time, a time outside the block, a nested block, and stale revisions", () =>
@@ -272,7 +268,7 @@ describe("one reservation", () => {
       ).toBe(1);
     }));
 
-  it("rolls back the reservation, its history, and the receipt when the block update fails", () =>
+  it("rolls back the reservation and the receipt when the block update fails", () =>
     withAgendaDatabase(async (db) => {
       const schedule = await setupReservations(db);
       const { parent, first } = schedule;
@@ -292,7 +288,6 @@ describe("one reservation", () => {
         FOR EACH ROW EXECUTE FUNCTION reject_block_change()`);
       await expect(run(schedule, command)).rejects.toThrow();
       expect(await reservation(db, first)).toEqual(before);
-      expect(await db.todoReservationRevision.count({ where: { entityId: first } })).toBe(1);
       expect(
         await db.agendaMutationReceipt.count({ where: { operationId: command.operationId } }),
       ).toBe(0);

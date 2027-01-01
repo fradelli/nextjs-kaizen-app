@@ -2,9 +2,8 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import type { ScheduleCommandOf, ScheduleSaved } from "../application/schedule-command";
 import { touchBlocks } from "./schedule-activity-links";
-import { recordReservationRows, recordTodoRows } from "./schedule-history";
 import { ensureSystemTags } from "./schedule-tag-writer";
-import { createPlacementVersions, moveTodosToList } from "./schedule-todo-placement-writer";
+import { moveTodosToList } from "./schedule-todo-placement-writer";
 import {
   activeList,
   AffectedDates,
@@ -76,30 +75,21 @@ function todosOf({ tx, workspaceId }: WriteContext, listId: string) {
 
 /** Future reservations with no block show the color of the list. */
 async function recolorTodos(
-  context: WriteContext,
+  { tx, workspaceId, now }: WriteContext,
   list: { id: string; colorKey: string | null },
   affected: AffectedDates,
 ) {
-  const { tx, workspaceId, now } = context;
-  const todos = await todosOf(context, list.id);
-  for (const placement of await createPlacementVersions(context, todos, list)) {
-    const reservations = await tx.todoReservation.updateManyAndReturn({
-      where: {
-        workspaceId,
-        todoId: placement.todoId,
-        parentActivityId: null,
-        removedAt: null,
-        startsAt: { gte: now },
-      },
-      data: {
-        colorKey: list.colorKey,
-        placementVersionId: placement.id,
-        revision: { increment: 1 },
-      },
-    });
-    await recordReservationRows(tx, workspaceId, reservations);
-    reservations.forEach((reservation) => affected.addInterval(reservation));
-  }
+  const reservations = await tx.todoReservation.updateManyAndReturn({
+    where: {
+      workspaceId,
+      todo: { listId: list.id, archivedAt: null },
+      parentActivityId: null,
+      removedAt: null,
+      startsAt: { gte: now },
+    },
+    data: { colorKey: list.colorKey, revision: { increment: 1 } },
+  });
+  reservations.forEach((row) => affected.addInterval(row));
 }
 
 async function archiveTodos(
@@ -113,16 +103,14 @@ async function archiveTodos(
     where: { workspaceId, todoId: { in: ids }, removedAt: null, startsAt: { gte: now } },
     data: { removedAt: now, revision: { increment: 1 } },
   });
-  await recordReservationRows(tx, workspaceId, removed);
   removed.forEach((row) => affected.addInterval(row));
   await touchBlocks(
     context,
     removed.map((row) => row.parentActivityId),
     affected,
   );
-  const archived = await tx.todo.updateManyAndReturn({
+  await tx.todo.updateMany({
     where: { workspaceId, id: { in: ids } },
     data: { archivedAt: now, revision: { increment: 1 } },
   });
-  await recordTodoRows(tx, workspaceId, archived);
 }

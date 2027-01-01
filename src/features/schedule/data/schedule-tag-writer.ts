@@ -1,7 +1,6 @@
 import "server-only";
 import type { ScheduleCommandOf, ScheduleSaved } from "../application/schedule-command";
 import { civilDate } from "../domain/schedule-time";
-import { recordActivityRows, recordReservationRows } from "./schedule-history";
 import {
   activeTag,
   AffectedDates,
@@ -54,7 +53,6 @@ export async function updateTag(
     },
     data: { colorKey: command.colorKey, revision: { increment: 1 } },
   });
-  await recordActivityRows(tx, workspaceId, activities);
   activities.forEach((activity) => affected.addActivity(activity));
   const reservations = await tx.todoReservation.updateManyAndReturn({
     where: {
@@ -65,7 +63,6 @@ export async function updateTag(
     },
     data: { colorKey: command.colorKey, revision: { increment: 1 } },
   });
-  await recordReservationRows(tx, workspaceId, reservations);
   reservations.forEach((reservation) => affected.addInterval(reservation));
   return affected.saved(row);
 }
