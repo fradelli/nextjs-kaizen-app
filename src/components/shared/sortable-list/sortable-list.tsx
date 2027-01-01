@@ -55,6 +55,9 @@ export function SortableList({ count, pointerArea = "item", onMove, children }: 
         if (!show(source.index + (event.key === "ArrowUp" ? -1 : 1))) return;
         // Moving the row in the page drops the focus of its handle.
         focusHandle(source.handle);
+        // A quick second key finds the row still sliding, and the page would stop where it is now
+        // instead of at its place.
+        source.element?.getAnimations().forEach((slide) => slide.finish());
         source.element?.scrollIntoView({ block: "nearest" });
       };
       window.addEventListener("keydown", step, options);
