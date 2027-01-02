@@ -4,7 +4,7 @@
 - **Área:** Agenda.
 - **Tarefas relacionadas:** Vínculo formal não identificado; não inferir status de tarefa.
 
-> **Decision of 2027-01-01 (owner, [KZ-E12-T43](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E12-code-health/T43-remove-schedule-history-tables.md)):** the schedule does not keep its old history. This replaces every part of this proposal about `todo_placement_version`, `placement_version_id`, the `_revision` tables, versions of tags and lists, and the daily capture of past days. The app no longer uses the four tables that exist, and a later migration drops them. The `revision` column of each row stays, and a reservation that already started still keeps its color when its task changes list.
+> **Decision of 2027-01-01 (owner, [KZ-E12-T43](https://github.com/fradelli/playbook/blob/main/projects/kaizen/epics/E12-code-health/T43-remove-schedule-history-tables.md)):** the schedule does not keep its old history. This replaces every part of this proposal about `todo_placement_version`, `placement_version_id`, the `_revision` tables, versions of tags and lists, and the daily capture of past days. The migration `20270102010000_drop_schedule_history` drops the four tables that existed. The `revision` column of each row stays, and a reservation that already started still keeps its color when its task changes list.
 
 Proposta técnica de 17/11/2026 para revisão. Baseada nas [regras aprovadas](../product/telas/agenda-regras-de-produto.md) e no [mapa de refatoração](../history/implementation/MAPA-DE-REFATORACAO-DA-AGENDA.md). Esta entrega especifica o desenho físico. A implementação deve validar as constraints com PostgreSQL e medir os planos de consulta.
 

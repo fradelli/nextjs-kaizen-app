@@ -75,7 +75,7 @@
 
 ### Removed
 
-- The schedule no longer writes the old history of activities, tasks, and reservations, by owner decision (KZ-E12-T43). No screen read it. Colors, lists, and times stay the same. A later release drops the four tables.
+- The schedule no longer writes the old history of activities, tasks, and reservations, by owner decision (KZ-E12-T43). No screen read it. Colors, lists, and times stay the same. The migration `20270102010000_drop_schedule_history` deletes the four tables and their rows: back up the database, stop the app, migrate, and start the new build, because earlier builds cannot open the schedule after it.
 - The dialogs that edited one set or the rest between sets. Both are fields of the workout screen, and the rest is one value per exercise.
 - The separate read-only workout screen.
 - The code of the former program page, which no address had opened since KZ-E06-T31.
