@@ -1,6 +1,9 @@
 import type { ReactNode, Ref } from "react";
 
-import type { WorkoutActivityDto } from "@/features/training/application/workout-activity.types";
+import type {
+  RunningWorkoutDto,
+  WorkoutActivityDto,
+} from "@/features/training/application/workout-activity.types";
 import type { TrainingExerciseHistory } from "@/features/training/domain/training-day.types";
 import type { TrainingPlanWorkout } from "@/features/training/domain/training-plan-composition.types";
 import type { WorkoutContainerProps } from "@/features/training/ui/components/workout-container/workout-container.types";
@@ -17,7 +20,7 @@ export type ProgramWorkoutProps = Readonly<{
   workout: TrainingPlanWorkout;
   history: readonly TrainingExerciseHistory[];
   /** The activity of this workout when it is the one in progress. */
-  running: WorkoutActivityDto | null;
+  running: RunningWorkoutDto | null;
   back: WorkoutContainerProps["back"];
   actions: WorkoutActions;
   /** Reads what the server recorded, after the workout ends or is corrected. */

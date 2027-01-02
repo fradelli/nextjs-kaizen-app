@@ -2,6 +2,7 @@ import type { TrainingPlanWorkout } from "../domain/training-plan-composition.ty
 import type { StartTrainingWorkoutInput } from "./start-training-workout";
 import type { TrainingActivityDto, TrainingDaySessionDto } from "./training-dto";
 import type { StartTrainingWorkoutResult } from "./training-mutation.types";
+import type { RecordedRun } from "./workout-run.types";
 
 /** A workout of the schedule with its own composition, which a later program save does not change. */
 export type WorkoutActivityDto = Readonly<{
@@ -9,6 +10,9 @@ export type WorkoutActivityDto = Readonly<{
   civilDate: string;
   workout: TrainingPlanWorkout;
 }>;
+
+/** The workout in progress, which any device resumes. */
+export type RunningWorkoutDto = WorkoutActivityDto & Readonly<{ run: RecordedRun }>;
 
 export type WorkoutStartInput = StartTrainingWorkoutInput;
 

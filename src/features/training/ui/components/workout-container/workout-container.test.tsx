@@ -15,6 +15,7 @@ import type {
   WorkoutStartResult,
   WorkoutStarted,
 } from "@/features/training/application/workout-activity.types";
+import type { RecordedRun } from "@/features/training/application/workout-run.types";
 import type {
   TrainingPlanExercise,
   TrainingPlanWorkout,
@@ -145,7 +146,7 @@ const container = (props: Partial<Parameters<typeof WorkoutContainer>[0]> = {}) 
     back={{ href: "/workout", label: "Voltar", leavesProgram: true }}
     actions={actions}
     canStart
-    own={false}
+    run={null}
     {...props}
   />
 );
@@ -255,6 +256,54 @@ it("starts on the same screen before the server answers", async () => {
   await waitFor(() => expect(edit).not.toHaveAttribute("aria-disabled", "true"));
   expect(stored()!.start).toBeUndefined();
   expect(screen.getByText("Agachamento").closest("li")).toBe(card);
+});
+
+const recordedRun: RecordedRun = {
+  startedAt,
+  paused: false,
+  intervals: [{ startedAt, endedAt: null }],
+  revision: 3,
+  exercises: [item],
+};
+
+it("resumes the workout of the server when this device has no draft of it", async () => {
+  const view = render(container({ run: recordedRun }));
+  expect(await screen.findByRole("button", { name: "Pausar treino" })).toBeEnabled();
+  expect(screen.queryByRole("button", { name: "Iniciar treino" })).toBeNull();
+  // Half an hour after the start that the server recorded.
+  expect(screen.getByText("00:30:00")).toBeVisible();
+  expect(editItem()).not.toHaveAttribute("aria-disabled", "true");
+  // Opening it records nothing on this device.
+  expect(window.localStorage).toHaveLength(0);
+  fireEvent.click(screen.getByRole("menuitem", { name: "Descartar treino" }));
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: "Descartar treino" }),
+  );
+  await waitFor(() => expect(startButton()).toBeEnabled());
+  expect(actions.run).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ activityId, startedAt, kind: "discard" }),
+  );
+  // The page still has the run until it refreshes, and the workout does not come back.
+  view.rerender(container({ run: recordedRun, activity: { ...activity } }));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  expect(startButton()).toBeEnabled();
+});
+
+it("resumes paused a workout that another device paused", async () => {
+  const endedAt = "2026-09-17T14:40:00.000Z";
+  render(container({ run: { ...recordedRun, paused: true, intervals: [{ startedAt, endedAt }] } }));
+  expect(await screen.findByRole("button", { name: "Continuar treino" })).toBeEnabled();
+  expect(screen.getByText("00:10:00")).toBeVisible();
+  expect(screen.getByLabelText("Série 1 Repetições")).toBeDisabled();
+});
+
+it("never replaces a stored draft with the run of the server", async () => {
+  await openRunning({ confirmed: true });
+  const before = stored();
+  cleanup();
+  render(container({ run: recordedRun, activity: { ...activity, revision: 5 } }));
+  await waitFor(() => expect(startButton()).toBeEnabled());
+  expect(stored()).toEqual(before);
 });
 
 it("keeps the records and sends the same start again when the connection returns", async () => {

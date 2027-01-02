@@ -30,9 +30,11 @@ import type {
 } from "./use-training-activity-draft.types";
 import type { WorkoutStartResult } from "@/features/training/application/workout-activity.types";
 import {
+  discardRecordedRun,
   isTrainingActivityDraft,
   readStoredTrainingActivityDraft,
   resumePersistedTrainingActivityDraft,
+  resumeRecordedRun,
   startTrainingActivityDraft,
   trainingActivityDraftKey,
   withLocalRun,
@@ -57,6 +59,7 @@ export function useTrainingActivityDraft({
   runAction,
   workout,
   startAction,
+  recordedRun = null,
 }: UseTrainingActivityDraftInput) {
   const t = useTranslations("training");
   const [runStatus, setRunStatus] = useState<RunResult["status"] | null>(null);
@@ -67,6 +70,8 @@ export function useTrainingActivityDraft({
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
   const unstored = useRef(false);
+  // The run this screen ended, which the page still shows until it refreshes.
+  const endedRun = useRef<string | null>(null);
   const [reconciliation, setReconciliation] = useState<TrainingDraftReconciliation>("none");
   const [startIssue, setStartIssue] = useState<WorkoutStartIssue | null>(null);
   const confirming = useRef<Promise<boolean> | null>(null);
@@ -82,8 +87,9 @@ export function useTrainingActivityDraft({
   /** What this device has of the workout, or what an older build recorded on the server. */
   const readDraft = useEffectEvent((): TrainingActivityExecutionDraft | null => {
     let found: TrainingActivityExecutionDraft | null = null;
+    let stored: TrainingActivityExecutionDraft | null = null;
     try {
-      const stored = activity.id
+      stored = activity.id
         ? readStoredTrainingActivityDraft(window.localStorage, civilDate, activity.id)
         : null;
       // The server has not recorded a pending start, so its revision does not matter yet.
@@ -107,6 +113,9 @@ export function useTrainingActivityDraft({
       /* Without storage, only an execution of the server can resume. */
     }
     found ??= resumePersistedTrainingActivityDraft(activity, civilDate);
+    // A stored draft that does not resume still has the sets of the person, so nothing replaces it.
+    if (!found && !stored && workout && recordedRun && recordedRun.startedAt !== endedRun.current)
+      found = resumeRecordedRun(activity, civilDate, workout, recordedRun);
     return found && workout && startAction ? withOlderRun(found, workout) : found;
   });
 
@@ -306,7 +315,10 @@ export function useTrainingActivityDraft({
     const before = currentDraft.current;
     currentDraft.current = next;
     setDraft(next);
-    if (!next) setStartIssue(null);
+    if (!next) {
+      setStartIssue(null);
+      endedRun.current = recordedRun?.startedAt ?? before?.startedAt ?? null;
+    }
     try {
       store(next, before);
       unstored.current = false;
@@ -366,13 +378,11 @@ export function useTrainingActivityDraft({
     const latest = latestDraft(sent);
     if (!latest) {
       // The person discarded the workout while the server was recording it.
-      if (result?.status === "started")
-        await runAction?.({
-          activityId: result.activityId,
-          civilDate: result.civilDate,
-          startedAt: sent.startedAt,
-          kind: "discard",
-        }).catch(() => null);
+      if (result?.status === "started" && runAction)
+        await discardRecordedRun(
+          { ...sent, activityId: result.activityId, civilDate: result.civilDate },
+          runAction,
+        );
       return false;
     }
     // Another tab already recorded it.
@@ -514,12 +524,7 @@ export function useTrainingActivityDraft({
       if (current?.start) {
         publishDraft(null);
         // A start whose answer was lost may be on the server; one it never got has nothing there.
-        await runAction?.({
-          activityId: current.activityId,
-          civilDate: current.civilDate,
-          startedAt: current.startedAt,
-          kind: "discard",
-        }).catch(() => null);
+        if (runAction) await discardRecordedRun(current, runAction);
         return true;
       }
       if (runAction && current) {

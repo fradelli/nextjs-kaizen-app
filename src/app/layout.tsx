@@ -12,6 +12,7 @@ import {
   readExercisePickerPreferences,
 } from "./programs/exercise-picker-actions";
 import { fontVariables } from "./fonts";
+import { updateWorkoutRun } from "./workout/workout-run-actions";
 import "./globals.css";
 
 export const viewport: Viewport = { viewportFit: "cover", themeColor: "#000000" };
@@ -44,7 +45,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             readPreferences={readExercisePickerPreferences}
             changePreferences={changeExercisePickerPreferences}
           >
-            <AppShell>{children}</AppShell>
+            <AppShell workoutRunAction={updateWorkoutRun}>{children}</AppShell>
           </ExercisePickerProvider>
         </NextIntlClientProvider>
       </body>

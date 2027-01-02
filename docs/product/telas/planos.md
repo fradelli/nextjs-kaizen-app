@@ -48,6 +48,7 @@ Fluxo da primeira entrega: “Novo programa” → renomear no card (opcional) �
 | Paused | Nothing records or changes: the sets, the ✓, the notes, the warm-up, "Adicionar série", and "Editar" wait for "Continuar treino". What was typed stays. Finishing and discarding work. |
 | Completed | The same cards, read only, with what was recorded. "Corrigir avaliação" and "Corrigir exercício" change the record. |
 | Outro treino em andamento | Somente leitura, com o aviso de bloqueio e “Retomar”. |
+| Treino iniciado em outro aparelho ou navegador | Já em andamento ou pausado, com o tempo certo e o menu “⋯” com “Editar” e “Descartar treino”. As séries registradas ficam no aparelho de origem. |
 
 **One mounted screen (owner decision, 2026-12-30).** Starting, editing, and finishing a workout do not open another page, from its program or from the schedule. The address, the scroll, the title, the exercise cards, and an open warm-up stay; only what belongs to the moment changes.
 

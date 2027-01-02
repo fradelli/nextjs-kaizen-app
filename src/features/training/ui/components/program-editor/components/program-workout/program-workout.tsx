@@ -71,7 +71,7 @@ export function ProgramWorkout({
         saveExercise: reading(actions.saveExercise),
       }}
       canStart={canStart}
-      own={running !== null}
+      run={running?.run ?? null}
       created={created}
       notice={notice}
       onFinished={(activity) => void read(activity)}

@@ -3,7 +3,11 @@ import type {
   WorkoutStartInput,
   WorkoutStartResult,
 } from "@/features/training/application/workout-activity.types";
-import type { RunInput, RunResult } from "@/features/training/application/workout-run.types";
+import type {
+  RecordedRun,
+  RunInput,
+  RunResult,
+} from "@/features/training/application/workout-run.types";
 import type { TrainingPlanExercise } from "@/features/training/domain/training-plan-composition.types";
 import type { TrainingSetDraft } from "../use-training-exercise-draft/use-training-exercise-draft.types";
 
@@ -76,6 +80,8 @@ export type UseTrainingActivityDraftInput = Readonly<{
   startAction?: (input: WorkoutStartInput) => Promise<WorkoutStartResult>;
   /** The server run of a dedicated workout; without it the draft stays local only. */
   runAction?: (input: RunInput) => Promise<RunResult>;
+  /** The run of this workout on the server, which resumes when this device has no draft of it. */
+  recordedRun?: RecordedRun | null;
 }>;
 
 export type TrainingDraftReconciliation = "none" | "cleared" | "preserved" | "storage_error";

@@ -14,6 +14,7 @@ export function ScheduledWorkout({
   civilDate,
   workout,
   program: page,
+  run,
   save,
   actions,
 }: ScheduledWorkoutProps) {
@@ -29,8 +30,6 @@ export function ScheduledWorkout({
   // A workout that ended, or left its program, no longer follows the working copy.
   const program = page ? draft : null;
   const current = program?.composition.workouts.find((item) => item.id === workout.id) ?? workout;
-  // Another device may have left this very workout running; it resumes here.
-  const own = program?.resumeHref?.includes(encodeURIComponent(activity.id)) ?? false;
   return (
     <WorkoutContainer
       activity={activity}
@@ -45,10 +44,10 @@ export function ScheduledWorkout({
         leavesProgram: true,
       }}
       actions={actions}
-      own={own}
+      run={run}
       canStart={
         current.exercises.length > 0 &&
-        (!program || (!program.dirty && !program.pending && (!program.locked || own)))
+        (!program || (!program.dirty && !program.pending && (!program.locked || run !== null)))
       }
     />
   );

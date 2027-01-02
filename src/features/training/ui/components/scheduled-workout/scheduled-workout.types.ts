@@ -1,5 +1,6 @@
 import type { CatalogOption } from "@/features/training/application/catalog.types";
 import type { TrainingActivityDto } from "@/features/training/application/training-dto";
+import type { RecordedRun } from "@/features/training/application/workout-run.types";
 import type { TrainingExerciseHistory } from "@/features/training/domain/training-day.types";
 import type { TrainingPlanWorkout } from "@/features/training/domain/training-plan-composition.types";
 import type {
@@ -19,6 +20,8 @@ export type ScheduledWorkoutProps = Readonly<{
     catalog: readonly CatalogOption[];
     history: readonly TrainingExerciseHistory[];
   }> | null;
+  /** The workout in progress, when it is this one. */
+  run: RecordedRun | null;
   save: ProgramEditorSave;
   actions: WorkoutActions;
 }>;

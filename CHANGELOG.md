@@ -64,6 +64,8 @@
 
 ### Fixed
 
+- Discarding a workout from the bar "Voltar ao treino" also ends it on the server (KZ-E06-T54). Before, only this browser forgot it, and its program stayed locked.
+- A workout started in another browser opens running or paused, with its clock and the "⋯" menu, instead of "Iniciar treino" (KZ-E06-T54). Its sets stay in the browser that recorded them.
 - Correcting a completed workout keeps the time of a distance-and-time set, shows it in its field, and saves a new one (KZ-E06-T68). Before, the field came empty and the time typed was lost.
 - A swipe that starts on a handle scrolls the page instead of being blocked (KZ-E10-T15).
 - An item moved quickly with the arrows stays on the screen (KZ-E10-T15). Before, the page could stop one item short of it.

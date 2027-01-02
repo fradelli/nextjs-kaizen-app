@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { type PrismaClient } from "@/generated/prisma/client";
 import { getDatabaseClient } from "@/lib/db/client";
-import type { RunInput, RunResult } from "../application/workout-run.types";
+import type { RecordedRun, RunInput, RunResult } from "../application/workout-run.types";
 import { applyFutureChanges } from "../domain/apply-future-change";
 import { definitionMeasurementTypes } from "../domain/catalog-profile";
 import {
@@ -37,6 +37,7 @@ export type CurrentRun = Readonly<{
   resumeHref: string;
   /** The program of the running workout. */
   planId: string | null;
+  recorded: RecordedRun;
 }>;
 
 /** The workout in progress, or `null` when none runs. */
@@ -46,7 +47,6 @@ export async function getCurrentRun(
 ): Promise<CurrentRun | null> {
   const run = await client.workoutRun.findUnique({
     where: { workspaceId },
-    select: { civilDate: true, activityId: true },
   });
   if (!run) return null;
   const activity = await client.trainingDayActivity.findFirst({
@@ -54,9 +54,17 @@ export async function getCurrentRun(
     select: { plan: { select: { planId: true } } },
   });
   return {
-    ...run,
+    activityId: run.activityId,
+    civilDate: run.civilDate,
     resumeHref: workoutResumeHref(run.civilDate, run.activityId),
     planId: activity?.plan?.planId ?? null,
+    recorded: {
+      startedAt: run.startedAt.toISOString(),
+      paused: run.paused,
+      intervals: readIntervals(run.intervals),
+      revision: run.revision,
+      exercises: readRun(run.composition)?.exercises ?? null,
+    },
   };
 }
 

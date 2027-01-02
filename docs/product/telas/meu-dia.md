@@ -46,7 +46,7 @@ A borda fina delimita cada atividade sobre o fundo da página. A data aparece no
 | Menu ⋯ no card | Mudar dia ou horário, remover ocorrência | Confirmar a alteração do dia. Para mudança recorrente, oferecer abrir o programa. Durante execução, bloquear remoção da ocorrência. |
 | Fora do programa | Diálogo para incluir no programa | Ao aceitar, escolher dias da semana e horário. Cancelar mantém a atividade avulsa. |
 | Voltar ao treino, no card ou na barra inferior | Execução em andamento | Reabrir os dados preenchidos do rascunho local. |
-| Lixeira na barra de execução | Confirmar descarte | Explicar a perda das séries preenchidas. Ao confirmar, limpar o rascunho e liberar novo início. Preservar treino e agenda. |
+| Lixeira na barra de execução | Confirmar descarte | Explicar a perda das séries preenchidas. Ao confirmar, encerrar a execução no servidor, limpar o rascunho e liberar novo início. Sem resposta do servidor, manter a execução e oferecer nova tentativa. Preservar treino e agenda. |
 | Resumo | Detalhe dos tempos do dia | Diferenciar blocos atribuídos pelo horário de treinos registrados pela duração real confirmada. Contar apenas uma vez o intervalo sobreposto no tempo coberto. |
 
 ## Estados a validar
@@ -59,7 +59,7 @@ A borda fina delimita cada atividade sobre o fundo da página. A data aparece no
 
 ## Revisão integrada com a execução
 
-O card global de retomada aparece fora do detalhe do treino, acima da barra inferior no celular e no canto inferior direito no desktop. Ele recupera a data de origem, o nome disponível e o tempo ativo do rascunho. O descarte exige confirmação e é interrompido se o armazenamento falhar. Quando outra tela atualiza os dados durante a confirmação, o usuário precisa confirmar novamente.
+O card global de retomada aparece fora do detalhe do treino, acima da barra inferior no celular e no canto inferior direito no desktop. Ele recupera a data de origem, o nome disponível e o tempo ativo do rascunho. O descarte exige confirmação e é interrompido se o servidor não responder ou se o armazenamento falhar. Quando outra tela atualiza os dados durante a confirmação, o usuário precisa confirmar novamente.
 
 No celular, fora do app instalado e sem treino em andamento, um card de instalação ocupa o mesmo lugar acima da barra inferior. No Chrome do Android, ele aparece quando o navegador oferece a instalação, e o botão Instalar abre o diálogo nativo. No Safari do iPhone, ele mostra os passos Compartilhar e Adicionar à Tela de Início. Outros navegadores do iPhone e o desktop não mostram o card. Fechar o card ou recusar o diálogo o esconde por 30 dias.
 

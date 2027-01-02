@@ -9,6 +9,12 @@ vi.mock("./components/app-shell-navigation/app-shell-navigation", () => ({
   AppShellNavigation: () => <nav aria-label="Navegação principal" />,
 }));
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/nutrition",
+  useRouter: () => ({ refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -18,7 +24,7 @@ describe("AppShell", () => {
   it("organiza landmarks e salto de conteúdo em torno da composição recebida", () => {
     render(
       <NextIntlClientProvider locale="pt-BR" messages={messages}>
-        <AppShell>
+        <AppShell workoutRunAction={vi.fn()}>
           <h1>Dieta</h1>
         </AppShell>
       </NextIntlClientProvider>,

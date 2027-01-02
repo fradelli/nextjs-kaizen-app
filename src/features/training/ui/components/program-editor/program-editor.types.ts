@@ -5,7 +5,7 @@ import type {
 } from "@/features/training/application/training-plan-composition.types";
 import type { TrainingExerciseHistory } from "@/features/training/domain/training-day.types";
 import type { TrainingPlanComposition } from "@/features/training/domain/training-plan-composition.types";
-import type { WorkoutActivityDto } from "@/features/training/application/workout-activity.types";
+import type { RunningWorkoutDto } from "@/features/training/application/workout-activity.types";
 import type { WorkoutActions } from "@/features/training/ui/training-action.types";
 import type { ReadWorkout } from "./components/program-workout/program-workout.types";
 import type { TrainingWorkoutOrigin } from "@/features/training/ui/lib/training-workout-origin/training-workout-origin";
@@ -30,7 +30,7 @@ export type ProgramEditorSnapshot = TrainingPlanCompositionSnapshot &
 export type ProgramEditorProps = Readonly<{
   workoutActions: WorkoutActions;
   /** The workout in progress, when it belongs to this program. */
-  running?: WorkoutActivityDto | null;
+  running?: RunningWorkoutDto | null;
   readWorkout: ReadWorkout;
   /** `null` creates a program. */
   snapshot: ProgramEditorSnapshot | null;

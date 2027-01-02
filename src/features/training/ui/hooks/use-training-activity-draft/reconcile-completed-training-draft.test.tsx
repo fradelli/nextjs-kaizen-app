@@ -23,6 +23,7 @@ import { TRAINING_ACTIVITY_DRAFT_EVENT } from "./use-training-activity-draft.con
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/workout",
+  useRouter: () => ({ refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 const civilDate = "2026-11-11";
@@ -154,7 +155,7 @@ afterEach(() => {
 describe("reconcileCompletedTrainingDraft", () => {
   it("limpa somente as duas cópias confirmadas e atualiza a barra de retomada", async () => {
     localStorage.setItem("unrelated", "preserve");
-    render(<ActiveTrainingBar />);
+    render(<ActiveTrainingBar runAction={vi.fn()} />);
     await screen.findByRole("link", { name: /Voltar ao treino/ });
     act(() => expect(reconcileCompletedTrainingDraft(activity, civilDate)).toBe("cleared"));
     await waitFor(() =>

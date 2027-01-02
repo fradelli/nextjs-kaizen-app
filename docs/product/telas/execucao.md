@@ -8,7 +8,7 @@
 
 ## Escopo visual
 
-No detalhe dedicado, as ações de edição e exclusão da ocorrência ficam na agenda. A retomada global oferece retorno ao detalhe a partir das outras páginas. O descarte do card global apaga o rascunho local da sessão e permite iniciar novamente uma atividade ainda não concluída.
+No detalhe dedicado, as ações de edição e exclusão da ocorrência ficam na agenda. A retomada global oferece retorno ao detalhe a partir das outras páginas. O descarte do card global encerra a execução no servidor, apaga o rascunho local da sessão e permite iniciar novamente uma atividade ainda não concluída.
 
 The workout opens as a page with its own address, and starts and ends on that page. The behavior of the start, the finish, and the back button is in [Programas](planos.md#2-montar-o-treino).
 

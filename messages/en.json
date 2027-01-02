@@ -132,6 +132,7 @@
     "keepWorkout": "Keep execution",
     "discardWorkoutChanged": "This execution was updated in another view. Confirm again to discard its current data.",
     "discardWorkoutFailed": "The local draft could not be removed. Try again.",
+    "discardWorkoutUnreachable": "The server did not answer. The workout is still running. Try again.",
     "activeWorkoutBeforeChanges": "Finish or discard the execution before changing or removing this activity.",
     "moveWorkout": "Change day or time",
     "activityOptions": "Options for {name}",
