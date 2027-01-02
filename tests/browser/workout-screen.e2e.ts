@@ -385,6 +385,7 @@ for (const origin of origins) {
   test(`${origin}: discarding brings the start back on the same screen`, async ({ page }) => {
     await openWorkout(page, origin);
     await markScreen(page);
+    const address = page.url();
     await startButton(page).click();
     await expect.poll(async () => (await runs()).length).toBe(1);
     await page
@@ -396,6 +397,7 @@ for (const origin of origins) {
     await expect(startButton(page)).toBeEnabled();
     await expect.poll(async () => (await runs()).length).toBe(0);
     expect(await readMarks(page)).toEqual(kept);
+    expect(page.url()).toBe(address);
   });
 }
 
@@ -466,7 +468,8 @@ test("the bar ends the workout on the server, and its program opens to edit agai
   const locked = page.getByText("Finalize ou descarte o treino em andamento");
   await expect(locked).toBeVisible();
   const mark = (list: Marked[]) => list.forEach((item) => (item.workoutMark = 1));
-  const parts = page.locator("main article, main article h1, main article li");
+  // The title is not here: it gets its pencil back.
+  const parts = page.locator("main article, main article li");
   await parts.evaluateAll(mark as (list: (HTMLElement | SVGElement)[]) => void);
   const count = await parts.count();
   const address = page.url();
