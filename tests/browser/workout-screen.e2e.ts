@@ -385,6 +385,7 @@ for (const origin of origins) {
   test(`${origin}: discarding brings the start back on the same screen`, async ({ page }) => {
     await openWorkout(page, origin);
     await markScreen(page);
+    const address = page.url();
     await startButton(page).click();
     await expect.poll(async () => (await runs()).length).toBe(1);
     await page
@@ -396,6 +397,7 @@ for (const origin of origins) {
     await expect(startButton(page)).toBeEnabled();
     await expect.poll(async () => (await runs()).length).toBe(0);
     expect(await readMarks(page)).toEqual(kept);
+    expect(page.url()).toBe(address);
   });
 }
 
@@ -452,5 +454,80 @@ test("Back during a workout without a previous page follows the address", async 
     expect(await runs()).toHaveLength(1);
     await context.close();
     await db.workoutRun.deleteMany({ where: { workspaceId } });
+  }
+});
+
+test("the bar ends the workout on the server, and its program opens to edit again", async ({
+  page,
+}) => {
+  await openWorkout(page, "program");
+  await startButton(page).click();
+  await expect.poll(async () => (await runs()).length).toBe(1);
+  await expect.poll(() => canEdit(page)).toBe(true);
+  await page.goto(`/programs/${program.planVersionId}`);
+  const locked = page.getByText("Finalize ou descarte o treino em andamento");
+  await expect(locked).toBeVisible();
+  const mark = (list: Marked[]) => list.forEach((item) => (item.workoutMark = 1));
+  // The title is not here: it gets its pencil back.
+  const parts = page.locator("main article, main article li");
+  await parts.evaluateAll(mark as (list: (HTMLElement | SVGElement)[]) => void);
+  const count = await parts.count();
+  const address = page.url();
+  await page.getByRole("button", { name: "Descartar execução" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Descartar execução" }).click();
+  await expect(page.locator("[data-active-workout]")).toHaveCount(0);
+  await expect(locked).toHaveCount(0);
+  expect(await runs()).toHaveLength(0);
+  expect(page.url()).toBe(address);
+  const marks = await parts.evaluateAll((list) => list.map((item) => (item as Marked).workoutMark));
+  expect(marks).toEqual(Array(count).fill(1));
+});
+
+test("another browser resumes the workout with its clock, without its sets, and discards it", async ({
+  page,
+  browser,
+}) => {
+  await openWorkout(page, "schedule");
+  await startButton(page).click();
+  await expect.poll(async () => (await runs()).length).toBe(1);
+  await recordFirstSet(page);
+  const startedAt = new Date(Date.now() - 20 * 60_000);
+  await db.workoutRun.updateMany({
+    where: { workspaceId },
+    data: { startedAt, intervals: [{ startedAt: startedAt.toISOString(), endedAt: null }] },
+  });
+  for (const width of [1280, 375]) {
+    const context = await browser.newContext({
+      baseURL: new URL(page.url()).origin,
+      viewport: { width, height: 800 },
+    });
+    const other = await context.newPage();
+    await watchStart(other);
+    for (const origin of ["program", "schedule"] as const) {
+      await other.goto(
+        `/programs/${program.planVersionId}${origin === "program" ? `?workout=${program.workoutId}` : ""}`,
+      );
+      if (origin === "schedule")
+        await other.getByRole("link", { name: "Retomar", exact: true }).click();
+      await expect(other.getByRole("button", { name: "Pausar treino" })).toBeEnabled();
+      await expect(other.getByText(/^00:2\d:\d\d$/).first()).toBeVisible();
+      await expect(exercises(other).first().getByLabel("Série 1 Repetições")).toHaveValue("");
+      expect(await canEdit(other)).toBe(true);
+      expect(
+        await other.evaluate(() => (window as unknown as { startShown: number }).startShown),
+      ).toBe(0);
+    }
+    if (width === 375) {
+      await workoutMenu(other).click();
+      await other.getByRole("menuitem", { name: "Descartar treino" }).click();
+      await other.getByRole("dialog").getByRole("button", { name: "Descartar treino" }).click();
+      await expect(startButton(other)).toBeEnabled();
+      await expect.poll(async () => (await runs()).length).toBe(0);
+      // The program is free again, so its pencil works.
+      await expect(
+        other.locator("[data-workout-screen] header").getByRole("button", { name: "Editar" }),
+      ).toBeEnabled();
+    }
+    await context.close();
   }
 });

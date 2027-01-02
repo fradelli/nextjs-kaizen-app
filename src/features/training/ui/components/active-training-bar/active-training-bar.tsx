@@ -2,7 +2,7 @@
 import { Trash2 } from "@fradelli/ui/lucide-icons";
 import { TRAINING_ACTIVITY_DRAFT_EVENT } from "../../hooks/use-training-activity-draft/use-training-activity-draft.constants";
 import { useEffect, useRef, useState } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Item, ItemActions, ItemContent, ItemTitle, ItemDescription } from "@fradelli/ui/item";
@@ -12,6 +12,7 @@ import { ActionMessage } from "@/components/shared/action-message/action-message
 import { ConfirmDialog } from "@/components/shared/confirm-dialog/confirm-dialog";
 import { useTrainingActivityTimer } from "../../hooks/use-training-activity-timer/use-training-activity-timer";
 import {
+  discardRecordedRun,
   trainingActivityDraftKey,
   trainingActivityDraftTimerInput,
 } from "../../hooks/use-training-activity-draft/use-training-activity-draft.utils";
@@ -21,10 +22,12 @@ import {
   readActiveTrainingDrafts,
   showsWorkout,
 } from "./active-training-bar.utils";
+import type { ActiveTrainingBarProps } from "./active-training-bar.types";
 import styles from "./active-training-bar.module.css";
 
-export function ActiveTrainingBar() {
+export function ActiveTrainingBar({ runAction }: ActiveTrainingBarProps) {
   const t = useTranslations("training");
+  const router = useRouter();
   const pathname = usePathname();
   const openWorkout = useSearchParams()?.get("workout") ?? null;
   const trigger = useRef<HTMLButtonElement>(null);
@@ -33,6 +36,7 @@ export function ActiveTrainingBar() {
     null,
   );
   const [error, setError] = useState("");
+  const [discarding, setDiscarding] = useState(false);
   useEffect(() => {
     function read() {
       try {
@@ -63,14 +67,26 @@ export function ActiveTrainingBar() {
   const duration = [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60]
     .map((value) => String(value).padStart(2, "0"))
     .join(":");
-  function discard() {
-    if (!confirmation) return;
+  async function discard() {
+    if (!confirmation || !active) return;
+    // The server also runs a workout it recorded, and it keeps its program locked.
+    const recorded = active.run !== undefined;
     try {
       const latest = window.localStorage.getItem(confirmation.key);
       if (latest !== null && latest !== confirmation.raw) {
         setConfirmation({ ...confirmation, raw: latest });
         setError(t("discardWorkoutChanged"));
         return;
+      }
+      // A start the server has not confirmed may not be there, so it never holds the discard.
+      if (recorded && !active.start) {
+        setDiscarding(true);
+        const answer = await discardRecordedRun(active, runAction);
+        setDiscarding(false);
+        if (!answer) {
+          setError(t("discardWorkoutUnreachable"));
+          return;
+        }
       }
       window.localStorage.removeItem(confirmation.key);
       window.dispatchEvent(
@@ -80,6 +96,8 @@ export function ActiveTrainingBar() {
       );
       setConfirmation(null);
       setError("");
+      if (active.start) await discardRecordedRun(active, runAction);
+      if (recorded) router.refresh();
     } catch {
       setError(t("discardWorkoutFailed"));
     }
@@ -145,8 +163,9 @@ export function ActiveTrainingBar() {
           cancelLabel={t("keepWorkout")}
           tone="danger"
           error={error}
+          pending={discarding}
           restoreFocusRef={trigger}
-          onConfirm={discard}
+          onConfirm={() => void discard()}
           onClose={() => setConfirmation(null)}
         />
       ) : null}

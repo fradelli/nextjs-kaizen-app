@@ -53,6 +53,7 @@ export default async function TrainingDetailPage({
           civilDate={resolution.civilDate}
           workout={workout}
           program={planned && editable ? editable : null}
+          run={editable?.run?.activityId === activity.id ? editable.run.recorded : null}
           save={saveTrainingPlanAction}
           actions={{
             start: startWorkoutAction,

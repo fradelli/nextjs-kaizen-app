@@ -132,6 +132,7 @@
     "keepWorkout": "Manter execução",
     "discardWorkoutChanged": "A execução foi atualizada em outra tela. Confirme novamente para descartar os dados atuais.",
     "discardWorkoutFailed": "Não foi possível remover o rascunho local. Tente novamente.",
+    "discardWorkoutUnreachable": "Sem resposta do servidor. O treino continua em andamento. Tente novamente.",
     "activeWorkoutBeforeChanges": "Finalize ou descarte a execução antes de mudar ou remover esta atividade.",
     "moveWorkout": "Mudar dia ou horário",
     "activityOptions": "Opções de {name}",

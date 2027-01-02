@@ -58,7 +58,7 @@ export function WorkoutContainer({
   back,
   actions,
   canStart,
-  own,
+  run: recordedRun,
   created = false,
   notice,
   onFinished,
@@ -87,6 +87,7 @@ export function WorkoutContainer({
     civilDate,
     runAction: actions.run,
     startAction: actions.start,
+    recordedRun,
     workout:
       workout.role === "main"
         ? {
@@ -343,8 +344,8 @@ export function WorkoutContainer({
               ? t("started")
               : null}
       </p>
-      {program && beforeStart && (execution.ready || !own) ? (
-        <ProgramEditorNotices program={program} hideResume={own} />
+      {program && beforeStart && (execution.ready || !recordedRun) ? (
+        <ProgramEditorNotices program={program} hideResume={recordedRun !== null} />
       ) : null}
       {beforeStart ? notice : null}
       {draft && execution.startIssue && (!waiting || finishAsked) ? (

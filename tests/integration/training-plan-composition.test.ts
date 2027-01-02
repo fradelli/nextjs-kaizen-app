@@ -560,7 +560,7 @@ describe("training plan creation and editing with PostgreSQL", () => {
 
 it("isolates a temporary rest from the next permanent change and the completion snapshot", () =>
   withImportDatabase(async (client) => {
-    const { startWorkoutRun, updateRun } =
+    const { getCurrentRun, startWorkoutRun, updateRun } =
       await import("@/features/training/data/workout-run-repository");
     const { completeWorkoutRun } = await import("@/features/training/data/complete-workout-run");
     const fixture = await client.$transaction((tx) => createDatabaseFixture(tx));
@@ -614,6 +614,17 @@ it("isolates a temporary rest from the next permanent change and the completion 
     };
     expect(await updateRun(client, workspaceId, edit)).toMatchObject({ status: "ok", revision: 1 });
     expect(await updateRun(client, workspaceId, edit)).toMatchObject({ status: "conflict" });
+    // Another device resumes the workout from this.
+    expect(await getCurrentRun(workspaceId, client)).toMatchObject({
+      activityId: activity.id,
+      recorded: {
+        startedAt: input.startedAt,
+        paused: false,
+        intervals: [{ startedAt: input.startedAt, endedAt: null }],
+        revision: 1,
+        exercises: next,
+      },
+    });
     const future = await updateRun(client, workspaceId, {
       ...edit,
       scope: "future",

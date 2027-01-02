@@ -2,6 +2,7 @@ import type { ReactNode, Ref } from "react";
 
 import type { CatalogOption } from "@/features/training/application/catalog.types";
 import type { TrainingActivityDto } from "@/features/training/application/training-dto";
+import type { RecordedRun } from "@/features/training/application/workout-run.types";
 import type { TrainingExerciseHistory } from "@/features/training/domain/training-day.types";
 import type { TrainingPlanWorkout } from "@/features/training/domain/training-plan-composition.types";
 import type { ProgramDraft } from "@/features/training/ui/hooks/use-program-draft/use-program-draft";
@@ -33,8 +34,8 @@ export type WorkoutContainerProps = Readonly<{
   actions: WorkoutActions;
   /** Whether the program and the workout allow a start. */
   canStart: boolean;
-  /** The workout in progress is this one, so its lock does not stop it. */
-  own: boolean;
+  /** The workout in progress, when it is this one: it resumes here, and its lock does not stop it. */
+  run: RecordedRun | null;
   /** Opens with the name selected, as for a workout just added. */
   created?: boolean;
   /** Shown above the exercises, such as why the workout cannot start. */

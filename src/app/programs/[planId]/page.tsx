@@ -31,6 +31,7 @@ export default async function PlanPage({
   const origin = readTrainingWorkoutOrigin(from);
   const data = await loadProgramEditor(planId);
   if (!data) notFound();
+  const running = data.run && (await queryWorkoutActivity(data.run));
   // The address of an earlier composition opens the current one. It does not redirect: a running
   // workout can save the program while this page is behind it, and a redirect would close it.
   return (
@@ -44,7 +45,7 @@ export default async function PlanPage({
         snapshot={data.snapshot}
         catalog={data.catalog}
         // The running workout opens in its own place in the program, already running.
-        running={data.run ? await queryWorkoutActivity(data.run) : null}
+        running={data.run && running ? { ...running, run: data.run.recorded } : null}
         workoutActions={{
           start: startWorkoutAction,
           run: updateWorkoutRun,

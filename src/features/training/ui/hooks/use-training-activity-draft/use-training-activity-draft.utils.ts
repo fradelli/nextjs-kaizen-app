@@ -4,6 +4,11 @@ import type {
 } from "@/features/training/application/training-dto";
 import { createTrainingSetDrafts } from "../use-training-exercise-draft/use-training-exercise-draft.utils";
 import { TRAINING_ACTIVITY_DRAFT_PREFIX } from "./use-training-activity-draft.constants";
+import type {
+  RecordedRun,
+  RunInput,
+  RunResult,
+} from "@/features/training/application/workout-run.types";
 import type { WorkoutStarted } from "@/features/training/application/workout-activity.types";
 import {
   remapRunSets,
@@ -162,6 +167,31 @@ export function withLocalRun(
     start: { planRevision, ...(created ? { created } : {}) },
     run: { revision: 0, exercises, sets: {} },
   };
+}
+
+/** The draft of a workout another device started: its clock and exercises, without its sets. */
+export function resumeRecordedRun(
+  activity: TrainingActivityDto,
+  civilDate: string,
+  workout: TrainingWorkoutSource,
+  { startedAt, paused, intervals, revision, exercises }: RecordedRun,
+): TrainingActivityExecutionDraft {
+  const draft = withLocalRun(startTrainingActivityDraft(activity, civilDate, startedAt), workout);
+  return {
+    ...draft,
+    start: undefined,
+    status: paused ? "paused" : "in_progress",
+    intervals,
+    run: { revision, exercises: exercises ?? workout.exercises, sets: {} },
+  };
+}
+
+/** Ends the run on the server. Answers `null` when there was no answer, so it may still run. */
+export function discardRecordedRun(
+  { activityId, civilDate, startedAt }: TrainingActivityExecutionDraft,
+  runAction: (input: RunInput) => Promise<RunResult>,
+): Promise<RunResult | null> {
+  return runAction({ activityId, civilDate, startedAt, kind: "discard" }).catch(() => null);
 }
 
 /** A workout an older build started without its run: its records move to the run by position. */
