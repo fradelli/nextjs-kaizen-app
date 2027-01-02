@@ -365,41 +365,6 @@ async function createScheduleCanary(client: PrismaClient, workspaceId: string): 
       parent: null,
     }),
   );
-  await createScheduleHistoryCanary(client, {
-    workspaceId,
-    listId: list.id,
-    todoId: todo.id,
-    activityId: block.id,
-    reservationId: reservation.id,
-  });
-}
-
-/**
- * The app no longer writes these tables, but a backup must keep the rows they already have.
- * Remove this function together with the tables (KZ-E12-T43).
- */
-async function createScheduleHistoryCanary(
-  client: PrismaClient,
-  input: Readonly<{
-    workspaceId: string;
-    listId: string;
-    todoId: string;
-    activityId: string;
-    reservationId: string;
-  }>,
-): Promise<void> {
-  const { workspaceId, listId, todoId, activityId, reservationId } = input;
-  const previous = { workspaceId, revision: 0, snapshot: { synthetic: true } };
-  const placement = await client.todoPlacementVersion.create({
-    data: { workspaceId, todoId, listId, effectiveFrom: startedAt, colorKey: "purple" },
-  });
-  await client.todoReservation.update({
-    where: { id: reservationId },
-    data: { placementVersionId: placement.id },
-  });
-  await client.agendaActivityRevision.create({ data: { ...previous, entityId: activityId } });
-  await client.todoRevision.create({ data: { ...previous, entityId: todoId } });
-  await client.todoReservationRevision.create({ data: { ...previous, entityId: reservationId } });
 }
 
 function saved(outcome: ScheduleOutcome): ScheduleSaved {

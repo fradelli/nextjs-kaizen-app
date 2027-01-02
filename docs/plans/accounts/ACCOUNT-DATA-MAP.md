@@ -118,12 +118,8 @@ No screen reads these tables yet. `scripts/seed-catalog.mjs` fills them.
 | `AgendaTag` | Workspace | Workspace | The two system tags | KZ-E17-T04 creates them with the workspace; today a new workspace gets them only when its first list is created |
 | `TodoList` | Workspace | Workspace | Empty; the Inbox appears on first use | None |
 | `Todo` | Workspace | Workspace | Empty | None |
-| `TodoPlacementVersion` | Workspace | Removed | None | Unused since KZ-E12-T43, which also drops the table |
 | `AgendaActivity` | Workspace | Workspace | Empty | None |
 | `TodoReservation` | Workspace | Workspace | Empty | None |
-| `AgendaActivityRevision` | Workspace | Removed | None | Unused since KZ-E12-T43, which also drops the table |
-| `TodoRevision` | Workspace | Removed | None | Unused since KZ-E12-T43, which also drops the table |
-| `TodoReservationRevision` | Workspace | Removed | None | Unused since KZ-E12-T43, which also drops the table |
 | `AgendaMutationReceipt` | Workspace | Workspace | Empty | None |
 
 ## Keys between tables
